@@ -1,0 +1,159 @@
+// ゲームデータ：キャラクター、エリア、建物、住民
+// 座標の単位はメートル相当。+z が南、-z が北（王宮は北側）。
+
+const CLASSES = ['royal', 'yangban', 'jungin', 'commoner'];
+
+// キャラクターの見た目：参考資料「身分別の服飾」に合わせて、身分ごとに男女2人ずつ
+// 王族=赤と金、両班=紺（男）・若草色と紫（女）、中人=青鼠（男）・薄紫（女）、常民=生成りと茶
+const DEFAULT_GENDER = { royal: 'f', yangban: 'm', jungin: 'm', commoner: 'f' };
+const LOOKS8 = {
+  royal_m: {
+    gender: 'm', skin: 0xf3cfb0, hair: 0x241b17, hairStyle: 'topknot',
+    top: 0xc8423c, topTrim: 0xf3c64f, bottom: 0xc8423c, hem: 0xa8352f, hat: 'royalCrown', accessory: 'royalBelt', height: 0.9,
+  },
+  royal_f: {
+    gender: 'f', skin: 0xf6d2b6, hair: 0x2b201c, hairStyle: 'bun', longJacket: true,
+    top: 0xd0483c, topTrim: 0xf3c64f, bottom: 0xc0403a, hem: 0x2f4f8f, hat: 'queenCrown', accessory: 'binyeo', height: 0.92,
+  },
+  yangban_m: {
+    gender: 'm', skin: 0xf3cfb0, hair: 0x241b17, hairStyle: 'topknot',
+    top: 0x35487c, topTrim: 0x24345e, bottom: 0x35487c, hem: 0x2a3a66, hat: 'gat', accessory: 'book', height: 1.0,
+  },
+  yangban_f: {
+    gender: 'f', skin: 0xf6d2b6, hair: 0x2b201c, hairStyle: 'bun',
+    top: 0xc4dca2, topTrim: 0x7c5aa6, bottom: 0x8d6fbd, hem: 0x6f529a, hat: null, accessory: 'binyeo', height: 0.94,
+  },
+  jungin_m: {
+    gender: 'm', skin: 0xf1c9a8, hair: 0x2a1f1a, hairStyle: 'topknot',
+    top: 0x2f6b55, topTrim: 0x24503f, bottom: 0x2f6b55, hem: 0x24503f, hat: 'samo', accessory: 'medbag', badge: 'crane', belt: true, height: 0.98,
+  },
+  jungin_f: {
+    gender: 'f', skin: 0xf3cdb0, hair: 0x2b201c, hairStyle: 'bun',
+    top: 0xd1c3ea, topTrim: 0x7f61b3, bottom: 0x9e8bcc, hem: 0x8270b3, hat: null, accessory: null, height: 0.93,
+  },
+  commoner_m: {
+    gender: 'm', skin: 0xecc39f, hair: 0x2f231d, hairStyle: 'topknot', pants: true,
+    top: 0xf2e9d6, topTrim: 0xd9cbb0, bottom: 0xebe0c8, hem: 0xd9cbb0, hat: 'headband', accessory: 'basket', height: 0.86,
+  },
+  commoner_f: {
+    gender: 'f', skin: 0xf0c4a0, hair: 0x2f231d, hairStyle: 'bun',
+    top: 0xf0e4cd, topTrim: 0x9a7b5c, bottom: 0xa07e5d, hem: 0x86684b, hat: null, accessory: null, height: 0.84,
+  },
+};
+function lookFor(cls, g) {
+  const gg = g === 'm' || g === 'f' ? g : DEFAULT_GENDER[cls] || 'f';
+  return LOOKS8[`${cls}_${gg}`] || LOOKS8.commoner_f;
+}
+// 以前からの呼び方（身分だけ）：既定の性別の見た目
+const LOOKS = { royal: lookFor('royal'), yangban: lookFor('yangban'), jungin: lookFor('jungin'), commoner: lookFor('commoner') };
+
+// 住民の見た目（役割ごと）
+const NPC_LOOKS = {
+  guard: { gender: 'm', skin: 0xeec5a2, hair: 0x241b17, hairStyle: 'topknot', top: 0x3f5f8f, topTrim: 0xc8423c, bottom: 0x3f5f8f, hem: 0x34507a, hat: 'jeollip', accessory: 'spear', height: 1.02 },
+  official: { gender: 'm', skin: 0xf1c9a8, hair: 0x241b17, hairStyle: 'topknot', top: 0x4f7fb8, topTrim: 0x2c4e78, bottom: 0x4f7fb8, hem: 0x416ea3, hat: 'samo', accessory: 'sash', height: 1.0 },
+  cook: { gender: 'f', skin: 0xf4cdb0, hair: 0x2b201c, hairStyle: 'bun', top: 0x9cc58f, topTrim: 0x5f8a54, bottom: 0x3f5f8f, hem: 0x34507a, hat: null, accessory: null, height: 0.95 },
+  scholar: { gender: 'm', skin: 0xf3cfb0, hair: 0x241b17, hairStyle: 'topknot', top: 0x3f5288, topTrim: 0x24345e, bottom: 0x3f5288, hem: 0x2a3a66, hat: 'gat', accessory: 'book', height: 1.0 },
+  teacher: { gender: 'm', skin: 0xf0c8a6, hair: 0x9a948c, hairStyle: 'topknot', top: 0xe8e2d4, topTrim: 0xa99f8a, bottom: 0xe8e2d4, hem: 0xd9d1c0, hat: 'gat', accessory: 'beard', height: 1.0 },
+  // 大妃（王の母）：落ち着いた色の唐衣と、ゆったりした髪
+  dowager: { gender: 'f', skin: 0xeec9ad, hair: 0x5a504a, hairStyle: 'bun', longJacket: true, top: 0x5a6f9a, topTrim: 0xd9b45a, bottom: 0x3f4f7a, hem: 0x2f3f6a, hat: null, accessory: 'binyeo', height: 0.98 },
+  // 文官（赤い団領・鶴の胸背）と武官（青い団領・虎の胸背・刀）
+  civil: { gender: 'm', skin: 0xf3cfb0, hair: 0x241b17, hairStyle: 'topknot', top: 0xa8322c, topTrim: 0x8a2a24, bottom: 0xa8322c, hem: 0x8a2a24, hat: 'samo', badge: 'crane', belt: true, accessory: null, height: 1.0 },
+  military: { gender: 'm', skin: 0xf1c9a8, hair: 0x241b17, hairStyle: 'topknot', top: 0x2a3a6e, topTrim: 0xb8322c, bottom: 0x2a3a6e, hem: 0xb8322c, hat: 'samo', badge: 'tiger', belt: true, accessory: 'sword', height: 1.0 },
+  // 医官：緑の団領（官服）に烏紗帽（サモ）、胸背と角帯。往診の薬の袋
+  doctor: { gender: 'm', skin: 0xf1c9a8, hair: 0x2a1f1a, hairStyle: 'topknot', top: 0x2f6b55, topTrim: 0x24503f, bottom: 0x2f6b55, hem: 0x24503f, hat: 'samo', accessory: 'medbag', beard: true, badge: 'crane', belt: true, height: 1.0 },
+  // 許浚（ホ・ジュン）：『東医宝鑑』をまとめた御医。位の高い官僚の赤い団領
+  heojun: { gender: 'm', skin: 0xeec4a2, hair: 0x3a3330, hairStyle: 'topknot', top: 0x9a3a32, topTrim: 0x7a2a24, bottom: 0x9a3a32, hem: 0x7a2a24, hat: 'samo', accessory: 'book', beard: true, beardColor: 0xd9d4cc, badge: 'crane', belt: true, height: 1.02 },
+  interp: { gender: 'm', skin: 0xf1c9a8, hair: 0x2a1f1a, hairStyle: 'topknot', top: 0x8d84b8, topTrim: 0x5b5388, bottom: 0x8d84b8, hem: 0x7a71a6, hat: 'cap', accessory: null, height: 1.0 },
+  merchant: { gender: 'm', skin: 0xebbf98, hair: 0x2f231d, hairStyle: 'topknot', top: 0xf2e6cf, topTrim: 0xb89a74, bottom: 0xc9b08a, hem: 0xb89a74, hat: 'headband', accessory: null, height: 0.98 },
+  villager: { gender: 'f', skin: 0xefc29c, hair: 0x2f231d, hairStyle: 'bun', top: 0xf0e4cd, topTrim: 0x9a7b5c, bottom: 0xa07e5d, hem: 0x86684b, hat: null, accessory: null, height: 0.95 },
+  farmer: { gender: 'm', skin: 0xe8bd98, hair: 0x2f231d, hairStyle: 'topknot', pants: true, top: 0xf2e9d6, topTrim: 0xd9cbb0, bottom: 0xebe0c8, hem: 0xd9cbb0, hat: 'headband', accessory: 'basket', height: 0.98 },
+  lady: { gender: 'f', skin: 0xf6d2b6, hair: 0x2b201c, hairStyle: 'bun', top: 0xc4dca2, topTrim: 0x7c5aa6, bottom: 0x8d6fbd, hem: 0x6f529a, hat: null, accessory: 'binyeo', height: 0.96 },
+  junginwoman: { gender: 'f', skin: 0xf3cdb0, hair: 0x2b201c, hairStyle: 'bun', top: 0xd1c3ea, topTrim: 0x7f61b3, bottom: 0x9e8bcc, hem: 0x8270b3, hat: null, accessory: null, height: 0.95 },
+  courtlady: { gender: 'f', skin: 0xf4cdb0, hair: 0x2b201c, hairStyle: 'bun', top: 0x9cc58f, topTrim: 0x5f8a54, bottom: 0x3f5f8f, hem: 0x34507a, hat: null, accessory: null, height: 0.95 },
+  child: { gender: 'm', skin: 0xf2c8a4, hair: 0x2f231d, hairStyle: 'braid', top: 0xf6eedd, topTrim: 0xe39a5a, bottom: 0xd9c4a0, hem: 0xc9b08a, hat: null, accessory: null, height: 0.72 },
+};
+
+const WORLD_BOUNDS = { minX: -50, maxX: 50, minZ: -86, maxZ: 60 };
+const SPAWN = { x: 0, z: 10, yaw: Math.PI };
+
+// エリア（マップ表示・到達判定に使う）
+const AREAS = [
+  { id: 'palace', x0: -27, x1: 27, z0: -80, z1: -29, color: '#f0af3f', spawn: { x: 0, z: -24 } },
+  { id: 'yangban', x0: -38, x1: -11, z0: -21, z1: 4, color: '#b3dfea', spawn: { x: -9, z: -8 } },
+  { id: 'seodang', x0: -40, x1: -16, z0: 10, z1: 28, color: '#cfe8c4', spawn: { x: -14, z: 18 } },
+  { id: 'jungin', x0: 12, x1: 40, z0: -20, z1: 8, color: '#c9dcd9', spawn: { x: 9, z: -6 } },
+  { id: 'market', x0: 6, x1: 40, z0: 11, z1: 30, color: '#f6d8a8', spawn: { x: 4, z: 20 } },
+  { id: 'village', x0: -12, x1: 42, z0: 33, z1: 56, color: '#e6d3b3', spawn: { x: 2, z: 36 } },
+];
+
+// 入れる建物・調べられる場所
+// exp: そこで体験できる身分と体験番号
+const BUILDINGS = [
+  { id: 'gate', name: 'bld_gate', x: 0, z: -30, r: 6, kind: 'gate' },
+  { id: 'hall', name: 'bld_hall', x: 0, z: -58, r: 9, kind: 'enter', interior: 'hall', host: 'official', exp: { cls: 'royal', n: 1 } },
+  { id: 'kitchen', name: 'bld_kitchen', x: 15, z: -44, r: 5.5, kind: 'enter', interior: 'kitchen', host: 'cook', exp: { cls: 'royal', n: 2 } },
+  { id: 'yangban', name: 'bld_yangban', x: -18, z: -9, r: 4.2, kind: 'enter', interior: 'yangban', host: 'scholar', exp: { cls: 'yangban', n: 2 }, exit: { x: -18, z: -5.6 } },
+  { id: 'anchae', name: 'bld_anchae', x: -29.5, z: -14.5, r: 3.4, kind: 'enter', interior: 'anchae', host: 'lady', exit: { x: -29.5, z: -11.3 } },
+  { id: 'chimjeon', name: 'bld_chimjeon', x: -14, z: -44.5, r: 4.6, kind: 'enter', interior: 'chimjeon', host: 'courtlady', exit: { x: -14, z: -41.2 } },
+  { id: 'seodang', name: 'bld_seodang', x: -28, z: 18, r: 5.5, kind: 'enter', interior: 'seodang', host: 'teacher', exp: { cls: 'yangban', n: 1 } },
+  { id: 'clinic', name: 'bld_clinic', x: 24, z: -10, r: 5.5, kind: 'enter', interior: 'clinic', host: 'heojun', exp: { cls: 'jungin', n: 1 } },
+  { id: 'interp', name: 'bld_interp', x: 30, z: 2, r: 5, kind: 'enter', interior: 'interp', host: 'interp', exp: { cls: 'jungin', n: 2 } },
+  { id: 'shop', name: 'bld_shop', x: 22, z: 20, r: 4.5, kind: 'enter', interior: 'shop', host: 'merchant', exp: { cls: 'commoner', n: 1 } },
+  { id: 'house', name: 'bld_house', x: 24, z: 44, r: 5, kind: 'enter', interior: 'house', host: 'villager', exp: { cls: 'commoner', n: 2 } },
+];
+
+// 王宮に入れない身分（門番に止められる）
+const PALACE_BLOCKED = ['commoner'];
+
+// 歩き回る住民（エリアの中をランダムに歩く）
+// 住民。plan は [開始時, 終了時, エリアid または範囲] の一覧で、どれにも当たらない時間は家に帰っている（姿が見えない）
+const YARD = { x0: -30, x1: -23, z0: -11, z1: -3 };       // 両班の屋敷の庭
+const FIELD = { x0: -10.6, x1: -5, z0: 37.5, z1: 46.5 };                // 畑のわき
+const CHIMJEON = { x0: -18, x1: -9, z0: -41, z1: -36.5 };       // 寝殿の前
+const NPCS = [
+  { role: 'guard', x: -5, z: -26.3, area: null, fixed: true, yaw: 0 },
+  { role: 'guard', x: 5, z: -26.3, area: null, fixed: true, yaw: 0 },
+  { role: 'official', x: -6, z: -44, area: 'palace', plan: [[5, 19, 'palace']] },
+  { role: 'official', x: 7, z: -50, area: 'palace', plan: [[5, 19, 'palace']] },
+  { role: 'cook', x: 12, z: -41, area: 'palace', plan: [[4, 21, 'palace']] },
+  { role: 'courtlady', x: -13, z: -38.5, wander: CHIMJEON },
+  { role: 'scholar', x: -27, z: -7, wander: YARD, plan: [[5, 22, YARD]] },
+  { role: 'lady', x: -29.5, z: -6.5, wander: YARD, plan: [[6, 21, YARD]] },
+  { role: 'teacher', x: -22, z: 22, area: 'seodang', fixed: true, yaw: 0.6, plan: [[6, 18, 'seodang']] },
+  { role: 'child', x: -24, z: 21, area: 'seodang', work: 'read', plan: [[7, 15, 'seodang']] },
+  { role: 'child', x: -20, z: 25, area: 'seodang', work: 'read', plan: [[7, 15, 'seodang']] },
+  { role: 'doctor', x: 20, z: -4, area: 'jungin', plan: [[6, 19, 'jungin']] },
+  { role: 'interp', x: 32, z: -6, area: 'jungin', plan: [[6, 19, 'jungin']] },
+  { role: 'junginwoman', x: 28, z: 5, area: 'jungin', plan: [[6, 20, 'jungin']] },
+  // 市場の屋台の売り手（屋台の後ろに立って客の方を向く）
+  ...[[10, 14.5], [15, 14.5], [29, 14.5], [34, 14.5], [10, 25.8], [15, 25.8], [29, 25.8], [34, 25.8]].map(([x, z], i) => {
+    const sz = z < 20 ? z - 1.45 : z + 1.45;
+    return { role: i % 3 === 1 ? 'villager' : 'merchant', x, z: sz, fixed: true, seller: true, yaw: z < 20 ? 0 : Math.PI, plan: [[6, 19, { x0: x - 1, x1: x + 1, z0: sz - 0.6, z1: sz + 0.6 }]] };
+  }),
+  { role: 'villager', x: 18, z: 26, area: 'market', plan: [[7, 18, 'market']] },
+  { role: 'villager', x: 10, z: 42, area: 'village', plan: [[4, 21, 'village']] },
+  { role: 'villager', x: 34, z: 48, area: 'village', plan: [[4, 21, 'village']] },
+  // 大妃：問安をうける（西の回廊の前）
+  { role: 'dowager', x: -20.3, z: -50, fixed: true, yaw: Math.PI / 2, plan: [[5, 23, { x0: -21, x1: -19.6, z0: -50.7, z1: -49.3 }]] },
+  // 畑のうねのあいだで、くわを使って耕す
+  { role: 'farmer', x: -10.2, z: 43.5, fixed: true, yaw: 0.3, plan: [[4, 18, FIELD], [18, 21, 'village']] },
+  { role: 'farmer', x: -5.4, z: 39.5, fixed: true, yaw: -0.4, plan: [[4, 18, FIELD], [18, 21, 'market']] },
+  { role: 'child', x: 16, z: 50, area: 'village', plan: [[7, 19, 'village']] },
+  { role: 'merchant', x: -4, z: 4, area: null, wander: { x0: -6, x1: 6, z0: -20, z1: 30 }, plan: [[6, 20, { x0: -6, x1: 6, z0: -20, z1: 30 }]] },
+];
+
+
+export {
+  CLASSES,
+  DEFAULT_GENDER,
+  LOOKS8,
+  lookFor,
+  LOOKS,
+  NPC_LOOKS,
+  WORLD_BOUNDS,
+  SPAWN,
+  AREAS,
+  BUILDINGS,
+  PALACE_BLOCKED,
+  NPCS,
+};

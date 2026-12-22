@@ -1,0 +1,342 @@
+// 「身分別のくらし」：1日の予定表・住まい・時刻表示・新しい住民、と歴史用語の一覧（5言語）
+// 予定は史料に見える一般的な生活の流れを、中高生向けにまとめたもの（人や時期によって違いがあった）。
+import { getLang, addTextSource } from './i18n.js';
+
+// 予定表の時間帯（時）。文章は言語ごとに同じ順番で並べる
+const SCHEDULE_HOURS = {
+  royal: [[5, 7], [7, 9], [9, 11], [11, 15], [15, 19], [19, 23]],
+  yangban: [[5, 7], [7, 11], [11, 15], [15, 19], [19, 23]],
+  jungin: [[5, 7], [7, 9], [9, 15], [15, 19], [19, 23]],
+  commoner: [[3, 5], [5, 11], [11, 13], [13, 18], [18, 21], [21, 3]],
+};
+
+const ja = {
+  shichen: ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'],
+  clock: (sc, hm) => `${sc}の刻 ${hm}`,
+  ui: {
+    lifeBtn: '身分別のくらし', lifeTitle: '身分別のくらし', now: 'いま', schedule: '1日の予定', housing: '住まい',
+    goTime: 'この時間へ', nowDoing: 'いま{cls}は…', night: '夜', timeNote: '時刻は朝鮮時代の「十二時辰」でも表しています（1つの時辰は約2時間）。',
+    sleep: '眠っている時間', note: '人や時期によって暮らし方には違いがありました。ここでは代表的な1日を紹介しています。',
+  },
+  sched: {
+    royal: [
+      '起床。王や王子は、大妃（王の母）など目上の王族に朝のあいさつ「問安」をする。',
+      '「経筵」：学者の官僚から儒学の講義を受け、政治について話し合う。',
+      '朝の「水剌」（食事）のあと、官僚の報告を聞いて政務を行う。',
+      '政務や臣下との面会、昼の経筵。王子・王女は学問と礼儀作法を学ぶ。',
+      '夕方の経筵や読書。夕方の水剌のあと、再び目上の王族へ問安。',
+      '各地から届いた報告書に目を通し、「寝殿」で休む。',
+    ],
+    yangban: [
+      '起きて身なりを整え、「祠堂」で祖先にあいさつをする。',
+      '官職のある人は役所で仕事（卯の刻に出勤し酉の刻に退く「卯仕酉罷」）。官職のない人は「舎廊채」で儒学の本を読み、科挙の勉強をする。',
+      '客を舎廊채に迎えて学問や政治を語り合う。女性は「안채」で衣食の用意や使用人の指図など家の仕事を取り仕切る。',
+      '詩を作り書を書く。土地や小作人の管理もする。',
+      '夕食のあと、灯りの下で読書。祖先の儀式（祭祀）の日にはその準備をする。',
+    ],
+    jungin: [
+      '起床して身支度をする。',
+      '役所（医学の典医監・恵民署、外国語の司訳院など）へ出勤する。',
+      '専門の仕事：医官は病人を診て薬を調合し、訳官は外国の文書を訳す。',
+      '仕事のあと、専門書で勉強して雑科の試験に備える。',
+      '家族と夕食。朝鮮後期には、仲間と詩を作る集まり（詩社）を開く中人もいた。',
+    ],
+    commoner: [
+      '夜明け前に起き、女性はかまどに火をおこして食事を作る。かまどの火はオンドルの床も温める。',
+      '男性は田畑を耕し、田植えや草取りをする。女性は機織りや洗濯、子どもも手伝う。',
+      '田畑で食事をとる。家から食事を運んで、みんなで食べる。',
+      '再び農作業。5日ごとの「場市」の日には、市場で作物や手作りの品を売り買いする。',
+      '夜なべ仕事：わらじを編み、縄をなう。',
+      'オンドルの部屋で家族そろって眠る。',
+    ],
+  },
+  housing: {
+    royal: '王族は「景福宮」などの宮殿に住んだ。儀式を行う正殿（景福宮の「勤政殿」）、王が政務をとる便殿、王と王妃が寝起きする「寝殿」などに分かれ、建物は「丹青」で彩られていた。',
+    yangban: '両班は瓦屋根の大きな屋敷に住んだ。「儒教」の考えから男女の場所を分け、男性が学問をし客を迎える「舎廊채」、女性と家族が暮らす「안채」、祖先をまつる「祠堂」、門の両わきに使用人が住む「行廊채」があった。',
+    jungin: '中人は都の中心部、清渓川のあたりに多く住み、瓦屋根の中くらいの家に暮らした。家には薬箪笥や医書、外国語の本など、専門の仕事の道具が置かれていた。',
+    commoner: '常民の多くは、わら屋根に土の壁の小さな家（草家）に住んだ。台所（부엌）のかまどで料理をすると、その熱が「オンドル」の部屋の床を温めるしくみだった。常民は「租税」・「貢納」・「役」（労役や軍役）を負担した。',
+  },
+  npc: { courtlady: '尚宮', farmer: '農夫', lady: '両班の夫人', junginwoman: '中人の女性' },
+  line: {
+    courtlady: 'ここは寝殿。王族の方々が寝起きなさる場所です。',
+    farmer: '日が昇る前から畑仕事だよ。',
+    lady: '안채で家のことを取り仕切っています。',
+    junginwoman: '薬草を干す手伝いをしています。',
+  },
+  bld: { chimjeon: '寝殿', anchae: '안채（アンチェ）' },
+  terms: ['朝参', '宮女', '道袍', '独床', '初朝飯', '医女', '小作人', '장독대', '卯仕酉罷', '十二時辰', '世界の記憶', '水剌床', '品階石', '舎廊채', '行廊채', '東医宝鑑', '訓民正音', '千字文', '文房四宝', '常平通宝', '景福宮', '勤政殿', '典医監', '恵民署', '司訳院', '褓負商', '両班', '中人', '常民', '賤民', '科挙', '文科', '武科', '雑科', '殿試', '品階', '経筵', '問安', '水剌', '書堂', '訓長', '世宗', '許浚', '訳官', '場市', '寝殿', '안채', '祠堂', 'オンドル', '儒教', '儒学', '丹青', '租税', '貢納', '文班', '武班', '気味', '詩社', '粛宗', '草家'],
+};
+
+const ko = {
+  shichen: ['자시', '축시', '인시', '묘시', '진시', '사시', '오시', '미시', '신시', '유시', '술시', '해시'],
+  clock: (sc, hm) => `${sc} ${hm}`,
+  ui: {
+    lifeBtn: '신분별 생활', lifeTitle: '신분별 생활', now: '지금', schedule: '하루 일과', housing: '사는 곳',
+    goTime: '이 시간으로', nowDoing: '지금 {cls}은(는)…', night: '밤', timeNote: '시각은 조선 시대의 「12시진」으로도 나타냈어요(1시진은 약 2시간).',
+    sleep: '잠자는 시간', note: '사람과 시기에 따라 생활 방식은 달랐어요. 여기서는 대표적인 하루를 소개해요.',
+  },
+  sched: {
+    royal: [
+      '일어나기. 왕과 왕자는 대비(왕의 어머니) 같은 웃어른께 아침 인사 「문안」을 드려요.',
+      '「경연」: 학식 있는 관리에게 유학 강의를 듣고 정치를 의논해요.',
+      '아침 「수라」(식사)를 들고, 관리들의 보고를 들으며 정무를 봐요.',
+      '정무와 신하 접견, 낮 경연. 왕자·공주는 학문과 예절을 배워요.',
+      '저녁 경연이나 독서. 저녁 수라 뒤에 다시 웃어른께 문안을 드려요.',
+      '여러 곳에서 올라온 보고서를 읽고 「침전」에서 쉬어요.',
+    ],
+    yangban: [
+      '일어나 옷차림을 바로 하고 「사당」에서 조상께 인사를 드려요.',
+      '관직이 있는 사람은 관청에서 일해요(묘시에 출근해 유시에 퇴근하는 「묘사유파」). 관직이 없는 사람은 「사랑채」에서 유학 책을 읽으며 과거 공부를 해요.',
+      '사랑채에서 손님을 맞아 학문과 정치를 이야기해요. 여성은 「안채」에서 옷과 음식 준비, 하인 지휘 등 집안일을 맡아요.',
+      '시를 짓고 글씨를 써요. 땅과 소작인도 관리해요.',
+      '저녁을 먹은 뒤 등불 아래서 책을 읽어요. 제사가 있는 날에는 그 준비를 해요.',
+    ],
+    jungin: [
+      '일어나 몸단장을 해요.',
+      '관청(의학의 전의감·혜민서, 외국어의 사역원 등)으로 출근해요.',
+      '전문 일: 의관은 환자를 보고 약을 짓고, 역관은 외국 문서를 번역해요.',
+      '일을 마친 뒤 전문 서적으로 공부하며 잡과 시험을 준비해요.',
+      '가족과 저녁 식사. 조선 후기에는 동료들과 시를 짓는 모임(시사)을 여는 중인도 있었어요.',
+    ],
+    commoner: [
+      '날이 밝기 전에 일어나, 여성은 아궁이에 불을 지펴 밥을 지어요. 아궁이 불은 온돌 방바닥도 데워요.',
+      '남성은 논밭을 갈고 모내기와 김매기를 해요. 여성은 베를 짜고 빨래를 하며, 아이들도 거들어요.',
+      '논밭에서 밥을 먹어요. 집에서 새참을 날라 다 함께 먹어요.',
+      '다시 농사일. 5일마다 열리는 「장시」 날에는 장터에서 곡식과 손수 만든 물건을 사고팔아요.',
+      '밤일: 짚신을 삼고 새끼를 꼬아요.',
+      '온돌방에서 온 가족이 함께 잠들어요.',
+    ],
+  },
+  housing: {
+    royal: '왕족은 「경복궁」 같은 궁궐에 살았어요. 의식을 치르는 정전(경복궁의 「근정전」), 왕이 정무를 보는 편전, 왕과 왕비가 생활하는 「침전」 등으로 나뉘었고, 건물은 「단청」으로 꾸며졌어요.',
+    yangban: '양반은 기와지붕의 큰 집에 살았어요. 「유교」의 생각에 따라 남녀의 공간을 나누어, 남성이 학문을 하고 손님을 맞는 「사랑채」, 여성과 가족이 생활하는 「안채」, 조상을 모시는 「사당」, 대문 양옆에 하인이 사는 「행랑채」가 있었어요.',
+    jungin: '중인은 한양 중심부, 청계천 일대에 많이 살았고 기와지붕의 중간 크기 집에서 생활했어요. 집에는 약장, 의서, 외국어 책 같은 전문 일의 도구가 있었어요.',
+    commoner: '상민의 대부분은 짚으로 지붕을 이고 흙벽을 친 작은 집(초가)에 살았어요. 부엌 아궁이에서 밥을 지으면 그 열기가 「온돌」 방바닥을 데우는 구조였어요. 상민은 「조세」·「공납」·「역」(노역과 군역)을 부담했어요.',
+  },
+  npc: { courtlady: '상궁', farmer: '농부', lady: '양반 부인', junginwoman: '중인 여성' },
+  line: {
+    courtlady: '이곳은 침전이에요. 왕실 분들이 생활하시는 곳이지요.',
+    farmer: '해 뜨기 전부터 밭일을 한다네.',
+    lady: '안채에서 집안일을 맡고 있어요.',
+    junginwoman: '약초 말리는 일을 돕고 있어요.',
+  },
+  bld: { chimjeon: '침전', anchae: '안채' },
+  terms: ['조참', '궁녀', '도포', '독상', '초조반', '반상', '의녀', '소작인', '장독대', '묘사유파', '12시진', '세계기록유산', '수라상', '품계석', '사랑채', '행랑채', '동의보감', '훈민정음', '천자문', '문방사우', '상평통보', '경복궁', '근정전', '전의감', '혜민서', '사역원', '보부상', '양반', '중인', '상민', '천민', '과거', '문과', '무과', '잡과', '전시', '품계', '경연', '문안', '수라', '서당', '훈장', '세종', '허준', '역관', '장시', '침전', '안채', '사당', '온돌', '유교', '유학', '단청', '조세', '공납', '문반', '무반', '기미', '시사', '숙종', '초가'],
+};
+
+const en = {
+  shichen: ['Ja (Rat)', 'Chuk (Ox)', 'In (Tiger)', 'Myo (Rabbit)', 'Jin (Dragon)', 'Sa (Snake)', 'O (Horse)', 'Mi (Goat)', 'Sin (Monkey)', 'Yu (Rooster)', 'Sul (Dog)', 'Hae (Pig)'],
+  clock: (sc, hm) => `${hm} · ${sc} hour`,
+  ui: {
+    lifeBtn: 'Daily life by class', lifeTitle: 'Daily life by class', now: 'Now', schedule: 'A day', housing: 'Home',
+    goTime: 'Go to this time', nowDoing: 'Right now the {cls}…', night: 'Night', timeNote: 'Time is also shown in Joseon’s “twelve double-hours” (each about 2 hours).',
+    sleep: 'Sleeping', note: 'Life differed by person and period. This shows a typical day.',
+  },
+  sched: {
+    royal: [
+      'Wake up. The king and princes greet senior royals such as the queen dowager with a morning visit (munan).',
+      'Gyeongyeon: a lecture on Confucian classics by scholar-officials, followed by discussion of politics.',
+      'The morning sura (meal), then hearing officials’ reports and handling state affairs.',
+      'State affairs, audiences and the midday gyeongyeon. Princes and princesses study and learn etiquette.',
+      'The evening gyeongyeon or reading. After the evening sura, another munan to senior royals.',
+      'Reading reports sent from across the country, then resting in the royal sleeping hall.',
+    ],
+    yangban: [
+      'Get up, dress properly and greet the ancestors at the sadang (ancestral shrine).',
+      'Men holding office work at a government office (by rule they came at the Myo hour and left at the Yu hour). Men without office read Confucian books in the sarangchae and study for the gwageo.',
+      'Receive guests in the sarangchae to discuss learning and politics. Women run the household from the anchae, preparing clothes and food and directing servants.',
+      'Write poems and calligraphy, and manage land and tenant farmers.',
+      'Read by lamplight after dinner, and prepare on days of ancestral rites (jesa).',
+    ],
+    jungin: [
+      'Get up and get ready.',
+      'Go to a government office, such as the medical Jeonuigam or Hyeminseo, or the Sayeogwon for languages.',
+      'Specialist work: doctors examine patients and make medicine; interpreters translate foreign documents.',
+      'After work, study specialist books to prepare for the japgwa exams.',
+      'Dinner with family. In late Joseon, some jungin held poetry circles (sisa) with friends.',
+    ],
+    commoner: [
+      'Up before dawn: women light the agungi (fire hole) to cook. The same fire also warms the ondol floor.',
+      'Men plough the fields, plant rice and weed. Women weave and wash; children help.',
+      'Eat in the fields: food is carried from home and shared.',
+      'More farm work. On jangsi days, every five days, people buy and sell crops and handmade goods at the market.',
+      'Evening work: making straw sandals and twisting rope.',
+      'The whole family sleeps together in the ondol room.',
+    ],
+  },
+  housing: {
+    royal: 'The royal family lived in palaces such as Gyeongbokgung. A palace was divided into the throne hall for ceremonies (Geunjeongjeon at Gyeongbokgung), halls where the king handled state affairs, and the sleeping halls of the king and queen. Buildings were painted with dancheong.',
+    yangban: 'Yangban lived in large tile-roofed houses. Following Confucianism, men’s and women’s spaces were separated: the sarangchae where men studied and received guests, the anchae where women and family lived, the sadang for ancestors, and the haengnangchae beside the gate where servants lived.',
+    jungin: 'Many jungin lived in the centre of the capital, around the Cheonggyecheon stream, in medium-sized tile-roofed houses filled with tools of their trade: medicine chests, medical books and foreign-language books.',
+    commoner: 'Most commoners lived in small houses with straw roofs and earthen walls (choga). Cooking at the kitchen agungi sent the heat under the ondol floor of the room. Commoners bore taxes: land tax (jose), tribute (gongnap) and service (labour and military duty).',
+  },
+  npc: { courtlady: 'Court lady', farmer: 'Farmer', lady: 'Yangban lady', junginwoman: 'Jungin woman' },
+  line: {
+    courtlady: 'This is the sleeping hall, where the royal family lives.',
+    farmer: 'I start in the fields before sunrise.',
+    lady: 'I run the household from the anchae.',
+    junginwoman: 'I am helping to dry medicinal herbs.',
+  },
+  bld: { chimjeon: 'Sleeping hall', anchae: 'Anchae (women’s quarters)' },
+  terms: ['dopo', 'doksang', 'chojobban', 'bansang', 'tenant farmers', 'jangdokdae', 'uinyeo', 'Memory of the World', 'Thousand Character Classic', 'Four Treasures of the Study', 'Sangpyeong Tongbo', 'Hunminjeongeum', 'Dongui Bogam', 'Gyeongbokgung', 'Geunjeongjeon', 'haengnangchae', 'twelve double-hours', 'Jeonuigam', 'Hyeminseo', 'Sayeogwon', 'sarangchae', 'pumgyeseok', 'surasang', 'Confucianism', 'Confucian', 'gyeongyeon', 'bobusang', 'dancheong', 'gongnap', 'anchae', 'sadang', 'yangban', 'jungin', 'gwageo', 'japgwa', 'seodang', 'hunjang', 'Sejong', 'Heo Jun', 'jangsi', 'munban', 'muban', 'ondol', 'munan', 'sura', 'gimi', 'sisa', 'choga', 'jose', 'Sukjong'],
+};
+
+const zh = {
+  shichen: ['子时', '丑时', '寅时', '卯时', '辰时', '巳时', '午时', '未时', '申时', '酉时', '戌时', '亥时'],
+  clock: (sc, hm) => `${sc} ${hm}`,
+  ui: {
+    lifeBtn: '各身份的生活', lifeTitle: '各身份的生活', now: '现在', schedule: '一天的安排', housing: '住所',
+    goTime: '到这个时间', nowDoing: '现在{cls}正在…', night: '夜', timeNote: '时间也用朝鲜时代的“十二时辰”表示（一个时辰约2小时）。',
+    sleep: '睡觉的时间', note: '生活方式因人因时而异。这里介绍的是有代表性的一天。',
+  },
+  sched: {
+    royal: [
+      '起床。国王和王子向大妃（国王的母亲）等长辈问早安，称为“问安”。',
+      '“经筵”：听学者官员讲授儒学，并讨论政治。',
+      '用早上的“水剌”（膳食）后，听取官员报告、处理政务。',
+      '处理政务、接见臣子，并参加午间经筵。王子、公主学习学问和礼仪。',
+      '傍晚的经筵或读书。用过晚上的水剌后，再次向长辈问安。',
+      '阅读各地送来的报告，然后在“寝殿”休息。',
+    ],
+    yangban: [
+      '起床整理衣冠，到“祠堂”向祖先行礼。',
+      '有官职的人到官署工作（卯时上班、酉时下班的“卯仕酉罢”）。没有官职的人在“舍廊채”读儒学书籍，准备科举。',
+      '在舍廊채接待客人，谈论学问和政治。女性在“안채”主持家务，准备衣食、指挥仆人。',
+      '作诗写字，也管理土地和佃农。',
+      '晚饭后在灯下读书。有祭祀的日子要做准备。',
+    ],
+    jungin: [
+      '起床梳洗。',
+      '到官署（医学的典医监、惠民署，外语的司译院等）上班。',
+      '专业工作：医官为病人看病配药，译官翻译外国文书。',
+      '下班后读专业书籍，准备杂科考试。',
+      '和家人吃晚饭。朝鲜后期，有些中人还和朋友组织作诗的聚会（诗社）。',
+    ],
+    commoner: [
+      '天亮前起床，女性在灶口生火做饭。灶火同时也温暖“温突”地板。',
+      '男性耕田、插秧、除草。女性织布、洗衣，孩子也来帮忙。',
+      '在田里吃饭，从家里送来饭菜大家一起吃。',
+      '继续农活。每五天一次的“场市”那天，到集市买卖粮食和手工制品。',
+      '夜里干活：编草鞋、搓绳子。',
+      '一家人一起睡在温突房里。',
+    ],
+  },
+  housing: {
+    royal: '王族住在“景福宫”等宫殿里。宫殿分为举行仪式的正殿（景福宫的“勤政殿”）、国王处理政务的便殿、国王和王妃起居的“寝殿”等，建筑都绘有“丹青”。',
+    yangban: '两班住在瓦顶的大宅院。依照“儒教”思想把男女的空间分开：男性读书、待客的“舍廊채”，女性和家人生活的“안채”，供奉祖先的“祠堂”，以及大门两侧仆人居住的“行廊채”。',
+    jungin: '中人多住在都城中心的清溪川一带，住在中等大小的瓦房里，家中放着药柜、医书、外语书等专业工作的用具。',
+    commoner: '大多数常民住在草顶土墙的小房子（草家）里。在厨房的灶口做饭时，热气会让“温突”房间的地板变暖。常民要负担“租税”“贡纳”和“役”（劳役与军役）。',
+  },
+  npc: { courtlady: '尚宫', farmer: '农夫', lady: '两班夫人', junginwoman: '中人女性' },
+  line: {
+    courtlady: '这里是寝殿，是王室成员起居的地方。',
+    farmer: '天还没亮就开始干农活了。',
+    lady: '我在안채主持家务。',
+    junginwoman: '我在帮忙晾晒药草。',
+  },
+  bld: { chimjeon: '寝殿', anchae: '안채（内院）' },
+  terms: ['朝参', '宫女', '道袍', '独床', '初朝饭', '医女', '佃农', '酱缸台', '卯仕酉罢', '十二时辰', '世界记忆名录', '水剌床', '品阶石', '舍廊채', '行廊채', '东医宝鉴', '训民正音', '千字文', '文房四宝', '常平通宝', '景福宫', '勤政殿', '典医监', '惠民署', '司译院', '褓负商', '两班', '中人', '常民', '贱民', '科举', '文科', '武科', '杂科', '殿试', '品阶', '经筵', '问安', '水剌', '书堂', '训长', '世宗', '许浚', '译官', '场市', '寝殿', '안채', '祠堂', '温突', '儒教', '儒学', '丹青', '租税', '贡纳', '文班', '武班', '气味', '诗社', '肃宗', '草家'],
+};
+
+const vi = {
+  shichen: ['Giờ Tý', 'Giờ Sửu', 'Giờ Dần', 'Giờ Mão', 'Giờ Thìn', 'Giờ Tỵ', 'Giờ Ngọ', 'Giờ Mùi', 'Giờ Thân', 'Giờ Dậu', 'Giờ Tuất', 'Giờ Hợi'],
+  clock: (sc, hm) => `${sc} ${hm}`,
+  ui: {
+    lifeBtn: 'Đời sống theo tầng lớp', lifeTitle: 'Đời sống theo tầng lớp', now: 'Bây giờ', schedule: 'Một ngày', housing: 'Nơi ở',
+    goTime: 'Đến giờ này', nowDoing: 'Bây giờ tầng lớp {cls}…', night: 'Đêm', timeNote: 'Thời gian cũng được ghi theo “mười hai canh giờ” thời Joseon (mỗi giờ khoảng 2 tiếng).',
+    sleep: 'Giờ ngủ', note: 'Cách sống khác nhau tùy người và thời kỳ. Đây là một ngày tiêu biểu.',
+  },
+  sched: {
+    royal: [
+      'Thức dậy. Nhà vua và hoàng tử đến chào buổi sáng các bậc bề trên như đại phi (mẹ vua) – gọi là “vấn an”.',
+      '“Kinh diên”: nghe các quan học giả giảng Nho học và bàn việc chính sự.',
+      'Dùng bữa “sura” buổi sáng, rồi nghe các quan báo cáo và xử lý chính sự.',
+      'Chính sự, tiếp kiến bề tôi và kinh diên buổi trưa. Hoàng tử, công chúa học chữ và lễ nghi.',
+      'Kinh diên buổi chiều hoặc đọc sách. Sau bữa sura buổi tối lại vấn an bề trên.',
+      'Đọc báo cáo gửi về từ các nơi rồi nghỉ ở “tẩm điện”.',
+    ],
+    yangban: [
+      'Thức dậy, chỉnh tề y phục và chào tổ tiên ở “từ đường” (sadang).',
+      'Người có chức quan làm việc ở nha môn (đến vào giờ Mão, về vào giờ Dậu). Người không có chức quan đọc sách Nho học ở “sarangchae” và học thi khoa cử.',
+      'Tiếp khách ở sarangchae, bàn chuyện học vấn và chính sự. Phụ nữ quán xuyến việc nhà ở “anchae”: lo áo quần, cơm nước và sai bảo người hầu.',
+      'Làm thơ, viết chữ; quản lý ruộng đất và tá điền.',
+      'Sau bữa tối đọc sách dưới đèn. Ngày có lễ cúng tổ tiên thì chuẩn bị lễ.',
+    ],
+    jungin: [
+      'Thức dậy, sửa soạn.',
+      'Đến nha môn (cơ quan y tế Điển y giám, Huệ dân thự, hay Tư dịch viện về ngoại ngữ).',
+      'Công việc chuyên môn: y quan khám bệnh và bốc thuốc, dịch quan dịch văn thư nước ngoài.',
+      'Sau giờ làm, đọc sách chuyên môn để chuẩn bị thi tạp khoa.',
+      'Ăn tối cùng gia đình. Cuối thời Joseon, một số trung nhân lập hội làm thơ (thi xã) với bạn bè.',
+    ],
+    commoner: [
+      'Dậy trước khi trời sáng, phụ nữ nhóm lửa ở bếp lò (agungi) để nấu cơm. Lửa bếp cũng sưởi ấm sàn “ondol”.',
+      'Đàn ông cày ruộng, cấy lúa, làm cỏ. Phụ nữ dệt vải, giặt giũ; trẻ em cũng giúp.',
+      'Ăn cơm ngoài đồng: cơm được mang từ nhà ra và cùng ăn.',
+      'Tiếp tục làm đồng. Vào ngày “chợ phiên” 5 ngày một lần, mọi người mua bán nông sản và đồ thủ công.',
+      'Việc ban đêm: đan dép rơm, bện dây thừng.',
+      'Cả nhà cùng ngủ trong phòng ondol.',
+    ],
+  },
+  housing: {
+    royal: 'Hoàng tộc sống trong các cung điện như “Gyeongbokgung”. Cung chia thành chính điện để cử hành nghi lễ (“Geunjeongjeon” ở Gyeongbokgung), điện nơi vua làm việc chính sự, và “tẩm điện” nơi vua và vương phi sinh hoạt. Các tòa nhà được trang trí bằng “dancheong”.',
+    yangban: 'Yangban sống trong những ngôi nhà lớn mái ngói. Theo tư tưởng “Nho giáo”, không gian nam nữ được tách riêng: “sarangchae” nơi đàn ông học và tiếp khách, “anchae” nơi phụ nữ và gia đình sinh hoạt, “sadang” thờ tổ tiên, và “haengnangchae” hai bên cổng nơi người hầu ở.',
+    jungin: 'Nhiều trung nhân sống ở trung tâm kinh đô, quanh suối Cheonggyecheon, trong những ngôi nhà mái ngói cỡ vừa, có tủ thuốc, sách y học, sách ngoại ngữ – dụng cụ của nghề chuyên môn.',
+    commoner: 'Phần lớn thường dân sống trong những ngôi nhà nhỏ mái rơm, tường đất (choga). Nấu ăn ở bếp lò thì hơi nóng truyền xuống sàn “ondol” của căn phòng. Thường dân phải gánh “thuế ruộng”, “cống nạp” và “dịch” (lao dịch và binh dịch).',
+  },
+  npc: { courtlady: 'Thượng cung', farmer: 'Nông dân', lady: 'Phu nhân yangban', junginwoman: 'Phụ nữ trung nhân' },
+  line: {
+    courtlady: 'Đây là tẩm điện, nơi hoàng tộc sinh hoạt.',
+    farmer: 'Tôi ra đồng từ trước khi mặt trời mọc.',
+    lady: 'Tôi quán xuyến việc nhà ở anchae.',
+    junginwoman: 'Tôi đang giúp phơi dược thảo.',
+  },
+  bld: { chimjeon: 'Tẩm điện', anchae: 'Anchae (nội viện)' },
+  terms: ['cung nữ', 'dopo', 'doksang', 'y nữ', 'tá điền', 'Di sản Tư liệu Thế giới', 'mười hai canh giờ', 'Thiên tự văn', 'văn phòng tứ bảo', 'Thường Bình Thông Bảo', 'Huấn dân chính âm', 'Đông y bảo giám', 'Gyeongbokgung', 'Geunjeongjeon', 'haengnangchae', 'Điển y giám', 'Huệ dân thự', 'Tư dịch viện', 'phẩm giai thạch', 'sarangchae', 'surasang', 'Nho giáo', 'Nho học', 'kinh diên', 'vấn an', 'tẩm điện', 'dancheong', 'bobusang', 'chợ phiên', 'trung nhân', 'thường dân', 'tạp khoa', 'văn khoa', 'võ khoa', 'điện thí', 'khoa cử', 'từ đường', 'cống nạp', 'yangban', 'anchae', 'sadang', 'seodang', 'hunjang', 'Sejong', 'Heo Jun', 'dịch quan', 'ondol', 'sura', 'choga', 'thi xã', 'Sukjong'],
+};
+
+const LT = { ja, ko, en, zh, vi };
+function lt(path) {
+  const get = (obj) => path.split('.').reduce((o, k) => (o == null ? o : o[k]), obj);
+  const v = get(LT[getLang()]);
+  return v == null ? get(LT.ja) : v;
+}
+// 時刻の表示（時は小数）
+function clockText(h) {
+  const L = LT[getLang()] || LT.ja;
+  const hh = Math.floor(h) % 24, mm = Math.floor((h % 1) * 60);
+  const idx = Math.floor(((hh + 1) % 24) / 2);
+  return L.clock(L.shichen[idx], `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`);
+}
+function shichenOf(h) {
+  const L = LT[getLang()] || LT.ja;
+  return L.shichen[Math.floor(((Math.floor(h) % 24 + 1) % 24) / 2)];
+}
+// いまの時刻に当たる予定の番号
+function scheduleIndex(cls, h) {
+  const list = SCHEDULE_HOURS[cls];
+  for (let i = 0; i < list.length; i++) {
+    const [a, b] = list[i];
+    if (a < b ? h >= a && h < b : h >= a || h < b) return i;
+  }
+  return -1;
+}
+function termList() {
+  return (LT[getLang()] || LT.ja).terms;
+}
+
+// npc_xxx / line_xxx / bld_xxx を t() から引けるようにする
+addTextSource((key) => {
+  const m = /^(npc|line|bld)_(\w+)$/.exec(key);
+  return m ? lt(`${m[1]}.${m[2]}`) : null;
+});
+
+
+export {
+  SCHEDULE_HOURS,
+  lt,
+  clockText,
+  shichenOf,
+  scheduleIndex,
+  termList,
+};

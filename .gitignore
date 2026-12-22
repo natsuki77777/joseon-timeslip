@@ -1,0 +1,5 @@
+node_modules/
+.DS_Store
+# server.js --public が作るファイル
+cloudflared/
+公開URL.txt

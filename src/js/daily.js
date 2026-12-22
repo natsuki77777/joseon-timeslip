@@ -1,0 +1,330 @@
+// 身分ごとの「1日の仕事」と、市場での買い物（品物・値段・お金）
+// 仕事は予定表（SCHEDULE_HOURS）の時間帯ごとに1つ。その時間に決まった場所へ行って E で行う。
+import { getLang } from './i18n.js';
+import { SCHEDULE_HOURS } from './life-text.js';
+
+// 仕事の場所（x, z）。f は女性のときの場所（なければ同じ）
+// block は SCHEDULE_HOURS の何番目の時間帯か
+const TASKS = {
+  royal: [
+    { block: 0, at: [-18.3, -50], act: 'munan', face: [-20.3, -50] },
+    { block: 1, at: [-6, -54.5], act: 'read', face: [-6, -60] },
+    { block: 2, at: [9, -50.5], act: 'report', face: [6, -50.5] },
+    { block: 3, at: [15, -39.6], act: 'eat', face: [15, -44] },
+    { block: 4, at: [-18.3, -50], act: 'munan', face: [-20.3, -50] },
+  ],
+  yangban: [
+    { block: 0, at: [-17.5, -13.9], act: 'keunjeol', face: [-17.5, -16.5] },
+    { block: 1, at: [-18, -5.4], f: [-29.5, -11], act: 'read', fAct: 'direct', face: [-18, -9], fFace: [-29.5, -7], inside: 'yangban', inAt: [-2.6, -1.75], inFace: [-2.6, -2.6] },
+    { block: 2, at: [-24, -4.2], f: [-31.4, -7.2], act: 'greet', fAct: 'jar', face: [-24, 2], fFace: [-32.2, -9.2] },
+    { block: 3, at: [-3, 41], act: 'inspect', face: [-7, 41] },
+  ],
+  jungin: [
+    { block: 0, at: [21.5, -6.5], act: 'herbs', face: [21.5, -7.6] },
+    { block: 1, at: [26.6, -7.9], act: 'grind', face: [26, -12] },
+    { block: 2, at: [26.6, -7.9], act: 'pulse', face: [26, -12], inside: 'clinic', inAt: [-1.95, 0.6], inFace: [-3.15, 0.6] },
+    { block: 3, at: [15, 16.4], act: 'goods', face: [15, 14.5] },
+  ],
+  commoner: [
+    { block: 0, at: [21.4, 43.9], act: 'fire', face: [21.4, 41], inside: 'house', inAt: [-2.5, -2.05], inFace: [-2.5, -2.84] },
+    { block: 1, at: [-8.6, 40.5], f: [6, 41.7], act: 'hoe', fAct: 'draw', face: [-8.6, 42.5], fFace: [6, 39.6] },
+    { block: 2, at: [-3.2, 38.4], act: 'eat', face: [-6, 38.4] },
+    { block: 3, at: [24.6, 27.7], act: 'sell', face: [24.6, 25] },
+    { block: 4, at: [21.4, 43.9], act: 'weave', face: [21.4, 41], inside: 'house', inAt: [-4.4, 1.75], inFace: [-4.4, 2.7] },
+  ],
+};
+const TASK_COINS = 5;
+const TASK_POINTS = 3;
+const MISSION_COINS = 10;
+const START_COINS = 30;
+const MARKET_OPEN = [6, 19];
+
+function taskHours(cls, i) { return SCHEDULE_HOURS[cls][TASKS[cls][i].block]; }
+function inHours([a, b], h) { return a < b ? h >= a && h < b : h >= a || h < b; }
+function taskSpot(cls, i, gender) { const t = TASKS[cls][i]; return (gender === 'f' && t.f) || t.at; }
+// 仕事の動作（読む・耕す・くむ など）と向く方向
+function taskAction(cls, i, gender) {
+  const t = TASKS[cls][i];
+  const f = gender === 'f' && t.f;
+  return { act: (f && t.fAct) || t.act || 'hold', face: (f && t.fFace) || t.face || null, inside: !f && t.inside, inAt: t.inAt, inFace: t.inFace };
+}
+// いまの時刻の仕事の番号（なければ -1）
+function currentTask(cls, h) {
+  const list = TASKS[cls] || [];
+  for (let i = 0; i < list.length; i++) if (inHours(taskHours(cls, i), h)) return i;
+  return -1;
+}
+
+// 市場の店（屋台の番号 0〜3 は world.js の goods の順：野菜・布・焼き物・果物）
+const STALLS = [
+  { x: 10, z: 14.5, kind: 0 }, { x: 15, z: 14.5, kind: 1 }, { x: 29, z: 14.5, kind: 2 }, { x: 34, z: 14.5, kind: 3 },
+  { x: 10, z: 25.8, kind: 0 }, { x: 15, z: 25.8, kind: 1 }, { x: 29, z: 25.8, kind: 2 }, { x: 34, z: 25.8, kind: 3 },
+].map((s) => ({ ...s, front: [s.x, s.z < 20 ? s.z + 1.75 : s.z - 1.75] }));
+const ITEMS = [
+  // [id, 屋台の種類, 値段（文）, 色]
+  ['cabbage', 0, 3, '#8fc46f'], ['radish', 0, 2, '#f3efe3'], ['beans', 0, 2, '#c9a35c'],
+  ['cotton', 1, 8, '#f6f1e8'], ['silk', 1, 20, '#d94e5a'], ['ramie', 1, 12, '#d8e8e4'],
+  ['onggi', 2, 10, '#7a4b34'], ['baekja', 2, 15, '#eef2f6'], ['brush', 2, 6, '#3a3330'],
+  ['persimmon', 3, 2, '#f08a3c'], ['pear', 3, 3, '#e8cf6a'], ['jujube', 3, 2, '#a8402f'],
+].map(([id, kind, price, color]) => ({ id, kind, price, color }));
+
+const ja = {
+  ui: {
+    welcome: 'いらっしゃい！何にしますか？',
+    taskNow: 'いまの仕事', taskDone: 'すんだ', taskNone: 'いまは休む時間', go: '行く', doTask: '仕事をする',
+    reward: '+{c}文 · +{p}点', coins: '{n}文', wallet: 'お金', bag: '持ち物', bagEmpty: 'まだ何も持っていません。市場の屋台で買ってみよう。',
+    shop: '市場の屋台', buy: '買う', closed: '市場が閉まっている時間です（6時〜19時に開いています）。', notEnough: 'お金が足りません',
+    bought: '{item}を買いました', price: '{n}文', shopNote: 'お金は「常平通宝」（1枚＝1文）。仕事をしたり体験をクリアしたりするともらえます。',
+    browse: '屋台を見る', dailyAll: '今日の仕事はすべてすみました！', moneyFrom: '仕事 +{a}文 / 体験 +{b}文',
+    toGo: 'あと{m}m', target: '目的地',
+  },
+  task: {
+    royal: [
+      ['問安', '寝殿の前で、大妃（王の母）に朝のあいさつ「問安」をしました。王族は目上の人への礼をとても大切にしました。'],
+      ['経筵', '正殿の基壇で「経筵」に出ました。学者の官僚から儒学の講義を受け、政治について話し合います。'],
+      ['政務', '品階石の並ぶ庭で、官僚の報告を聞きました。官僚は位（品階）の順に並びました。'],
+      ['昼の水剌', '厨房で、王の食事「水剌床」の支度を確かめました。全国から届いた食材が使われました。'],
+      ['夕方の問安', '寝殿へもどり、もう一度目上の王族へ「問安」をしてから読書をしました。'],
+    ],
+    yangban: [
+      ['祖先へのあいさつ', '祠堂で祖先の位牌にあいさつをしました。儒教では祖先をまつることがとても大切でした。'],
+      ['科挙の勉強', '舎廊채で儒学の本を読み、科挙（官僚になる試験）の勉強をしました。', '家の仕事の指図', '안채で、衣食の用意や使用人への指図など、家の仕事を取り仕切りました。'],
+      ['客を迎える', '客「ごぶさたしております。」――大門で客を迎え、舎廊채へ案内しました。客と学問や政治を語り合います。', '장독대の手入れ', '장독대で、醤油やみその甕のふたを開けて、日に当てました。'],
+      ['小作人の田畑', '小作人「旦那様、今年の稲はよく育っています。」――村の田畑へ行き、小作人の働きぶりと作物の育ち方を見回りました。両班の多くは土地を持つ地主でした。'],
+    ],
+    jungin: [
+      ['薬草を干す', 'ざるの薬草を裏返して干しました。中人の家では専門の知識を親から子へ伝えました。'],
+      ['恵民署へ出勤', '恵民署に出勤し、薬研（ヤギョン）で薬草をすりつぶして薬を作りました。恵民署は庶民の病気を治す役所でした。', '恵民署へ出勤', '恵民署に出勤し、薬研（ヤギョン）で薬草をすりつぶしました。恵民署は庶民の病気を治す役所でした。'],
+      ['患者を診る', '医官として患者の脈をみました。医官は雑科の医科に合格した中人で、『東医宝鑑』などの医書で学びました。', '医女の仕事', '医女として女性の患者の脈をみました。医女は女性の病人を診るために育てられました。'],
+      ['市場の品物を確かめる', '市場で外国から来た品物や値段を確かめました。中人には商売で豊かになる人もいました。'],
+    ],
+    commoner: [
+      ['かまどの火', '夜明け前にかまどに火をおこしました。かまどの熱はオンドルの床も温めます。'],
+      ['田畑を耕す', '田畑を耕しました。常民の多くは農民で、租税を納め、兵役もつとめました。', '井戸で洗濯', '井戸で水をくみ、洗濯をしました。女性は機織りや洗濯など多くの仕事をしました。'],
+      ['昼の休み', '畑のわきで、運んでもらった軽い食事を食べてひと休みしました。'],
+      ['市場で売る', '市場の屋台で作物を売りました。各地に5日ごとに開く場市がありました。'],
+      ['夜なべ', '家の前でわらじを編みました。暗くなっても家の仕事は続きました。', '夜なべ', '家で布を織りました。木綿や麻の布は家で作り、税として納めることもありました。'],
+    ],
+  },
+  item: {
+    cabbage: ['白菜', '漬物や汁物に使う野菜。'], radish: ['大根', 'キムチや煮物に使う。'], beans: ['大豆', 'みそや醤油の材料。'],
+    cotton: ['木綿の布', '庶民の服の布。税として納めることもあった。'], silk: ['絹の布', '両班や王族の晴れ着に使う高い布。'], ramie: ['苧麻（モシ）の布', '夏用の涼しい布。'],
+    onggi: ['甕（オンギ）', '醤油・みそ・キムチを保存する焼き物。'], baekja: ['白磁の器', '朝鮮時代に好まれた白い焼き物。'], brush: ['筆', '文房四宝の1つ。書堂の子どもも使った。'],
+    persimmon: ['柿', '干し柿にして冬に食べた。'], pear: ['梨', '甘くて水分の多い果物。'], jujube: ['なつめ', '祭祀や薬にも使った。'],
+  },
+};
+const ko = {
+  ui: {
+    welcome: '어서 오세요! 뭘 드릴까요?',
+    taskNow: '지금 할 일', taskDone: '완료', taskNone: '지금은 쉬는 시간', go: '가기', doTask: '일하기',
+    reward: '+{c}푼 · +{p}점', coins: '{n}푼', wallet: '돈', bag: '소지품', bagEmpty: '아직 가진 것이 없어요. 시장 가게에서 사 보세요.',
+    shop: '시장 가게', buy: '사기', closed: '시장이 문을 닫은 시간이에요(6시~19시에 열려요).', notEnough: '돈이 부족해요',
+    bought: '{item}을(를) 샀어요', price: '{n}푼', shopNote: '돈은 「상평통보」(1개 = 1푼). 일을 하거나 체험을 마치면 받을 수 있어요.',
+    browse: '가게 보기', dailyAll: '오늘 할 일을 모두 마쳤어요!', moneyFrom: '일 +{a}푼 / 체험 +{b}푼',
+    toGo: '{m}m 남음', target: '목적지',
+  },
+  task: {
+    royal: [
+      ['문안', '침전 앞에서 대비(왕의 어머니)께 아침 인사 「문안」을 드렸어요. 왕실은 웃어른에 대한 예를 매우 중요하게 여겼어요.'],
+      ['경연', '정전의 기단에서 「경연」에 참석했어요. 학자 관리에게 유학 강의를 듣고 정치를 논의해요.'],
+      ['정무', '품계석이 늘어선 마당에서 관리들의 보고를 들었어요. 관리들은 품계 순서대로 섰어요.'],
+      ['점심 수라', '수라간에서 왕의 식사 「수라상」 준비를 살폈어요. 전국에서 올라온 식재료를 썼어요.'],
+      ['저녁 문안', '침전으로 돌아와 다시 웃어른께 「문안」을 드린 뒤 책을 읽었어요.'],
+    ],
+    yangban: [
+      ['조상께 인사', '사당에서 조상의 신주에 인사를 드렸어요. 유교에서는 조상을 모시는 일이 매우 중요했어요.'],
+      ['과거 공부', '사랑채에서 유학 책을 읽으며 과거(관리가 되는 시험) 공부를 했어요.', '집안일 지휘', '안채에서 옷과 음식 준비, 하인들에게 일을 시키는 등 집안 살림을 맡았어요.'],
+      ['손님 맞이', '손님 「오랜만에 뵙습니다.」――대문에서 손님을 맞아 사랑채로 안내했어요. 손님과 학문과 정치를 이야기해요.', '장독대 손질', '장독대에서 간장과 된장 독의 뚜껑을 열어 햇볕을 쬐었어요.'],
+      ['소작인의 논밭', '소작인 「나으리, 올해 벼가 잘 자라고 있습니다.」――마을 논밭에 가서 소작인이 일하는 모습과 곡식이 자라는 모습을 둘러보았어요. 많은 양반은 땅을 가진 지주였어요.'],
+    ],
+    jungin: [
+      ['약초 말리기', '채반의 약초를 뒤집어 말렸어요. 중인 집안은 전문 지식을 부모에게서 자식에게 전했어요.'],
+      ['혜민서 출근', '혜민서에 출근해 약연으로 약초를 갈아 약을 지었어요. 혜민서는 백성의 병을 고치는 관청이었어요.', '혜민서 출근', '혜민서에 출근해 약연으로 약초를 갈았어요. 혜민서는 백성의 병을 고치는 관청이었어요.'],
+      ['환자 진료', '의관으로서 환자의 맥을 짚었어요. 의관은 잡과의 의과에 합격한 중인으로, 『동의보감』 같은 의서로 공부했어요.', '의녀의 일', '의녀로서 여성 환자의 맥을 짚었어요. 의녀는 여성 환자를 돌보기 위해 길러졌어요.'],
+      ['시장 물건 살피기', '시장에서 외국에서 들어온 물건과 값을 살폈어요. 중인 중에는 장사로 부유해진 사람도 있었어요.'],
+    ],
+    commoner: [
+      ['아궁이 불', '해 뜨기 전에 아궁이에 불을 지폈어요. 아궁이의 열은 온돌 바닥도 데워요.'],
+      ['논밭 갈기', '논밭을 갈았어요. 상민의 대부분은 농민으로, 조세를 내고 군역도 졌어요.', '우물에서 빨래', '우물에서 물을 길어 빨래를 했어요. 여성은 베 짜기와 빨래 등 많은 일을 했어요.'],
+      ['새참', '밭 옆에서 가져다준 새참을 먹으며 잠시 쉬었어요.'],
+      ['시장에서 팔기', '시장 가게에서 곡식과 채소를 팔았어요. 각지에 5일마다 열리는 장시가 있었어요.'],
+      ['밤일', '집 앞에서 짚신을 삼았어요. 어두워져도 집안일은 계속되었어요.', '밤일', '집에서 베를 짰어요. 무명과 삼베는 집에서 만들었고 세금으로 내기도 했어요.'],
+    ],
+  },
+  item: {
+    cabbage: ['배추', '김치나 국에 쓰는 채소.'], radish: ['무', '김치나 조림에 써요.'], beans: ['콩', '된장과 간장의 재료.'],
+    cotton: ['무명', '백성의 옷감. 세금으로 내기도 했어요.'], silk: ['비단', '양반과 왕실의 나들이옷에 쓰는 비싼 천.'], ramie: ['모시', '여름용 시원한 천.'],
+    onggi: ['옹기', '간장·된장·김치를 보관하는 그릇.'], baekja: ['백자 그릇', '조선 시대에 사랑받은 흰 자기.'], brush: ['붓', '문방사우의 하나. 서당 아이들도 썼어요.'],
+    persimmon: ['감', '곶감으로 만들어 겨울에 먹었어요.'], pear: ['배', '달고 물이 많은 과일.'], jujube: ['대추', '제사나 약에도 썼어요.'],
+  },
+};
+const en = {
+  ui: {
+    welcome: 'Welcome! What would you like?',
+    taskNow: 'Task now', taskDone: 'done', taskNone: 'Rest time now', go: 'Go', doTask: 'Do task',
+    reward: '+{c} pun · +{p} pts', coins: '{n} pun', wallet: 'Money', bag: 'Bag', bagEmpty: 'Nothing yet. Try buying something at a market stall.',
+    shop: 'Market stall', buy: 'Buy', closed: 'The market is closed now (open 6:00–19:00).', notEnough: 'Not enough money',
+    bought: 'You bought: {item}', price: '{n} pun', shopNote: 'Money is Sangpyeong Tongbo coins (1 coin = 1 pun). Earn it by doing tasks and clearing experiences.',
+    browse: 'Browse stall', dailyAll: 'All of today’s tasks are done!', moneyFrom: 'Tasks +{a} / Experiences +{b}',
+    toGo: '{m} m to go', target: 'Destination',
+  },
+  task: {
+    royal: [
+      ['Morning greeting', 'In front of the royal sleeping hall you greeted the queen dowager (the king’s mother) — munan. The royal family valued respect for elders highly.'],
+      ['Royal lecture', 'On the terrace of the throne hall you joined gyeongyeon: scholar-officials lectured on Confucianism and discussed politics.'],
+      ['State affairs', 'In the courtyard lined with pumgyeseok rank stones you heard officials’ reports. Officials lined up by rank.'],
+      ['Midday sura', 'In the royal kitchen you checked the preparation of the king’s meal, surasang, made from food sent from all over the country.'],
+      ['Evening greeting', 'Back at the sleeping hall you gave munan to the elders again and then read books.'],
+    ],
+    yangban: [
+      ['Greeting the ancestors', 'At the sadang shrine you bowed to the ancestral tablets. Honoring ancestors was central to Confucianism.'],
+      ['Exam study', 'In the sarangchae you read Confucian books and studied for the gwageo civil service exam.', 'Running the household', 'In the anchae you managed clothes, food and the servants’ work — the whole household.'],
+      ['Welcoming guests', 'Guest: “It has been a long time.” — You welcomed a guest at the main gate and led him to the sarangchae to talk about learning and politics.', 'Caring for the jars', 'At the jangdokdae you opened the soy sauce and bean paste jars to let in the sun.'],
+      ['Tenant fields', 'Tenant farmer: “Master, the rice is growing well this year.” — You visited the village fields to check the tenant farmers and the crops. Many yangban were landowners.'],
+    ],
+    jungin: [
+      ['Drying herbs', 'You turned the medicinal herbs on the trays to dry. Jungin families passed on expert knowledge from parent to child.'],
+      ['To the Hyeminseo', 'You went to work at the Hyeminseo and ground herbs into medicine with a yageon grinder. The Hyeminseo treated ordinary people’s illnesses.', 'To the Hyeminseo', 'You went to work at the Hyeminseo and ground herbs with a yageon grinder. The Hyeminseo treated ordinary people’s illnesses.'],
+      ['Seeing patients', 'As a court physician you took a patient’s pulse. Physicians were jungin who passed the medical exam of the japgwa and studied books like the Dongui Bogam.', 'Uinyeo’s work', 'As an uinyeo (female physician) you took a woman patient’s pulse. Uinyeo were trained to treat women.'],
+      ['Checking goods', 'At the market you checked foreign goods and prices. Some jungin grew rich through trade.'],
+    ],
+    commoner: [
+      ['Lighting the stove', 'Before dawn you lit the kitchen stove. Its heat also warms the ondol floor.'],
+      ['Plowing', 'You plowed the fields. Most commoners were farmers who paid taxes (jose) and served in the army.', 'Washing at the well', 'You drew water at the well and did the laundry. Women did weaving, washing and much more.'],
+      ['Field snack', 'You rested beside the field and ate a light meal brought out to you.'],
+      ['Selling at market', 'You sold crops at a market stall. Markets (jangsi) opened every five days around the country.'],
+      ['Night work', 'In front of the house you wove straw sandals. Housework went on after dark.', 'Night work', 'At home you wove cloth. Cotton and hemp cloth was made at home and sometimes paid as tax.'],
+    ],
+  },
+  item: {
+    cabbage: ['Napa cabbage', 'For kimchi and soups.'], radish: ['Radish', 'For kimchi and stews.'], beans: ['Soybeans', 'Used to make bean paste and soy sauce.'],
+    cotton: ['Cotton cloth', 'Everyday clothing cloth; sometimes paid as tax.'], silk: ['Silk', 'Costly cloth for yangban and royal formal wear.'], ramie: ['Ramie cloth', 'Cool cloth for summer.'],
+    onggi: ['Onggi jar', 'Earthenware for storing sauces and kimchi.'], baekja: ['White porcelain bowl', 'Joseon people loved white porcelain.'], brush: ['Brush', 'One of the Four Treasures of the Study.'],
+    persimmon: ['Persimmon', 'Dried to eat in winter.'], pear: ['Pear', 'Sweet and juicy.'], jujube: ['Jujube', 'Used in rites and medicine.'],
+  },
+};
+const zh = {
+  ui: {
+    welcome: '欢迎光临！要买什么？',
+    taskNow: '现在的工作', taskDone: '完成', taskNone: '现在是休息时间', go: '前往', doTask: '做工作',
+    reward: '+{c}文 · +{p}分', coins: '{n}文', wallet: '钱', bag: '随身物品', bagEmpty: '还没有东西。去市场的摊位买买看吧。',
+    shop: '市场摊位', buy: '买', closed: '现在市场关门了（6点～19点开放）。', notEnough: '钱不够',
+    bought: '买了{item}', price: '{n}文', shopNote: '钱是“常平通宝”（1枚＝1文）。做工作或完成体验就能得到。',
+    browse: '看摊位', dailyAll: '今天的工作全部完成了！', moneyFrom: '工作 +{a}文 / 体验 +{b}文',
+    toGo: '还有{m}米', target: '目的地',
+  },
+  task: {
+    royal: [
+      ['问安', '在寝殿前向大妃（王的母亲）行早晨的问候“问安”。王室非常重视对长辈的礼节。'],
+      ['经筵', '在正殿的台基上参加“经筵”，听学者官员讲授儒学并讨论政治。'],
+      ['政务', '在排列着品阶石的庭院里听取官员的报告。官员按品阶顺序站立。'],
+      ['午间水剌', '在厨房查看王的膳食“水剌床”的准备。使用全国送来的食材。'],
+      ['傍晚问安', '回到寝殿，再次向长辈“问安”，然后读书。'],
+    ],
+    yangban: [
+      ['拜见祖先', '在祠堂向祖先的牌位行礼。儒教非常重视祭祀祖先。'],
+      ['准备科举', '在舍廊채读儒学书籍，准备科举（成为官员的考试）。', '主持家务', '在안채安排衣食、指挥仆人，主持全家的事务。'],
+      ['迎接客人', '客人：“好久不见。”——在大门迎接客人并带到舍廊채，与客人谈论学问和政治。', '照料酱缸', '在酱缸台打开酱油和大酱缸的盖子晒太阳。'],
+      ['佃农的田地', '佃农：“老爷，今年的稻子长得很好。”——到村里的田地查看佃农的劳作和庄稼的生长。许多两班是拥有土地的地主。'],
+    ],
+    jungin: [
+      ['晒药草', '把竹匾上的药草翻过来晒干。中人家庭把专业知识从父母传给子女。'],
+      ['去惠民署上班', '去惠民署上班，用药碾把药草碾碎做成药。惠民署是为百姓治病的官署。', '去惠民署上班', '去惠民署上班，用药碾把药草碾碎。惠民署是为百姓治病的官署。'],
+      ['给病人看病', '作为医官为病人诊脉。医官是考中杂科医科的中人，用《东医宝鉴》等医书学习。', '医女的工作', '作为医女为女病人诊脉。医女是为诊治女性病人而培养的。'],
+      ['查看市场货物', '在市场查看外国来的货物和价格。中人中也有靠经商致富的人。'],
+    ],
+    commoner: [
+      ['生灶火', '天亮前在灶里生火。灶的热也会温暖温突的地面。'],
+      ['耕田', '耕种田地。常民大多是农民，要缴纳租税，也要服兵役。', '在井边洗衣', '在井边打水洗衣。女性承担织布、洗衣等许多工作。'],
+      ['田间小憩', '在田边吃送来的简单饭食，休息一下。'],
+      ['在市场卖东西', '在市场摊位上卖农作物。各地有每五天开一次的场市。'],
+      ['夜间工作', '在家门前编草鞋。天黑后家务仍在继续。', '夜间工作', '在家织布。棉布和麻布在家里制作，有时也作为税缴纳。'],
+    ],
+  },
+  item: {
+    cabbage: ['白菜', '用来做泡菜和汤。'], radish: ['萝卜', '用来做泡菜和炖菜。'], beans: ['黄豆', '大酱和酱油的原料。'],
+    cotton: ['棉布', '百姓衣服的布料，有时作为税缴纳。'], silk: ['丝绸', '两班和王室礼服用的昂贵布料。'], ramie: ['苎麻布', '夏天穿的凉爽布料。'],
+    onggi: ['瓮器', '保存酱油、大酱、泡菜的陶器。'], baekja: ['白瓷碗', '朝鲜时代人们喜爱的白色瓷器。'], brush: ['毛笔', '文房四宝之一。书堂的孩子也用。'],
+    persimmon: ['柿子', '晒成柿饼冬天吃。'], pear: ['梨', '甜而多汁的水果。'], jujube: ['枣', '也用于祭祀和药材。'],
+  },
+};
+const vi = {
+  ui: {
+    welcome: 'Mời vào! Bạn muốn mua gì?',
+    taskNow: 'Việc bây giờ', taskDone: 'xong', taskNone: 'Bây giờ là giờ nghỉ', go: 'Đi', doTask: 'Làm việc',
+    reward: '+{c} xu · +{p} điểm', coins: '{n} xu', wallet: 'Tiền', bag: 'Đồ mang theo', bagEmpty: 'Chưa có gì. Hãy thử mua ở sạp chợ.',
+    shop: 'Sạp chợ', buy: 'Mua', closed: 'Chợ đang đóng cửa (mở 6:00–19:00).', notEnough: 'Không đủ tiền',
+    bought: 'Đã mua: {item}', price: '{n} xu', shopNote: 'Tiền là đồng Thường Bình Thông Bảo (1 đồng = 1 xu). Nhận được khi làm việc và hoàn thành trải nghiệm.',
+    browse: 'Xem sạp', dailyAll: 'Đã xong mọi việc hôm nay!', moneyFrom: 'Việc +{a} / Trải nghiệm +{b}',
+    toGo: 'còn {m} m', target: 'Điểm đến',
+  },
+  task: {
+    royal: [
+      ['Vấn an buổi sáng', 'Trước tẩm điện, bạn chào buổi sáng Đại phi (mẹ vua) — vấn an. Hoàng tộc rất coi trọng lễ với người trên.'],
+      ['Kinh diên', 'Trên nền chính điện, bạn dự kinh diên: quan học giả giảng Nho học và cùng bàn chuyện chính sự.'],
+      ['Chính sự', 'Ở sân có hàng phẩm giai thạch, bạn nghe quan lại báo cáo. Quan lại đứng theo thứ bậc.'],
+      ['Sura buổi trưa', 'Ở nhà bếp, bạn xem chuẩn bị bữa ăn của vua — surasang, làm từ thực phẩm gửi về từ khắp nước.'],
+      ['Vấn an buổi chiều', 'Trở về tẩm điện, bạn lại vấn an người trên rồi đọc sách.'],
+    ],
+    yangban: [
+      ['Chào tổ tiên', 'Ở từ đường, bạn cúi chào bài vị tổ tiên. Thờ cúng tổ tiên rất quan trọng trong Nho giáo.'],
+      ['Học thi khoa cử', 'Ở sarangchae, bạn đọc sách Nho học và ôn thi khoa cử (kỳ thi làm quan).', 'Quán xuyến việc nhà', 'Ở anchae, bạn lo cái ăn cái mặc và sai bảo người hầu — quán xuyến cả nhà.'],
+      ['Đón khách', 'Khách: “Lâu lắm mới gặp.” — Bạn đón khách ở cổng lớn và mời vào sarangchae để bàn về học vấn và chính sự.', 'Chăm chum tương', 'Ở chỗ đặt chum, bạn mở nắp chum xì dầu và tương cho phơi nắng.'],
+      ['Ruộng tá điền', 'Tá điền: “Thưa ông, năm nay lúa lên tốt lắm ạ.” — Bạn ra ruộng làng xem tá điền làm việc và lúa lớn. Nhiều yangban là địa chủ.'],
+    ],
+    jungin: [
+      ['Phơi dược thảo', 'Bạn trở mặt dược thảo trên nia cho khô. Nhà trung nhân truyền kiến thức chuyên môn từ cha mẹ sang con.'],
+      ['Đến Huệ dân thự', 'Bạn đến Huệ dân thự và dùng thuyền tán thuốc nghiền dược thảo làm thuốc. Huệ dân thự là nơi chữa bệnh cho dân thường.', 'Đến Huệ dân thự', 'Bạn đến Huệ dân thự và nghiền dược thảo bằng thuyền tán thuốc. Huệ dân thự là nơi chữa bệnh cho dân thường.'],
+      ['Khám bệnh', 'Là y quan, bạn bắt mạch cho bệnh nhân. Y quan là trung nhân đỗ y khoa trong tạp khoa và học từ sách như Đông y bảo giám.', 'Việc của y nữ', 'Là y nữ, bạn bắt mạch cho bệnh nhân nữ. Y nữ được đào tạo để chữa bệnh cho phụ nữ.'],
+      ['Xem hàng ở chợ', 'Ở chợ, bạn xem hàng ngoại và giá cả. Có trung nhân giàu lên nhờ buôn bán.'],
+    ],
+    commoner: [
+      ['Nhóm bếp', 'Trước bình minh, bạn nhóm lửa bếp. Hơi nóng của bếp cũng sưởi ấm sàn ondol.'],
+      ['Cày ruộng', 'Bạn cày ruộng. Phần lớn thường dân là nông dân, phải nộp thuế và đi lính.', 'Giặt ở giếng', 'Bạn múc nước giếng và giặt đồ. Phụ nữ dệt vải, giặt giũ và làm nhiều việc khác.'],
+      ['Nghỉ trưa', 'Bạn nghỉ bên ruộng và ăn bữa nhẹ được mang ra.'],
+      ['Bán ở chợ', 'Bạn bán nông sản ở sạp chợ. Khắp nơi có chợ phiên họp năm ngày một lần.'],
+      ['Việc ban đêm', 'Trước nhà, bạn bện dép rơm. Trời tối việc nhà vẫn tiếp tục.', 'Việc ban đêm', 'Ở nhà, bạn dệt vải. Vải bông, vải gai làm ở nhà và có khi dùng để nộp thuế.'],
+    ],
+  },
+  item: {
+    cabbage: ['Cải thảo', 'Làm kimchi và canh.'], radish: ['Củ cải', 'Làm kimchi và món kho.'], beans: ['Đậu nành', 'Nguyên liệu làm tương và xì dầu.'],
+    cotton: ['Vải bông', 'Vải may áo của dân; có khi nộp thuế.'], silk: ['Lụa', 'Vải đắt cho lễ phục yangban và hoàng tộc.'], ramie: ['Vải gai', 'Vải mát mặc mùa hè.'],
+    onggi: ['Chum onggi', 'Đồ gốm đựng tương và kimchi.'], baekja: ['Bát sứ trắng', 'Người Joseon rất chuộng sứ trắng.'], brush: ['Bút lông', 'Một trong văn phòng tứ bảo.'],
+    persimmon: ['Hồng', 'Phơi khô ăn mùa đông.'], pear: ['Lê', 'Ngọt và nhiều nước.'], jujube: ['Táo tàu', 'Dùng trong cúng tế và làm thuốc.'],
+  },
+};
+const D = { ja, ko, en, zh, vi };
+function L() { return D[getLang()] || D.ja; }
+function dt(key, vars) {
+  let s = key.split('.').reduce((o, k) => (o == null ? o : o[k]), L());
+  if (s == null) s = key.split('.').reduce((o, k) => (o == null ? o : o[k]), D.ja);
+  if (typeof s === 'string' && vars) s = s.replace(/\{(\w+)\}/g, (m, k) => (vars[k] ?? m));
+  return s;
+}
+// 仕事の名前と説明（女性用の文があればそれを使う）
+function taskText(cls, i, gender) {
+  const row = L().task[cls][i];
+  const f = gender === 'f' && row.length > 2;
+  return { name: f ? row[2] : row[0], text: f ? row[3] : row[1] };
+}
+function itemText(id) { return L().item[id] || D.ja.item[id]; }
+
+
+export {
+  TASKS,
+  TASK_COINS,
+  TASK_POINTS,
+  MISSION_COINS,
+  START_COINS,
+  MARKET_OPEN,
+  taskHours,
+  inHours,
+  taskSpot,
+  taskAction,
+  currentTask,
+  STALLS,
+  ITEMS,
+  dt,
+  taskText,
+  itemText,
+};
