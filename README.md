@@ -1,0 +1,39 @@
+# 朝鮮タイムスリップ
+
+朝鮮時代の街を3Dで歩き、身分ごとの文化を体験しながら学ぶ、中学生・高校生向けの教育サイトです。
+韓国語・日本語・英語・中国語・ベトナム語に対応しています。
+
+## 遊ぶ
+
+- **1人で:** `index.html` をブラウザで開きます。
+- **みんなで:** Node.js 18 以上で `node server.js` を実行し、表示された URL を開きます（`npm install` は不要）。同じ「部屋コード」を入れた人が同じ街に入ります。
+- **違う Wi-Fi の人とも:** `node server.js --public`
+- **Render に置く:** `render.yaml` の設定がそのまま使えます。
+
+GitHub Pages でも公開できますが、サーバーが動かないため1人用になります。
+
+## 直す
+
+ルートの `index.html` は自動で作られるファイルなので、直接編集しません。
+
+1. `src/` の中のファイルを編集する
+2. `npm run build` で `index.html` を作り直す
+3. `src/` と `index.html` を両方コミットする（`npm run check` で一致を確認できます）
+
+| 直したいもの | ファイル |
+| --- | --- |
+| 画面の文章（5言語） | `src/js/i18n.js`, `src/js/*-text.js`, `src/js/glossary.js` |
+| 色・レイアウト | `src/css/style.css` |
+| 画面の部品（HTML） | `src/index.html` |
+| 身分・住民・建物のデータ | `src/js/data.js` |
+| 街の3D | `src/js/world.js` |
+| 建物の中・食事 | `src/js/interiors.js`, `src/js/meals.js` |
+| 人物の見た目と動き | `src/js/character.js` |
+| 体験ミッションとクイズ | `src/js/missions.js`, `src/js/missions-text.js` |
+| 1日の予定とお金 | `src/js/daily.js`, `src/js/life-text.js` |
+| ゲームの進行と操作 | `src/js/game.js`, `src/js/main.js` |
+| 同時参加 | `src/js/multiplayer.js`, `server.js` |
+
+## 使用ライブラリ
+
+`src/lib/` に [three.js](https://threejs.org/) r160（MIT License）を同梱しています。
