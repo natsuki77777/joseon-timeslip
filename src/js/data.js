@@ -12,6 +12,7 @@ const LOOKS8 = {
     top: 0xc8423c, topTrim: 0xf3c64f, bottom: 0xc8423c, hem: 0xa8352f, hat: 'royalCrown', accessory: 'royalBelt', height: 0.9,
   },
   royal_f: {
+    model: 'princess', // 王女の3Dモデル（princess.js）
     gender: 'f', skin: 0xf6d2b6, hair: 0x2b201c, hairStyle: 'bun', longJacket: true,
     top: 0xd0483c, topTrim: 0xf3c64f, bottom: 0xc0403a, hem: 0x2f4f8f, hat: 'queenCrown', accessory: 'binyeo', height: 0.92,
   },

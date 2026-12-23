@@ -2,6 +2,7 @@
 // 体は断面曲線から作る回転体（服と体がひと続きの有機的な形）。頭は大きめでやわらかい印象に。
 import * as THREE from '../lib/three.module.min.js';
 import { mat, sphere, smoothLathe, mesh, cylinder, roundBox, blobSphere } from './geo.js';
+import { buildPrincess, posePrincess, finishArms } from './princess.js';
 
 const BLACK = 0x2a2220;
 
@@ -235,6 +236,7 @@ function addHat(head, r, look) {
 
 // 1人分のキャラクターを作る
 function buildCharacter(look) {
+  if (look.model === 'princess') return buildPrincess(look, reachTo);
   const root = new THREE.Group();
   const body = new THREE.Group(); // 歩くときに上下・傾きを付ける部分
   root.add(body);
@@ -633,6 +635,8 @@ function animateCharacter(ch, dt, speed) {
     const happy = talk > 0 ? 0.75 + 0.25 * Math.sin(anim.t * 1.3) : 1;
     for (const e of eyes) e.scale.y = 1.15 * Math.min(blink, happy) * (1 - 0.6 * anim.cheer * 0.5);
   }
+  // 王女は、体・顔・衣装の動きを Blender で作ったモデルに合わせる
+  if (ch.userData.princess) posePrincess(ch, dt, sp);
   // 喜びのジャンプ
   if (anim.cheer > 0) body.position.y += Math.abs(Math.sin(anim.t * 3)) * 0.22 * anim.cheer;
   // 手を決まった場所へ（手首を支える・物を持つ など）。target はワールド座標
@@ -642,10 +646,11 @@ function animateCharacter(ch, dt, speed) {
     for (const [side, key] of [[-1, 'L'], [1, 'R']]) {
       const tg = ik[key];
       if (!tg) continue;
-      const local = body.worldToLocal(tg.clone());
+      const local = arms[0].parent.worldToLocal(tg.clone());
       reachTo(arms[side < 0 ? 0 : 1], local, ik.reach || 0.25, side);
     }
   }
+  if (ch.userData.princess) finishArms(ch);
   // 話すときは口が動く
   const mo = head.userData.mouthOpen;
   if (mo) {
@@ -710,7 +715,7 @@ function eatMotion(ch, dt) {
     else { reach = 0.75 * (1 - ease(Math.min(1, (t + EAT.down) / EAT.down))); bite = false; }
   }
   // 口の位置（体の中の座標）：頭の向きも入れる。食べ物の先が唇に当たるように少し前へ
-  const mouth = new THREE.Vector3(0, -0.11, 0.335).applyQuaternion(head.quaternion).add(head.position);
+  const mouth = (ch.userData.mouth ? ch.userData.mouth.clone() : new THREE.Vector3(0, -0.11, 0.335)).applyQuaternion(head.quaternion).add(head.position);
   const rest = new THREE.Vector3(0.1, 0.7, 0.34);
   const target = rest.clone().lerp(mouth, reach);
   reachTo(arms[1], target, rig.reach, 1);

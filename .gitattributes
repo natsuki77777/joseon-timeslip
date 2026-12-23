@@ -3,3 +3,4 @@
 index.html linguist-generated=true
 src/index.html linguist-generated=false
 src/lib/** linguist-vendored
+src/js/princess-data.js linguist-generated=true

@@ -29,6 +29,8 @@ GitHub Pages でも公開できますが、サーバーが動かないため1人
 | 街の3D | `src/js/world.js` |
 | 建物の中・食事 | `src/js/interiors.js`, `src/js/meals.js` |
 | 人物の見た目と動き | `src/js/character.js` |
+| 王女（王族・女の子）の動き・歩く速さ | `src/js/princess.js`（`WALK_CYCLE` が2歩にかかる秒数） |
+| 王女の3Dデータ | `src/js/princess-data.js`（Blender から自動で作ったファイル。直接編集しない） |
 | 体験ミッションとクイズ | `src/js/missions.js`, `src/js/missions-text.js` |
 | 1日の予定とお金 | `src/js/daily.js`, `src/js/life-text.js` |
 | ゲームの進行と操作 | `src/js/game.js`, `src/js/main.js` |
