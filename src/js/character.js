@@ -1,7 +1,7 @@
 // キャラクターの形とアニメーション
 // 体は断面曲線から作る回転体（服と体がひと続きの有機的な形）。頭は大きめでやわらかい印象に。
 import * as THREE from '../lib/three.module.min.js';
-import { mat, sphere, smoothLathe, mesh, cylinder, roundBox, blobSphere } from './geo.js';
+import { mat, sphere, smoothLathe, mesh, cylinder, roundBox, blobSphere, torus, capsule } from './geo.js';
 import { buildPrincess, posePrincess, finishArms, princessBow } from './princess.js';
 
 const BLACK = 0x2a2220;
@@ -15,6 +15,7 @@ function robeProfile(gender) {
 // チマのひだ：回転体の下の方だけ、角度に合わせて半径を波打たせる
 const pleatCache = new Map();
 function pleated(geo, key, folds = 26, amp = 0.022, top = 0.56) {
+  key += '|' + geo.attributes.position.count; // 細かさの違う形を取り違えない
   if (pleatCache.has(key)) return pleatCache.get(key);
   const g = geo.clone();
   const p = g.attributes.position;
@@ -72,13 +73,13 @@ function addFace(head, r) {
   // 眉（やさしいハの字）
   const browM = mat(0x3a2a22, { roughness: 0.6 });
   for (const s of [-1, 1]) {
-    const brow = mesh(new THREE.CapsuleGeometry(0.011, 0.06, 4, 10), browM, { cast: false });
+    const brow = mesh(capsule(0.011, 0.06, 4, 10), browM, { cast: false });
     brow.scale.set(1, 1, 0.5);
     place(brow, s * 0.125, 0.085, 0.001);
     brow.rotateZ(Math.PI / 2 + s * 0.18);
   }
   // 口：表面に沿う小さな笑顔（平たくして、頭に埋めるように置く）
-  const mouth = mesh(new THREE.TorusGeometry(0.035, 0.009, 8, 24, Math.PI), mat(0xb0524a), { cast: false });
+  const mouth = mesh(torus(0.035, 0.009, 8, 24, Math.PI), mat(0xb0524a), { cast: false });
   mouth.scale.set(1, 1, 0.45);
   place(mouth, 0, -0.105, 0.0);
   mouth.rotateZ(Math.PI);
@@ -102,7 +103,7 @@ function addHair(head, r, look) {
   cap.position.set(0, 0.015, -0.01);
   head.add(cap);
   // 髪のつや（やわらかいハイライト）
-  const shine = mesh(new THREE.TorusGeometry(r * 0.78, 0.012, 6, 40, Math.PI * 0.55), mat(0xffffff, { transparent: true, opacity: 0.22, roughness: 0.2 }), { cast: false });
+  const shine = mesh(torus(r * 0.78, 0.012, 6, 40, Math.PI * 0.55), mat(0xffffff, { transparent: true, opacity: 0.22, roughness: 0.2 }), { cast: false });
   shine.rotation.set(-0.35, 0, Math.PI * 0.22);
   shine.position.set(0, 0.07, 0.06);
   head.add(shine);
@@ -138,7 +139,7 @@ function addHair(head, r, look) {
       b.position.set(0, -0.2 - i * 0.075, -r * 0.92 - i * 0.012);
       head.add(b);
     }
-    const ribbon = mesh(new THREE.TorusGeometry(0.05, 0.02, 10, 20), mat(look.accessory === 'ribbon' ? 0xd94e5a : 0xc8423c));
+    const ribbon = mesh(torus(0.05, 0.02, 10, 20), mat(look.accessory === 'ribbon' ? 0xd94e5a : 0xc8423c));
     ribbon.position.set(0, -0.62, -r * 1.0);
     head.add(ribbon);
   }
@@ -185,7 +186,7 @@ function addHat(head, r, look) {
     const cap = mesh(smoothLathe([[0.001, 0], [0.25, 0], [0.26, 0.08], [0.24, 0.3], [0.22, 0.34], [0.001, 0.35]], 40, 20, 'royalcap'), black);
     cap.position.set(0, r * 0.62, -0.02);
     head.add(cap);
-    const band = mesh(new THREE.TorusGeometry(0.255, 0.022, 10, 40), gold);
+    const band = mesh(torus(0.255, 0.022, 10, 40), gold);
     band.rotation.x = Math.PI / 2;
     band.position.set(0, r * 0.62 + 0.04, -0.02);
     head.add(band);
@@ -208,7 +209,7 @@ function addHat(head, r, look) {
     // 王族女性の金の髪飾り（冠）：金の輪に赤い玉と、左右に下がる飾り
     const gold = mat(0xf0b93f, { roughness: 0.35, metalness: 0.45 });
     const red = mat(0xc8302c, { roughness: 0.3, emissive: 0x5a0e0c });
-    const ring = mesh(new THREE.TorusGeometry(r * 0.78, 0.035, 12, 44), gold);
+    const ring = mesh(torus(r * 0.78, 0.035, 12, 44), gold);
     ring.rotation.x = Math.PI / 2 - 0.2;
     ring.position.set(0, r * 0.72, -0.03);
     head.add(ring);
@@ -227,7 +228,7 @@ function addHat(head, r, look) {
       head.add(b);
     }
   } else if (look.hat === 'headband') {
-    const band = mesh(new THREE.TorusGeometry(r * 0.98, 0.03, 12, 40), mat(0xf6f0e4));
+    const band = mesh(torus(r * 0.98, 0.03, 12, 40), mat(0xf6f0e4));
     band.rotation.x = Math.PI / 2 - 0.25;
     band.position.y = r * 0.35;
     head.add(band);
@@ -263,7 +264,7 @@ function buildCharacter(look) {
     }
     const top = mesh(smoothLathe(shortTopProfile, 64, 30, 'shorttop'), topM);
     body.add(top);
-    const tie = mesh(new THREE.TorusGeometry(0.255, 0.022, 10, 40), mat(0xc9b28e));
+    const tie = mesh(torus(0.255, 0.022, 10, 40), mat(0xc9b28e));
     tie.rotation.x = Math.PI / 2;
     tie.position.y = 0.47;
     body.add(tie);
@@ -275,13 +276,13 @@ function buildCharacter(look) {
   // 前の合わせ目（衿から裾へ斜めに下りる線）
   const seamM = mat(look.topTrim, { roughness: 0.7 });
   if (look.gender === 'm' && !look.pants) {
-    const seam = mesh(new THREE.CapsuleGeometry(0.012, 0.42, 4, 8), seamM, { cast: false });
+    const seam = mesh(capsule(0.012, 0.42, 4, 8), seamM, { cast: false });
     seam.position.set(0.05, 0.45, 0.255);
     seam.rotation.set(-0.18, 0, -0.12);
     body.add(seam);
   }
   // 裾の縁取り
-  const hem = mesh(new THREE.TorusGeometry(look.gender === 'f' ? 0.43 : 0.325, 0.025, 12, 48), mat(look.hem));
+  const hem = mesh(torus(look.gender === 'f' ? 0.43 : 0.325, 0.025, 12, 48), mat(look.hem));
   hem.rotation.x = Math.PI / 2;
   hem.position.y = look.gender === 'f' ? 0.04 : 0.1;
   if (!look.pants) body.add(hem);
@@ -291,7 +292,7 @@ function buildCharacter(look) {
     const jacket = mesh(smoothLathe(look.longJacket ? longJacketProfile : jacketProfile, 48, 30, look.longJacket ? 'longjacket' : 'jacket'), topM);
     body.add(jacket);
     if (look.longJacket) {
-      const edge = mesh(new THREE.TorusGeometry(0.355, 0.03, 12, 48), trimM);
+      const edge = mesh(torus(0.355, 0.03, 12, 48), trimM);
       edge.rotation.x = Math.PI / 2;
       edge.position.y = 0.23;
       body.add(edge);
@@ -310,27 +311,27 @@ function buildCharacter(look) {
     knot.position.set(0.06, 0.7, 0.22);
     body.add(knot);
     for (const [dx, rz] of [[0.04, 0.25], [0.09, 0.05]]) {
-      const tail = mesh(new THREE.CapsuleGeometry(0.022, 0.18, 6, 12), trimM);
+      const tail = mesh(capsule(0.022, 0.18, 6, 12), trimM);
       tail.position.set(dx, 0.58, 0.235);
       tail.rotation.z = rz;
       body.add(tail);
     }
   } else if (!look.pants) {
     // 帯
-    const sash = mesh(new THREE.TorusGeometry(0.235, 0.03, 12, 48), mat(look.accessory === 'sash' ? look.topTrim : 0x8a6b4f));
+    const sash = mesh(torus(0.235, 0.03, 12, 48), mat(look.accessory === 'sash' ? look.topTrim : 0x8a6b4f));
     sash.rotation.x = Math.PI / 2;
     sash.position.y = 0.6;
     body.add(sash);
   }
   // 襟（白い掛け襟）
-  const collar = mesh(new THREE.TorusGeometry(0.11, 0.028, 12, 32), mat(0xffffff));
+  const collar = mesh(torus(0.11, 0.028, 12, 32), mat(0xffffff));
   collar.rotation.x = Math.PI / 2 - 0.35;
   collar.position.set(0, 0.84, 0.02);
   body.add(collar);
   // 白い掛け襟（동정）が胸の前でV字に重なる
   const dongM = mat(0xffffff, { roughness: 0.55 });
   for (const sd of [-1, 1]) {
-    const band = mesh(new THREE.CapsuleGeometry(0.022, 0.15, 4, 10), dongM, { cast: false });
+    const band = mesh(capsule(0.022, 0.15, 4, 10), dongM, { cast: false });
     band.position.set(sd * 0.05, 0.775, look.gender === 'f' ? 0.205 : 0.2);
     band.rotation.set(-0.35, 0, sd * 0.55);
     body.add(band);
@@ -356,7 +357,7 @@ function buildCharacter(look) {
     pivot.add(fore);
     const lower = mesh(smoothLathe([[0.001, -0.195], [0.08, -0.19], [0.11, -0.17], [0.1, -0.09], [0.088, 0.0], [0.001, 0.005]], 32, 16, 'sleeveL'), topM);
     fore.add(lower);
-    const cuff = mesh(new THREE.TorusGeometry(0.1, 0.018, 10, 28), look.gender === 'f' ? trimM : mat(0xffffff));
+    const cuff = mesh(torus(0.1, 0.018, 10, 28), look.gender === 'f' ? trimM : mat(0xffffff));
     cuff.rotation.x = Math.PI / 2;
     cuff.position.y = -0.17;
     fore.add(cuff);
@@ -423,7 +424,7 @@ function buildCharacter(look) {
   }
   if (look.accessory === 'royalBelt') {
     // 金の帯と胸の丸い刺繍（補）
-    const belt = mesh(new THREE.TorusGeometry(0.24, 0.035, 12, 48), mat(0xf0b93f, { roughness: 0.35, metalness: 0.4 }));
+    const belt = mesh(torus(0.24, 0.035, 12, 48), mat(0xf0b93f, { roughness: 0.35, metalness: 0.4 }));
     belt.rotation.x = Math.PI / 2;
     belt.position.y = 0.58;
     body.add(belt);
@@ -457,7 +458,7 @@ function buildCharacter(look) {
     basket.position.set(0, 0.5, -0.38); // 背中から少しはなして背負う（体にささらないように）
     body.add(basket);
     for (const sd of [-1, 1]) {
-      const strap = mesh(new THREE.CapsuleGeometry(0.015, 0.3, 4, 8), mat(0x8a6448), { cast: false });
+      const strap = mesh(capsule(0.015, 0.3, 4, 8), mat(0x8a6448), { cast: false });
       strap.position.set(sd * 0.12, 0.66, 0.0);
       strap.rotation.x = 0.35;
       body.add(strap);
@@ -481,7 +482,7 @@ function buildCharacter(look) {
     }
   }
   if (look.belt) {
-    const belt = mesh(new THREE.TorusGeometry(0.29, 0.025, 8, 36), mat(0x2a2522, { roughness: 0.4 }));
+    const belt = mesh(torus(0.29, 0.025, 8, 36), mat(0x2a2522, { roughness: 0.4 }));
     belt.rotation.x = Math.PI / 2 + 0.12; belt.position.set(0, 0.46, 0.02); body.add(belt);
     for (let i = 0; i < 5; i++) { const st = mesh(roundBox(0.035, 0.035, 0.02, 0.005), mat(0xf0c040, { metalness: 0.5 })); const a = -0.6 + i * 0.3; st.position.set(Math.sin(a) * 0.3, 0.46 + Math.cos(a) * 0.035, Math.cos(a) * 0.3); body.add(st); }
   }
@@ -496,7 +497,7 @@ function buildCharacter(look) {
   if (look.accessory === 'medbag') {
     const bag = mesh(roundBox(0.2, 0.15, 0.09, 0.04), mat(0x4a3a30, { roughness: 0.6 }));
     bag.position.set(-0.27, 0.36, 0.05); body.add(bag);
-    const strap = mesh(new THREE.TorusGeometry(0.33, 0.012, 6, 30), mat(0x3a2a22)); strap.rotation.set(0.2, 0, 0.75); strap.position.set(-0.05, 0.62, 0); body.add(strap);
+    const strap = mesh(torus(0.33, 0.012, 6, 30), mat(0x3a2a22)); strap.rotation.set(0.2, 0, 0.75); strap.position.set(-0.05, 0.62, 0); body.add(strap);
   }
   if (look.accessory === 'bag') {
     const bag = mesh(sphere(0.12, 24, 16), mat(0xc9a77a));

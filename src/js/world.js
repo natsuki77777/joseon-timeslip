@@ -1,7 +1,7 @@
 // 3Dの街（王宮・両班の屋敷・書堂・中人の街・市場・庶民の村）
 import * as THREE from '../lib/three.module.min.js';
 import { mergeGeometries } from '../lib/BufferGeometryUtils.js';
-import { mat, roundBox, sphere, cylinder, smoothLathe, curvedRoof, thatchRoof, blobSphere, TEX, texMat, mesh } from './geo.js';
+import { mat, roundBox, sphere, cylinder, smoothLathe, curvedRoof, thatchRoof, blobSphere, TEX, texMat, mesh, withDetail } from './geo.js';
 import { CollisionSystem } from './collision.js';
 import { buildPalace, Grove } from './palace.js';
 
@@ -74,16 +74,19 @@ class World {
     return this.collide(x, z, w + 1, d + 1, h, rot, tag);
   }
 
-  build() {
-    this.ground();
-    this.sky();
-    this.palace();
+  town() {
     this.yangbanHouse();
     this.seodang();
     this.junginQuarter();
     this.market();
     this.farmerStall();
     this.village();
+  }
+  build() {
+    this.ground();
+    this.sky();
+    this.palace();
+    withDetail(0.5, () => this.town());
     this.nature();
     this.grove.build(this.group);
     this.mergeStatic();
@@ -854,9 +857,12 @@ class World {
     this.static.traverse((o) => {
       if (!o.isMesh) return;
       if (Array.isArray(o.material)) { keep.push(o); return; }
-      const key = o.material.uuid;
+      // 材質と場所（約45m四方）ごとにまとめる。場所で分けると、見えない所を描かずに済む
+      const at = new THREE.Vector3().setFromMatrixPosition(o.matrixWorld);
+      const key = `${o.material.uuid}|${Math.floor(at.x / 45)}|${Math.floor((at.z + 22) / 45)}`;
       if (!buckets.has(key)) buckets.set(key, { material: o.material, geos: [] });
-      let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+      const g = o.geometry.clone();
+      if (!g.index) g.setIndex([...Array(g.attributes.position.count).keys()]);
       g.applyMatrix4(o.matrixWorld);
       for (const name of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(name)) g.deleteAttribute(name);
       if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));

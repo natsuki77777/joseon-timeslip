@@ -156,6 +156,30 @@ function group(name, { cast = true } = {}) {
   return g;
 }
 
+// 長い塀を四つの区画に分ける。見えない区画は描かれないので軽くなる（頂点は共有したまま）
+function splitByPlace(g) {
+  for (const m of [...g.children]) {
+    const { index, attributes } = m.geometry, p = attributes.position, parts = [[], [], [], []];
+    for (let i = 0; i < index.count; i += 3) {
+      const a = index.getX(i), b = index.getX(i + 1), c = index.getX(i + 2);
+      parts[(p.getX(a) > 0 ? 1 : 0) + (p.getZ(a) > 0 ? 2 : 0)].push(a, b, c);
+    }
+    g.remove(m);
+    for (const part of parts) {
+      if (!part.length) continue;
+      const geo = new THREE.BufferGeometry(), v = new THREE.Vector3(), box = new THREE.Box3();
+      for (const [n, at] of Object.entries(attributes)) geo.setAttribute(n, at);
+      geo.setIndex(part);
+      for (const k of part) box.expandByPoint(v.fromBufferAttribute(p, k));
+      geo.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
+      const o = new THREE.Mesh(geo, m.material);
+      o.castShadow = m.castShadow; o.receiveShadow = true;
+      g.add(o);
+    }
+  }
+  return g;
+}
+
 // ---------------- 木 ----------------
 // 松・柳・竹・槐・銀杏・欅・楡・楢・栗・低木。同じ形をまとめて描くので、本数が増えても軽い
 const TRUNK = { 松: 0.45, 柳: 0.5, 竹: 0.65, 槐: 0.4, 銀杏: 0.4, 欅: 0.42, 楡: 0.42, 楢: 0.46, 栗: 0.42, 低木: 0.75 };
@@ -163,14 +187,17 @@ class Grove {
   constructor() { this.spots = new Map(); }
   // key は「松1」のように、種類と形の番号
   add(key, x, y, z, ry, s) {
-    if (!this.spots.has(key)) this.spots.set(key, []);
-    this.spots.get(key).push([x, y, z, ry, s]);
+    // 近くの木どうしでまとめる（見えない所の木を描かないため）
+    const cell = `${key}|${Math.floor(x / 45)}|${Math.floor(z / 45)}`;
+    if (!this.spots.has(cell)) this.spots.set(cell, []);
+    this.spots.get(cell).push([x, y, z, ry, s]);
     return TRUNK[key.replace(/[\d_.].*$/, '')] * s;
   }
   build(parent) {
-    const o = new THREE.Object3D();
-    for (const [key, spots] of this.spots) for (const e of META.groups['tree_' + key]) {
-      const m = new THREE.InstancedMesh(readGeometry(e), material(e.c), spots.length);
+    const o = new THREE.Object3D(), shapes = new Map();
+    const shape = (e) => { if (!shapes.has(e)) shapes.set(e, readGeometry(e)); return shapes.get(e); };
+    for (const [cell, spots] of this.spots) for (const e of META.groups['tree_' + cell.split('|')[0]]) {
+      const m = new THREE.InstancedMesh(shape(e), material(e.c), spots.length);
       spots.forEach(([x, y, z, ry, s], i) => {
         o.position.set(x, y, z);
         o.rotation.y = ry;
@@ -193,7 +220,7 @@ function buildPalace(world) {
   const root = new THREE.Group();
   root.position.z = GATE_Z;
   world.group.add(root);
-  for (const n of Object.keys(META.groups)) if (/^(ext_|walls$|ground$)/.test(n)) root.add(group(n, { cast: n !== 'ground' }));
+  for (const n of Object.keys(META.groups)) if (/^(ext_|walls$|ground$)/.test(n)) root.add(n === 'walls' ? splitByPlace(group(n)) : group(n, { cast: n !== 'ground' }));
   // 扉：左右に滑って開く。奥は暗い入口
   world.doors = world.doors || {};
   const dark = new THREE.MeshStandardMaterial({ color: 0x2a2018, roughness: 1 });
@@ -241,9 +268,9 @@ function palaceColliders(w) {
     box(x - X, x + X, y + Y - e, y + Y, h, 'terrace');
     roof(x - bw / 2 - 2, x + bw / 2 + 2, y - bd / 2 - 2, y + bd / 2 + 2, h + rh, h + rh + 4.6);
   };
-  hall(0, 24, 12.5, 8.6, 1.1, 1.0, 3.2, 1.44, 3.4);          // 大妃殿
-  hall(-26.9, 15, 13, 8.6, 1.1, 1.0, 3.2, 1.44, 3.4);        // 王女の居室
-  hall(-31.8, -8.5, 11.5, 7.2, 1.1, 1.0, 3.2, 1.44, 3.3);    // 学問所
+  hall(0, 24, 12.5, 10.2, 1.1, 1.0, 3.2, 1.44, 3.4);          // 大妃殿
+  hall(-26.9, 15, 13, 10.2, 1.1, 1.0, 3.2, 1.44, 3.4);        // 王女の居室
+  hall(-31.8, -8.5, 11.5, 8.6, 1.1, 1.0, 3.2, 1.44, 3.3);    // 学問所
   hall(32.7, -8.5, 15, 8.2, 1.1, 1.0, 2.6, 1.44, 3.3);       // 水刺間
   box(33.0, 40.4, -24.1, -18.9, 4);                          // 倉
   roof(32.4, 41, -24.8, -18.2, 3, 6.4);

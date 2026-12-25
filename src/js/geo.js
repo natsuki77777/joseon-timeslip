@@ -18,22 +18,46 @@ function cached(key, make) {
   return geoCache.get(key);
 }
 
+// 形の細かさ（1=いちばん細かい）。遠くから見る町や住民は粗くして軽くする
+let detail = 1;
+function withDetail(k, make) {
+  const before = detail;
+  detail = k;
+  try { return make(); } finally { detail = before; }
+}
+const fine = (n, min) => Math.max(Math.min(n, min), Math.round(n * detail));
+
 // 角丸の箱（ベベル付き）
 function roundBox(w, h, d, r = 0.08, seg = 4) {
+  // 小さい物の角は、粗くしても見分けがつかない
+  seg = detail < 1 && Math.max(w, h, d) < 0.5 ? 1 : fine(seg, 2);
   const rr = Math.min(r, w / 2 - 0.001, h / 2 - 0.001, d / 2 - 0.001);
   return cached(`rb${w}|${h}|${d}|${rr}|${seg}`, () => new RoundedBoxGeometry(w, h, d, seg, rr));
 }
 
 function sphere(r, ws = 40, hs = 28) {
+  ws = fine(ws, 10); hs = fine(hs, 7);
   return cached(`sp${r}|${ws}|${hs}`, () => new THREE.SphereGeometry(r, ws, hs));
 }
 
 function cylinder(rt, rb, h, seg = 32) {
+  seg = fine(seg, 8);
   return cached(`cy${rt}|${rb}|${h}|${seg}`, () => new THREE.CylinderGeometry(rt, rb, h, seg, 1));
+}
+
+function torus(r, tube, rs = 10, ts = 40, arc = Math.PI * 2) {
+  rs = fine(rs, 5); ts = fine(ts, 10);
+  return cached(`to${r}|${tube}|${rs}|${ts}|${arc}`, () => new THREE.TorusGeometry(r, tube, rs, ts, arc));
+}
+
+function capsule(r, len, cap = 4, seg = 10) {
+  cap = fine(cap, 2); seg = fine(seg, 6);
+  return cached(`ca${r}|${len}|${cap}|${seg}`, () => new THREE.CapsuleGeometry(r, len, cap, seg));
 }
 
 // 断面の点列（[半径, 高さ]）をなめらかな曲線にして回転体を作る
 function smoothLathe(profile, seg = 48, samples = 40, key = null) {
+  seg = fine(seg, 12); samples = fine(samples, 8);
   const make = () => {
     const curve = new THREE.CatmullRomCurve3(profile.map(([r, y]) => new THREE.Vector3(r, y, 0)), false, 'centripetal');
     const pts = curve.getPoints(samples).map((p) => new THREE.Vector2(Math.max(0.0005, p.x), p.y));
@@ -41,7 +65,7 @@ function smoothLathe(profile, seg = 48, samples = 40, key = null) {
     g.computeVertexNormals();
     return g;
   };
-  return key ? cached('la' + key, make) : make();
+  return key ? cached(`la${key}|${seg}|${samples}`, make) : make();
 }
 
 // 角を持ち上げた韓国建築風の屋根。
@@ -94,8 +118,9 @@ function thatchRoof(w, d, h) {
 
 // ふわっとした木の葉（ノイズで少し凸凹させた球）
 function blobSphere(r, seed = 1) {
-  return cached(`blob${r}|${seed}`, () => {
-    const g = new THREE.SphereGeometry(r, 36, 24);
+  const ws = fine(36, 12), hs = fine(24, 8);
+  return cached(`blob${r}|${seed}|${ws}`, () => {
+    const g = new THREE.SphereGeometry(r, ws, hs);
     const p = g.attributes.position;
     const v = new THREE.Vector3();
     for (let i = 0; i < p.count; i++) {
@@ -279,6 +304,9 @@ function mesh(geo, material, { cast = true, receive = true } = {}) {
 export {
   mat,
   roundBox,
+  withDetail,
+  torus,
+  capsule,
   sphere,
   cylinder,
   smoothLathe,

@@ -95,9 +95,9 @@ const BUILDINGS = [
   { id: 'kitchen', name: 'bld_kitchen', x: 32.7, z: -47.7, r: 3, kind: 'enter', interior: 'kitchen', host: 'cook', exp: { cls: 'royal', n: 2 }, exit: { x: 32.7, z: -47.6 } },
   { id: 'yangban', name: 'bld_yangban', x: -18, z: -9, r: 4.2, kind: 'enter', interior: 'yangban', host: 'scholar', exp: { cls: 'yangban', n: 2 }, exit: { x: -18, z: -5.6 } },
   { id: 'anchae', name: 'bld_anchae', x: -29.5, z: -14.5, r: 3.4, kind: 'enter', interior: 'anchae', host: 'lady', exit: { x: -29.5, z: -11.3 } },
-  { id: 'chimjeon', name: 'bld_chimjeon', x: -26.9, z: -71, r: 3, kind: 'enter', interior: 'chimjeon', host: 'courtlady', exit: { x: -26.9, z: -70.9 } },
-  { id: 'daebi', name: 'bld_daebi', x: 0, z: -80, r: 3, kind: 'enter', interior: 'daebi', host: 'dowager', exit: { x: 0, z: -79.9 } },
-  { id: 'study', name: 'bld_study', x: -31.8, z: -48.2, r: 3, kind: 'enter', interior: 'study', host: 'official', exit: { x: -31.8, z: -48.1 } },
+  { id: 'chimjeon', name: 'bld_chimjeon', x: -26.9, z: -70.2, r: 3, kind: 'enter', interior: 'chimjeon', host: 'courtlady', exit: { x: -26.9, z: -70.1 } },
+  { id: 'daebi', name: 'bld_daebi', x: 0, z: -79.2, r: 3, kind: 'enter', interior: 'daebi', host: 'dowager', exit: { x: 0, z: -79.1 } },
+  { id: 'study', name: 'bld_study', x: -31.8, z: -47.5, r: 3, kind: 'enter', interior: 'study', host: 'official', exit: { x: -31.8, z: -47.4 } },
   { id: 'seodang', name: 'bld_seodang', x: -28, z: 18, r: 5.5, kind: 'enter', interior: 'seodang', host: 'teacher', exp: { cls: 'yangban', n: 1 } },
   { id: 'clinic', name: 'bld_clinic', x: 24, z: -10, r: 5.5, kind: 'enter', interior: 'clinic', host: 'heojun', exp: { cls: 'jungin', n: 1 } },
   { id: 'interp', name: 'bld_interp', x: 30, z: 2, r: 5, kind: 'enter', interior: 'interp', host: 'interp', exp: { cls: 'jungin', n: 2 } },
@@ -113,7 +113,7 @@ const PALACE_BLOCKED = ['commoner'];
 const YARD = { x0: -30, x1: -23, z0: -11, z1: -3 };       // 両班の屋敷の庭
 const FIELD = { x0: -10.6, x1: -5, z0: 37.5, z1: 46.5 };                // 畑のわき
 // 王女の居室の前
-const CHIMJEON = { x0: -34, x1: -20, z0: -69, z1: -62 };
+const CHIMJEON = { x0: -34, x1: -20, z0: -68, z1: -62 };
 const COURT = { x0: -20, x1: 20, z0: -51.5, z1: -36 };        // 中庭
 const KITCHEN_YARD = { x0: 25, x1: 41, z0: -46, z1: -43 };   // 水刺間の前
 const NPCS = [

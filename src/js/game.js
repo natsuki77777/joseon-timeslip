@@ -1,6 +1,6 @@
 // ゲーム本体：描画、操作、カメラ、住民の動き、当たり判定、建物の出入り
 import * as THREE from '../lib/three.module.min.js';
-import { buildTextures, mat, mesh, smoothLathe, roundBox, cylinder, sphere } from './geo.js';
+import { buildTextures, mat, mesh, smoothLathe, roundBox, cylinder, sphere, withDetail } from './geo.js';
 import { buildCharacter, animateCharacter, startEmote, attachEating } from './character.js';
 import { startScene, stopScene, sceneLength, princessBed, SLEEP } from './princess.js';
 import { World } from './world.js';
@@ -113,7 +113,7 @@ class Input {
 class Npc {
   constructor(def, world) {
     this.def = def;
-    this.model = buildCharacter(NPC_LOOKS[def.role]);
+    this.model = withDetail(0.55, () => buildCharacter(NPC_LOOKS[def.role]));
     // 立ち止まっているときにする仕事（畑を耕す・料理をする・布を織る など）
     this.work = def.work || (def.seller ? 'offer' : NPC_WORK[def.role] || null);
     if (this.work === 'hoe') {
@@ -295,9 +295,11 @@ class Game {
     this.ui = ui;
     this.canvas = canvas;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: !isTouch || devicePixelRatio < 2, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, isTouch ? 1.5 : 2));
+    this.renderer.setPixelRatio(this.pixelRatio = Math.min(devicePixelRatio, 1.5));
+    this.slow = { t: 0, n: 0 };
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.autoUpdate = false; // 影は1コマおきに描き直す（render() を参照）
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.05;
@@ -800,7 +802,35 @@ class Game {
     else if (this.mode === 'world') this.updateWorld(dt, t);
     else if (this.mode === 'interior') this.updateInterior(dt, t);
     if (this.mode === 'world' || this.mode === 'interior') this.mp.update(dt);
-    if (this.scene) this.renderer.render(this.scene, this.camera);
+    if (this.scene) this.render();
+  }
+  render() {
+    this.oddFrame = !this.oddFrame;
+    if (this.oddFrame || this.shadowScene !== this.scene) this.renderer.shadowMap.needsUpdate = true;
+    this.shadowScene = this.scene;
+    // 遠くの住民は点ほどの大きさなので描かない（予定どおりの行動は続ける）
+    const far = [], c = this.camera.position;
+    if (this.mode === 'world') for (const n of this.npcs) {
+      const q = n.model.position;
+      if (n.model.visible && Math.hypot(q.x - c.x, q.z - c.z) > 62) { n.model.visible = false; far.push(n.model); }
+    }
+    this.renderer.render(this.scene, this.camera);
+    for (const m of far) m.visible = true;
+    this.keepSmooth();
+  }
+  // 動きが重いパソコンでは、画面の細かさを少しずつ下げてなめらかに保つ
+  keepSmooth() {
+    const now = performance.now(), ms = now - (this.lastFrame || now), s = this.slow;
+    this.lastFrame = now;
+    if (ms <= 0 || ms > 250) return; // 読み込みや、別のタブを見ていた時間は数えない
+    s.t += ms; s.n++;
+    if (s.t < 2000) return;
+    if (s.t / s.n > 25 && this.pixelRatio > 0.8) {
+      this.pixelRatio = Math.max(0.8, this.pixelRatio - 0.25);
+      this.renderer.setPixelRatio(this.pixelRatio);
+      this.resize();
+    }
+    s.t = s.n = 0;
   }
 
   updateSelect(dt, t) {

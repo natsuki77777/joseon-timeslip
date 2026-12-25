@@ -7,11 +7,11 @@ import { SCHEDULE_HOURS } from './life-text.js';
 // block は SCHEDULE_HOURS の何番目の時間帯か
 const TASKS = {
   royal: [
-    { block: 0, at: [0, -79.9], act: 'munan', face: [0, -90], inside: 'daebi', inAt: [0, 2.6], inFace: [0, -1.2] },
-    { block: 1, at: [-31.8, -48.1], act: 'read', face: [-31.8, -40], inside: 'study', inAt: [-0.4, -0.6], inFace: [-0.4, 3] },
+    { block: 0, at: [0, -79.1], act: 'munan', face: [0, -90], inside: 'daebi', inAt: [0, 0.75], inFace: [0, -2.9] },
+    { block: 1, at: [-31.8, -47.4], act: 'read', face: [-31.8, -40], inside: 'study', inAt: [-0.4, -0.6], inFace: [-0.4, 3] },
     { block: 2, at: [0, -47.5], act: 'report', face: [0, -40] },
     { block: 3, at: [32.7, -47.6], act: 'eat', face: [32.7, -40], inside: 'kitchen', inAt: [3.6, 2.4], inFace: [1.5, 3.4] },
-    { block: 4, at: [0, -79.9], act: 'munan', face: [0, -90], inside: 'daebi', inAt: [0, 2.6], inFace: [0, -1.2] },
+    { block: 4, at: [0, -79.1], act: 'munan', face: [0, -90], inside: 'daebi', inAt: [0, 0.75], inFace: [0, -2.9] },
   ],
   yangban: [
     { block: 0, at: [-17.5, -13.9], act: 'keunjeol', face: [-17.5, -16.5] },

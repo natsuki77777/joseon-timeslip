@@ -360,6 +360,19 @@ function openBookMesh() {
 }
 
 
+// 韓屋の部屋らしさ：壁の下の腰板と、左右の格子戸（参考写真）
+function hanokWalls(g) {
+  const panelM = mat(0x8a5a36, { roughness: 0.7 });
+  for (const sx of [-1, 1]) {
+    const wain = mesh(roundBox(0.06, 0.7, D - 0.6, 0.02), panelM); wain.position.set(sx * (W / 2 - 0.18), 0.35, 0); g.add(wain);
+    for (let k = 0; k < 2; k++) {
+      const door = mesh(roundBox(0.06, 2.1, 1.1, 0.02), texMat(TEX.lattice, 0xfff7ea, [1, 2.4])); door.position.set(sx * (W / 2 - 0.2), 1.45, 1.4 + k * 1.15); g.add(door);
+    }
+  }
+  const back = mesh(roundBox(W - 0.6, 0.7, 0.06, 0.02), panelM); back.position.set(0, 0.35, -D / 2 + 0.18); g.add(back);
+  for (let i = 0; i < 8; i++) { const st = mesh(roundBox(0.05, 0.66, 0.08, 0.01), mat(0x6e4a33)); st.position.set(-W / 2 + 0.9 + i * 1.45, 0.35, -D / 2 + 0.2); g.add(st); }
+}
+
 const BUILDERS = {
   // 両班の舎廊房：主人が学問をし、客を迎える部屋（文机・書棚・墨の屏風・座布団）
   // 舎廊채（サランチェ）：両班の男性の部屋。学問をし、客を迎えて語り合う（参考写真：板の間・格子戸・腰板・庭の見える窓）
@@ -552,8 +565,8 @@ const BUILDERS = {
 const PALACE_ROOMS = {
   hall: { host: [1.7, 1.2], lamps: [[-5.3, 2.2], [5.3, 2.2], [0, -2]], extra: [[-4.3, 3, 0.9, 0.9], [4.3, 3, 0.9, 0.9], [-4.3, -0.2, 0.9, 0.9], [4.3, -0.2, 0.9, 0.9], [-4.3, -3.4, 0.9, 0.9], [4.3, -3.4, 0.9, 0.9]] },
   kitchen: { host: [1.4, 2.0], lamps: [[-5.4, -0.9], [2.8, 0.2]], extra: [[0.9, -0.9, 0.5, 0.5]] },
-  chimjeon: { host: [-1.9, 0.2], lamps: [[-3.3, 2.8], [3.1, -1.2]], extra: [[0, -3.05, 5.9, 2.35], [-3.6, -1.9, 1.4, 0.4], [3.6, -1.9, 1.4, 0.4]] },
-  daebi: { host: [0, -1.2], lamps: [[-3.1, 2.4], [3.1, 1.6], [0, -2.4]], extra: [] },
+  chimjeon: { host: [-1.9, 0.2], lamps: [[-3.3, 2.8], [3.1, -1.2]], extra: [[0, -3.78, 5.9, 2.5], [-3.6, -2.45, 1.4, 0.4], [3.6, -2.45, 1.4, 0.4]] },
+  daebi: { host: [0, -2.75], lamps: [[-3.1, 2.4], [3.1, 1.6], [0, -2.4]], extra: [] },
   study: { host: [0.6, -2.4], lamps: [[-2.6, 0.6], [2.6, 0.6]], extra: [] },
 };
 function buildPalaceRoom(type) {
@@ -585,7 +598,7 @@ function buildPalaceRoom(type) {
   g.userData.exit = new THREE.Vector3(0, 0, d / 2 - 0.75);
   if (type === 'chimjeon') {
     const bed = bedding(0x2f5fa8);
-    bed.rotation.y = Math.PI / 2; bed.position.set(0, 0.34, -2.95); g.add(bed);
+    bed.rotation.y = Math.PI / 2; bed.position.set(0, 0.34, -3.7); g.add(bed);
     g.userData.bed = bed;
   }
   const box = ([x, z, bw, bd]) => ({ x0: x - bw / 2, x1: x + bw / 2, z0: z - bd / 2, z1: z + bd / 2, h: 0 });
@@ -616,7 +629,7 @@ const ROOM = { w: W, d: D };
 
 // 朝のはじまり用の家具：寝ている布団、着がえる衣桁（횃대）、朝ご飯のお膳
 const MORNING = {
-  chimjeon: { bed: [0, -2.95, 0.34], bedBuilt: true, rack: [-2.4, -1.2], meal: [2.2, -0.2] },
+  chimjeon: { bed: [0, -3.7, 0.34], bedBuilt: true, rack: [-2.4, -1.9], meal: [2.2, -0.9] },
   yangban: { bed: [-3.6, 1.2, 0], rack: [-5.3, -1.0], meal: [1.7, 2.1] },
   anchae: { bed: [-2.6, 2.2, 0], rack: [5.3, -0.6], meal: [1.9, 1.7] },
   jhome: { bed: [-2.6, -2.2, 0], rack: [-5.3, 1.2], meal: [2.4, 0.6] },
