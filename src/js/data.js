@@ -74,12 +74,12 @@ const NPC_LOOKS = {
   child: { gender: 'm', skin: 0xf2c8a4, hair: 0x2f231d, hairStyle: 'braid', top: 0xf6eedd, topTrim: 0xe39a5a, bottom: 0xd9c4a0, hem: 0xc9b08a, hat: null, accessory: null, height: 0.72 },
 };
 
-const WORLD_BOUNDS = { minX: -50, maxX: 50, minZ: -86, maxZ: 60 };
+const WORLD_BOUNDS = { minX: -50, maxX: 50, minZ: -97, maxZ: 60 };
 const SPAWN = { x: 0, z: 10, yaw: Math.PI };
 
 // エリア（マップ表示・到達判定に使う）
 const AREAS = [
-  { id: 'palace', x0: -27, x1: 27, z0: -80, z1: -29, color: '#f0af3f', spawn: { x: 0, z: -24 } },
+  { id: 'palace', x0: -44, x1: 44, z0: -93, z1: -29, color: '#f0af3f', spawn: { x: 0, z: -22 } },
   { id: 'yangban', x0: -38, x1: -11, z0: -21, z1: 4, color: '#b3dfea', spawn: { x: -9, z: -8 } },
   { id: 'seodang', x0: -40, x1: -16, z0: 10, z1: 28, color: '#cfe8c4', spawn: { x: -14, z: 18 } },
   { id: 'jungin', x0: 12, x1: 40, z0: -20, z1: 8, color: '#c9dcd9', spawn: { x: 9, z: -6 } },
@@ -91,11 +91,13 @@ const AREAS = [
 // exp: そこで体験できる身分と体験番号
 const BUILDINGS = [
   { id: 'gate', name: 'bld_gate', x: 0, z: -30, r: 6, kind: 'gate' },
-  { id: 'hall', name: 'bld_hall', x: 0, z: -58, r: 9, kind: 'enter', interior: 'hall', host: 'official', exp: { cls: 'royal', n: 1 } },
-  { id: 'kitchen', name: 'bld_kitchen', x: 15, z: -44, r: 5.5, kind: 'enter', interior: 'kitchen', host: 'cook', exp: { cls: 'royal', n: 2 } },
+  { id: 'hall', name: 'bld_hall', x: 0, z: -56.4, r: 3.4, kind: 'enter', interior: 'hall', host: 'official', exp: { cls: 'royal', n: 1 }, exit: { x: 0, z: -56.3 } },
+  { id: 'kitchen', name: 'bld_kitchen', x: 32.7, z: -47.7, r: 3, kind: 'enter', interior: 'kitchen', host: 'cook', exp: { cls: 'royal', n: 2 }, exit: { x: 32.7, z: -47.6 } },
   { id: 'yangban', name: 'bld_yangban', x: -18, z: -9, r: 4.2, kind: 'enter', interior: 'yangban', host: 'scholar', exp: { cls: 'yangban', n: 2 }, exit: { x: -18, z: -5.6 } },
   { id: 'anchae', name: 'bld_anchae', x: -29.5, z: -14.5, r: 3.4, kind: 'enter', interior: 'anchae', host: 'lady', exit: { x: -29.5, z: -11.3 } },
-  { id: 'chimjeon', name: 'bld_chimjeon', x: -14, z: -44.5, r: 4.6, kind: 'enter', interior: 'chimjeon', host: 'courtlady', exit: { x: -14, z: -41.2 } },
+  { id: 'chimjeon', name: 'bld_chimjeon', x: -26.9, z: -71, r: 3, kind: 'enter', interior: 'chimjeon', host: 'courtlady', exit: { x: -26.9, z: -70.9 } },
+  { id: 'daebi', name: 'bld_daebi', x: 0, z: -80, r: 3, kind: 'enter', interior: 'daebi', host: 'dowager', exit: { x: 0, z: -79.9 } },
+  { id: 'study', name: 'bld_study', x: -31.8, z: -48.2, r: 3, kind: 'enter', interior: 'study', host: 'official', exit: { x: -31.8, z: -48.1 } },
   { id: 'seodang', name: 'bld_seodang', x: -28, z: 18, r: 5.5, kind: 'enter', interior: 'seodang', host: 'teacher', exp: { cls: 'yangban', n: 1 } },
   { id: 'clinic', name: 'bld_clinic', x: 24, z: -10, r: 5.5, kind: 'enter', interior: 'clinic', host: 'heojun', exp: { cls: 'jungin', n: 1 } },
   { id: 'interp', name: 'bld_interp', x: 30, z: 2, r: 5, kind: 'enter', interior: 'interp', host: 'interp', exp: { cls: 'jungin', n: 2 } },
@@ -110,14 +112,17 @@ const PALACE_BLOCKED = ['commoner'];
 // 住民。plan は [開始時, 終了時, エリアid または範囲] の一覧で、どれにも当たらない時間は家に帰っている（姿が見えない）
 const YARD = { x0: -30, x1: -23, z0: -11, z1: -3 };       // 両班の屋敷の庭
 const FIELD = { x0: -10.6, x1: -5, z0: 37.5, z1: 46.5 };                // 畑のわき
-const CHIMJEON = { x0: -18, x1: -9, z0: -41, z1: -36.5 };       // 寝殿の前
+// 王女の居室の前
+const CHIMJEON = { x0: -34, x1: -20, z0: -69, z1: -62 };
+const COURT = { x0: -20, x1: 20, z0: -51.5, z1: -36 };        // 中庭
+const KITCHEN_YARD = { x0: 25, x1: 41, z0: -46, z1: -43 };   // 水刺間の前
 const NPCS = [
-  { role: 'guard', x: -5, z: -26.3, area: null, fixed: true, yaw: 0 },
-  { role: 'guard', x: 5, z: -26.3, area: null, fixed: true, yaw: 0 },
-  { role: 'official', x: -6, z: -44, area: 'palace', plan: [[5, 19, 'palace']] },
-  { role: 'official', x: 7, z: -50, area: 'palace', plan: [[5, 19, 'palace']] },
-  { role: 'cook', x: 12, z: -41, area: 'palace', plan: [[4, 21, 'palace']] },
-  { role: 'courtlady', x: -13, z: -38.5, wander: CHIMJEON },
+  { role: 'guard', x: -5.6, z: -24.2, area: null, fixed: true, yaw: 0 },
+  { role: 'guard', x: 5.6, z: -24.2, area: null, fixed: true, yaw: 0 },
+  { role: 'official', x: -9, z: -44, wander: COURT, plan: [[5, 19, COURT]] },
+  { role: 'official', x: 10, z: -48, wander: COURT, plan: [[5, 19, COURT]] },
+  { role: 'cook', x: 30, z: -44.5, wander: KITCHEN_YARD, plan: [[4, 21, KITCHEN_YARD]] },
+  { role: 'courtlady', x: -23, z: -67, wander: CHIMJEON },
   { role: 'scholar', x: -27, z: -7, wander: YARD, plan: [[5, 22, YARD]] },
   { role: 'lady', x: -29.5, z: -6.5, wander: YARD, plan: [[6, 21, YARD]] },
   { role: 'teacher', x: -22, z: 22, area: 'seodang', fixed: true, yaw: 0.6, plan: [[6, 18, 'seodang']] },
@@ -134,8 +139,6 @@ const NPCS = [
   { role: 'villager', x: 18, z: 26, area: 'market', plan: [[7, 18, 'market']] },
   { role: 'villager', x: 10, z: 42, area: 'village', plan: [[4, 21, 'village']] },
   { role: 'villager', x: 34, z: 48, area: 'village', plan: [[4, 21, 'village']] },
-  // 大妃：問安をうける（西の回廊の前）
-  { role: 'dowager', x: -20.3, z: -50, fixed: true, yaw: Math.PI / 2, plan: [[5, 23, { x0: -21, x1: -19.6, z0: -50.7, z1: -49.3 }]] },
   // 畑のうねのあいだで、くわを使って耕す
   { role: 'farmer', x: -10.2, z: 43.5, fixed: true, yaw: 0.3, plan: [[4, 18, FIELD], [18, 21, 'village']] },
   { role: 'farmer', x: -5.4, z: 39.5, fixed: true, yaw: -0.4, plan: [[4, 18, FIELD], [18, 21, 'market']] },

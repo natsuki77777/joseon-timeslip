@@ -661,7 +661,7 @@ $('btn-change-char').addEventListener('click', () => {
 document.querySelectorAll('.modal').forEach((m) => m.addEventListener('click', (e) => { if (e.target === m) m.hidden = true; }));
 
 // ---------- 地図 ----------
-const roads = [[-3, 3, -30, 58], [-42, 42, 6.5, 10], [-12, 42, 30.5, 33]];
+const roads = [[-3, 3, -26, 58], [-42, 42, 6.5, 10], [-12, 42, 30.5, 33]];
 function mapTransform(w, h, pad = 24) {
   const b = WORLD_BOUNDS;
   const s = Math.min((w - pad * 2) / (b.maxX - b.minX), (h - pad * 2) / (b.maxZ - b.minZ));
@@ -702,7 +702,7 @@ function drawWorldMap(ctx, X, Z, s, g, labels) {
   if (labels) {
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     for (const a of AREAS) {
-      const cx = X((a.x0 + a.x1) / 2), cy = Z(a.id === 'palace' ? a.z0 + 8 : (a.z0 + a.z1) / 2);
+      const cx = X((a.x0 + a.x1) / 2), cy = Z(a.id === 'palace' ? a.z0 + 22 : (a.z0 + a.z1) / 2);
       const fs = Math.max(26, Math.round(s * 3));
       ctx.font = `700 ${fs}px ${fontFamily()}`;
       const text = t('area_' + a.id);

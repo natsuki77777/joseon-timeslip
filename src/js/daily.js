@@ -7,11 +7,11 @@ import { SCHEDULE_HOURS } from './life-text.js';
 // block は SCHEDULE_HOURS の何番目の時間帯か
 const TASKS = {
   royal: [
-    { block: 0, at: [-18.3, -50], act: 'munan', face: [-20.3, -50] },
-    { block: 1, at: [-6, -54.5], act: 'read', face: [-6, -60] },
-    { block: 2, at: [9, -50.5], act: 'report', face: [6, -50.5] },
-    { block: 3, at: [15, -39.6], act: 'eat', face: [15, -44] },
-    { block: 4, at: [-18.3, -50], act: 'munan', face: [-20.3, -50] },
+    { block: 0, at: [0, -79.9], act: 'munan', face: [0, -90], inside: 'daebi', inAt: [0, 2.6], inFace: [0, -1.2] },
+    { block: 1, at: [-31.8, -48.1], act: 'read', face: [-31.8, -40], inside: 'study', inAt: [-0.4, -0.6], inFace: [-0.4, 3] },
+    { block: 2, at: [0, -47.5], act: 'report', face: [0, -40] },
+    { block: 3, at: [32.7, -47.6], act: 'eat', face: [32.7, -40], inside: 'kitchen', inAt: [3.6, 2.4], inFace: [1.5, 3.4] },
+    { block: 4, at: [0, -79.9], act: 'munan', face: [0, -90], inside: 'daebi', inAt: [0, 2.6], inFace: [0, -1.2] },
   ],
   yangban: [
     { block: 0, at: [-17.5, -13.9], act: 'keunjeol', face: [-17.5, -16.5] },
@@ -80,11 +80,11 @@ const ja = {
   },
   task: {
     royal: [
-      ['問安', '寝殿の前で、大妃（王の母）に朝のあいさつ「問安」をしました。王族は目上の人への礼をとても大切にしました。'],
-      ['経筵', '正殿の基壇で「経筵」に出ました。学者の官僚から儒学の講義を受け、政治について話し合います。'],
+      ['問安', '大妃殿で、大妃（王の母）に朝のあいさつ「問安」をしました。王族は目上の人への礼をとても大切にしました。'],
+      ['経筵', '学問所で「経筵」に出ました。学者の官僚から儒学の講義を受け、政治について話し合います。'],
       ['政務', '品階石の並ぶ庭で、官僚の報告を聞きました。官僚は位（品階）の順に並びました。'],
       ['昼の水剌', '厨房で、王の食事「水剌床」の支度を確かめました。全国から届いた食材が使われました。'],
-      ['夕方の問安', '寝殿へもどり、もう一度目上の王族へ「問安」をしてから読書をしました。'],
+      ['夕方の問安', 'もう一度大妃殿へ行き、大妃に夕方の「問安」をしました。そのあと部屋で読書をします。'],
     ],
     yangban: [
       ['祖先へのあいさつ', '祠堂で祖先の位牌にあいさつをしました。儒教では祖先をまつることがとても大切でした。'],
@@ -125,11 +125,11 @@ const ko = {
   },
   task: {
     royal: [
-      ['문안', '침전 앞에서 대비(왕의 어머니)께 아침 인사 「문안」을 드렸어요. 왕실은 웃어른에 대한 예를 매우 중요하게 여겼어요.'],
-      ['경연', '정전의 기단에서 「경연」에 참석했어요. 학자 관리에게 유학 강의를 듣고 정치를 논의해요.'],
+      ['문안', '대비전에서 대비(왕의 어머니)께 아침 인사 「문안」을 드렸어요. 왕실은 웃어른에 대한 예를 매우 중요하게 여겼어요.'],
+      ['경연', '학문소에서 「경연」에 참석했어요. 학자 관리에게 유학 강의를 듣고 정치를 논의해요.'],
       ['정무', '품계석이 늘어선 마당에서 관리들의 보고를 들었어요. 관리들은 품계 순서대로 섰어요.'],
       ['점심 수라', '수라간에서 왕의 식사 「수라상」 준비를 살폈어요. 전국에서 올라온 식재료를 썼어요.'],
-      ['저녁 문안', '침전으로 돌아와 다시 웃어른께 「문안」을 드린 뒤 책을 읽었어요.'],
+      ['저녁 문안', '다시 대비전으로 가서 대비께 저녁 「문안」을 드렸어요. 그 뒤 방에서 책을 읽어요.'],
     ],
     yangban: [
       ['조상께 인사', '사당에서 조상의 신주에 인사를 드렸어요. 유교에서는 조상을 모시는 일이 매우 중요했어요.'],
@@ -170,11 +170,11 @@ const en = {
   },
   task: {
     royal: [
-      ['Morning greeting', 'In front of the royal sleeping hall you greeted the queen dowager (the king’s mother) — munan. The royal family valued respect for elders highly.'],
-      ['Royal lecture', 'On the terrace of the throne hall you joined gyeongyeon: scholar-officials lectured on Confucianism and discussed politics.'],
+      ['Morning greeting', 'In the Queen Dowager’s Hall you greeted the queen dowager (the king’s mother) — munan. The royal family valued respect for elders highly.'],
+      ['Royal lecture', 'In the study hall you joined gyeongyeon: scholar-officials lectured on Confucianism and discussed politics.'],
       ['State affairs', 'In the courtyard lined with pumgyeseok rank stones you heard officials’ reports. Officials lined up by rank.'],
       ['Midday sura', 'In the royal kitchen you checked the preparation of the king’s meal, surasang, made from food sent from all over the country.'],
-      ['Evening greeting', 'Back at the sleeping hall you gave munan to the elders again and then read books.'],
+      ['Evening greeting', 'You went back to the Queen Dowager’s Hall for the evening munan. After that you read books in your room.'],
     ],
     yangban: [
       ['Greeting the ancestors', 'At the sadang shrine you bowed to the ancestral tablets. Honoring ancestors was central to Confucianism.'],
@@ -215,11 +215,11 @@ const zh = {
   },
   task: {
     royal: [
-      ['问安', '在寝殿前向大妃（王的母亲）行早晨的问候“问安”。王室非常重视对长辈的礼节。'],
-      ['经筵', '在正殿的台基上参加“经筵”，听学者官员讲授儒学并讨论政治。'],
+      ['问安', '在大妃殿向大妃（王的母亲）行早晨的问候“问安”。王室非常重视对长辈的礼节。'],
+      ['经筵', '在学问所参加“经筵”，听学者官员讲授儒学并讨论政治。'],
       ['政务', '在排列着品阶石的庭院里听取官员的报告。官员按品阶顺序站立。'],
       ['午间水剌', '在厨房查看王的膳食“水剌床”的准备。使用全国送来的食材。'],
-      ['傍晚问安', '回到寝殿，再次向长辈“问安”，然后读书。'],
+      ['傍晚问安', '再次前往大妃殿，向大妃行傍晚的“问安”，然后回房读书。'],
     ],
     yangban: [
       ['拜见祖先', '在祠堂向祖先的牌位行礼。儒教非常重视祭祀祖先。'],
@@ -260,11 +260,11 @@ const vi = {
   },
   task: {
     royal: [
-      ['Vấn an buổi sáng', 'Trước tẩm điện, bạn chào buổi sáng Đại phi (mẹ vua) — vấn an. Hoàng tộc rất coi trọng lễ với người trên.'],
-      ['Kinh diên', 'Trên nền chính điện, bạn dự kinh diên: quan học giả giảng Nho học và cùng bàn chuyện chính sự.'],
+      ['Vấn an buổi sáng', 'Tại điện Đại phi, bạn chào buổi sáng Đại phi (mẹ vua) — vấn an. Hoàng tộc rất coi trọng lễ với người trên.'],
+      ['Kinh diên', 'Tại nhà học, bạn dự kinh diên: quan học giả giảng Nho học và cùng bàn chuyện chính sự.'],
       ['Chính sự', 'Ở sân có hàng phẩm giai thạch, bạn nghe quan lại báo cáo. Quan lại đứng theo thứ bậc.'],
       ['Sura buổi trưa', 'Ở nhà bếp, bạn xem chuẩn bị bữa ăn của vua — surasang, làm từ thực phẩm gửi về từ khắp nước.'],
-      ['Vấn an buổi chiều', 'Trở về tẩm điện, bạn lại vấn an người trên rồi đọc sách.'],
+      ['Vấn an buổi chiều', 'Bạn lại đến điện Đại phi để vấn an buổi chiều, rồi về phòng đọc sách.'],
     ],
     yangban: [
       ['Chào tổ tiên', 'Ở từ đường, bạn cúi chào bài vị tổ tiên. Thờ cúng tổ tiên rất quan trọng trong Nho giáo.'],

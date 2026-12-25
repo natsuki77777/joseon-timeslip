@@ -3,6 +3,7 @@ import * as THREE from '../lib/three.module.min.js';
 import { mergeGeometries } from '../lib/BufferGeometryUtils.js';
 import { mat, roundBox, sphere, cylinder, smoothLathe, curvedRoof, thatchRoof, blobSphere, TEX, texMat, mesh } from './geo.js';
 import { CollisionSystem } from './collision.js';
+import { buildPalace, Grove } from './palace.js';
 
 const C = {
   column: 0xa8473b, wood: 0x9a6a4a, darkWood: 0x6e4a33, stone: 0xd8d2c6, stoneDark: 0xbdb5a8,
@@ -17,6 +18,8 @@ function lanternMaterials() {
   return [red, blue];
 }
 
+const seedOf = (x, z) => Math.abs(Math.round(x * 3 + z));
+
 class World {
   constructor() {
     this.group = new THREE.Group();
@@ -28,6 +31,7 @@ class World {
     this.collision.heightAt = (x, z) => this.groundHeight(x, z);
     this.clouds = [];
     this.markers = [];
+    this.grove = new Grove();
   }
 
   add(obj, x = 0, y = 0, z = 0, ry = 0, parent = this.static) {
@@ -81,6 +85,7 @@ class World {
     this.farmerStall();
     this.village();
     this.nature();
+    this.grove.build(this.group);
     this.mergeStatic();
     return this;
   }
@@ -98,19 +103,9 @@ class World {
       r.position.set((x0 + x1) / 2, 0.015, (z0 + z1) / 2);
       this.group.add(r);
     };
-    road(-3, 3, -30, 58);
+    road(-3, 3, -1, 58);
     road(-42, 42, 6.5, 10);
     road(-12, 42, 30.5, 33);
-    // 王宮の石畳の庭
-    const court = mesh(new THREE.PlaneGeometry(52, 50), texMat(TEX.stone, 0xffffff, [7, 7]), { cast: false });
-    court.rotation.x = -Math.PI / 2;
-    court.position.set(0, 0.02, -55);
-    this.group.add(court);
-    // 王宮前の広場
-    const plaza = mesh(new THREE.PlaneGeometry(30, 10), texMat(TEX.stone, 0xf4efe6, [4, 1.4]), { cast: false });
-    plaza.rotation.x = -Math.PI / 2;
-    plaza.position.set(0, 0.018, -24);
-    this.group.add(plaza);
   }
 
   sky() {
@@ -466,181 +461,13 @@ class World {
   }
 
   // ---------------- 王宮 ----------------
+  // 王宮：形・当たり判定・木は palace.js（Blender の 王宮マップ から書き出したもの）
   palace() {
-    // 塀
-    this.wall(-27, -30, -6.5, -30);
-    this.wall(6.5, -30, 27, -30);
-    this.wall(-27, -30, -27, -80);
-    this.wall(27, -30, 27, -80);
-    this.wall(-27, -80, 27, -80);
-    // 正門（二重屋根の門）
-    const gate = new THREE.Group();
-    const gbase = mesh(roundBox(14, 1, 5, 0.15), texMat(TEX.stone, 0xffffff, [2, 1]));
-    gbase.position.y = 0.5;
-    gate.add(gbase);
-    for (const x of [-4.4, 4.4]) {
-      const pier = mesh(roundBox(4.6, 4.2, 4, 0.2), texMat(TEX.plaster, 0xf6efe2));
-      pier.position.set(x, 3.1, 0);
-      gate.add(pier);
-    }
-    for (const x of [-2.1, 2.1]) {
-      const c = mesh(cylinder(0.26, 0.3, 4.2, 24), mat(C.column));
-      c.position.set(x, 3.1, 2.1);
-      gate.add(c);
-    }
-    const beam = mesh(roundBox(14.4, 0.6, 4.6, 0.15), texMat(TEX.dancheong, 0xffffff, [5, 1]));
-    beam.position.y = 5.4;
-    gate.add(beam);
-    const r1 = this.roof(17, 8, 2.2, 0.8, 0.7);
-    r1.position.y = 6.7;
-    gate.add(r1);
-    const upper = mesh(roundBox(10, 2, 3.6, 0.15), texMat(TEX.lattice, 0xffffff, [6, 1]));
-    upper.position.y = 8.6;
-    gate.add(upper);
-    const beam2 = mesh(roundBox(10.4, 0.5, 4, 0.12), texMat(TEX.dancheong, 0xffffff, [4, 1]));
-    beam2.position.y = 9.8;
-    gate.add(beam2);
-    const r2 = this.roof(14, 7, 2.6, 0.9, 0.6);
-    r2.position.y = 11.3;
-    gate.add(r2);
-    for (const x of [-2.1, 2.1]) {
-      const l = this.lantern();
-      l.position.set(x, 5.0, 2.35);
-      gate.add(l);
-    }
-    this.add(gate, 0, 0, -30);
-    // 門の通路の床（高さ1m）と前後の石段。歩いて上り下りできる
-    this.addFloor(-1.8, 1.8, -32.5, -27.5, 1.0);
-    this.addRamp(-1.8, 1.8, -26.0, -27.5, 0, 1.0);
-    this.addRamp(-1.8, 1.8, -34.0, -32.5, 0, 1.0);
-    for (const sd of [-1, 1]) for (let k = 0; k < 3; k++) {
-      const st = mesh(roundBox(3.6, (k + 1) * 0.333, 1.5 - k * 0.5, 0.05), texMat(TEX.stone, 0xf6f1e8, [1, 0.3]));
-      st.position.set(0, ((k + 1) * 0.333) / 2, -30 + sd * (2.5 + (1.5 - k * 0.5) / 2));
-      this.static.add(st);
-    }
-    this.haetae(-8.6, -27.4, 0);
-    this.haetae(8.6, -27.4, 0);
-    // 門の左右（袖の壁と基壇）。中央の通路（柱の内側）だけ通れる
-    for (const s of [-1, 1]) {
-      this.collide(s * 4.4, -30, 4.6, 4, 12, 0, 'building');       // 袖の壁
-      this.collide(s * 4.55, -30, 4.9, 5, 1, 0, 'building');        // 基壇
-      this.collideCircle(s * 2.1, -27.9, 0.32, 5, 'pillar');       // 正面の柱
-    }
-
-    // 中央の通路（三道）と品階石の列
-    const path = mesh(roundBox(4, 0.12, 22, 0.05), texMat(TEX.stone, 0xf6f1e8, [1, 4]), { cast: false });
-    this.add(path, 0, 0.06, -44);
-    const stoneM = mat(0xcac2b4);
-    const pgGeo = roundBox(0.45, 1.0, 0.3, 0.12);
-    for (let i = 0; i < 9; i++) {
-      for (const s of [-1, 1]) {
-        const st = mesh(pgGeo, stoneM);
-        const z = -36 - i * 1.9;
-        this.add(st, s * 3.4, 0.5, z);
-        const cap = mesh(sphere(0.2, 20, 12), stoneM);
-        cap.scale.set(1.1, 0.5, 0.75);
-        this.add(cap, s * 3.4, 1.0, z);
-        this.collide(s * 3.4, z, 0.5, 0.36, 1.1, 0, 'stone');
-      }
-    }
-    // 正殿：二段の基壇（月台）の上に二重屋根。正面の階段で上の段まで登れる
-    const hall = new THREE.Group();
-    const terraceM = texMat(TEX.stone, 0xffffff, [3, 0.5]);
-    const stepM = texMat(TEX.stone, 0xf6f1e8, [1, 0.3]);
-    const t1 = mesh(roundBox(30, 1.2, 18, 0.2), terraceM);
-    t1.position.set(0, 0.6, 0);
-    hall.add(t1);
-    const t2 = mesh(roundBox(24, 1.2, 13, 0.2), terraceM);
-    t2.position.set(0, 1.8, -0.5);
-    hall.add(t2);
-    // 1段目の階段（地面→下の段）：4段、2段目の階段（下の段→上の段）：4段
-    for (let k = 0; k < 4; k++) {
-      const front = 12.4 - k * 0.85, back = 9; // ローカル z（正殿の中心から）
-      const st = mesh(roundBox(5, (k + 1) * 0.3, front - back, 0.06), stepM);
-      st.position.set(0, ((k + 1) * 0.3) / 2, (front + back) / 2);
-      hall.add(st);
-      const front2 = 8.1 - k * 0.525, back2 = 6;
-      const st2 = mesh(roundBox(5, 1.2 + (k + 1) * 0.3, front2 - back2, 0.06), stepM);
-      st2.position.set(0, (1.2 + (k + 1) * 0.3) / 2, (front2 + back2) / 2);
-      hall.add(st2);
-    }
-    // 階段の中央の踏道（王の通り道を示す彫刻の石板）
-    const dapdo = mesh(roundBox(1.3, 0.12, 3.6, 0.05), mat(0xd8cfbf, { roughness: 0.8 }));
-    dapdo.position.set(0, 0.68, 10.7);
-    dapdo.rotation.x = -Math.atan2(1.2, 3.4);
-    hall.add(dapdo);
-    // 欄干（石の手すり）：下の段と上の段の正面と両わき
-    const railM = mat(0xe4ded2, { roughness: 0.85 });
-    const railRow = (y, z, x0, x1) => {
-      const len = x1 - x0;
-      const bar = mesh(roundBox(len, 0.12, 0.16, 0.05), railM);
-      bar.position.set((x0 + x1) / 2, y + 0.62, z);
-      hall.add(bar);
-      const n = Math.max(2, Math.round(len / 1.6));
-      for (let k = 0; k <= n; k++) {
-        const post = mesh(roundBox(0.26, 0.78, 0.26, 0.08), railM);
-        post.position.set(x0 + (len * k) / n, y + 0.39, z);
-        hall.add(post);
-        const cap = mesh(sphere(0.12, 14, 10), railM);
-        cap.position.set(x0 + (len * k) / n, y + 0.84, z);
-        hall.add(cap);
-      }
-    };
-    for (const sd of [-1, 1]) {
-      railRow(1.2, 8.8, sd > 0 ? 2.7 : -14.7, sd > 0 ? 14.7 : -2.7);
-      railRow(2.4, 5.8, sd > 0 ? 2.7 : -11.7, sd > 0 ? 11.7 : -2.7);
-    }
-    const lower = this.hanok({ w: 16, d: 9, colH: 4, roofH: 2.6, lift: 0.9, palace: true, base: 0.6, overhang: 2, door: 'hall' });
-    lower.position.y = 2.4;
-    hall.add(lower);
-    const upperBody = mesh(roundBox(12, 2.4, 6.6, 0.12), texMat(TEX.lattice, 0xffffff, [8, 1]));
-    upperBody.position.y = 2.4 + lower.userData.top + 0.4;
-    hall.add(upperBody);
-    const ubeam = mesh(roundBox(12.6, 0.5, 7.2, 0.12), texMat(TEX.dancheong, 0xffffff, [5, 1]));
-    ubeam.position.y = upperBody.position.y + 1.4;
-    hall.add(ubeam);
-    const uroof = this.roof(17, 11, 3.6, 1.1, 0.58);
-    uroof.position.y = ubeam.position.y + 0.3 + 1.8;
-    hall.add(uroof);
-    this.add(hall, 0, 0, -62);
-    // 歩ける高さ：下の段（1.2m）、上の段（2.4m）、2つの階段（坂として扱う）
-    this.addFloor(-15, 15, -71, -53, 1.2);
-    this.addFloor(-12, 12, -69, -56, 2.4);
-    this.addRamp(-2.5, 2.5, -49.6, -53, 0, 1.2);
-    this.addRamp(-2.5, 2.5, -53.9, -56, 1.2, 2.4);
-    // 段の縁は壁として扱う（階段のところだけ開いている）。落ちたり、よじ登ったりできない
-    for (const sd of [-1, 1]) {
-      this.collide(sd * 8.75, -53.2, 12.5, 0.4, 1.2, 0, 'terrace');
-      this.collide(sd * 7.25, -56.0, 9.5, 0.4, 2.4, 0, 'terrace');
-      this.collide(sd * 14.8, -62, 0.4, 18, 1.2, 0, 'terrace');
-      this.collide(sd * 11.8, -62.5, 0.4, 13, 2.4, 0, 'terrace');
-    }
-    this.collide(0, -70.8, 30, 0.4, 1.2, 0, 'terrace');
-    this.collide(0, -68.8, 24, 0.4, 2.4, 0, 'terrace');
-    this.collide(0, -62, 17, 10, 16, 0, 'building'); // 正殿の本体（基壇の上）
-
-    // 王宮の厨房（東側）
-    const kitchen = this.hanok({ w: 8, d: 5, colH: 2.8, roofH: 2.0, palace: true, base: 0.5, door: 'kitchen' });
-    this.add(kitchen, 15, 0, -48);
-    this.hanokCollider(15, -48, 8, 5, 6);
-    for (let i = 0; i < 3; i++) {
-      const jar = mesh(smoothLathe([[0.001, 0], [0.35, 0.02], [0.55, 0.4], [0.5, 0.75], [0.3, 0.9], [0.32, 0.98], [0.001, 1.0]], 32, 20, 'onggi'), mat(0x7a4b34, { roughness: 0.35 }));
-      this.add(jar, 8 + i * 1.3, 0, -47);
-    }
-    for (let i = 0; i < 3; i++) this.collideCircle(8 + i * 1.3, -47, 0.56, 1, 'jar');
-    // 寝殿（王族が寝起きする建物）
-    const chim = this.hanok({ w: 7, d: 4.5, colH: 2.6, roofH: 1.8, palace: true, base: 0.5, door: 'chimjeon' });
-    this.add(chim, -14, 0, -44.5);
-    this.hanokCollider(-14, -44.5, 7, 4.5, 6);
-    this.sign('침전 寢殿', -14, 3.2, -44.5 + 2.6, 0);
-    // 両側の回廊の雰囲気を出す低い建物
-    for (const s of [-1, 1]) {
-      const cor = this.hanok({ w: 4, d: 28, colH: 2.4, roofH: 1.4, palace: true, base: 0.3, overhang: 1, ridgeX: 0.5, walls: 'plaster' });
-      this.add(cor, s * 24, 0, -58);
-      this.hanokCollider(s * 24, -58, 4, 28, 5);
-    }
-    // 柳と松を少し
-    this.pine(-20, -36, 1.1); this.pine(21, -35, 1.0); this.pine(-21, -74, 1.2);
+    buildPalace(this);
+    this.haetae(-9.6, -24.2, 0);
+    this.haetae(9.6, -24.2, 0);
+    // 門の灯籠
+    for (const x of [-3.4, 3.4]) this.add(this.lantern(), x, 4.7, -26.9);
   }
 
   // ---------------- 両班の屋敷 ----------------
@@ -977,43 +804,18 @@ class World {
   }
 
   // ---------------- 木・山 ----------------
-  tree(x, z, s = 1, seed = 1) {
-    const g = new THREE.Group();
-    const trunk = mesh(smoothLathe([[0.001, 0], [0.32, 0], [0.22, 0.6], [0.2, 1.6], [0.16, 2.2], [0.001, 2.25]], 20, 16, 'trunk'), mat(C.trunk));
-    g.add(trunk);
-    const leafM = mat(seed % 2 ? C.leaf : C.leaf2);
-    const puffs = [[0, 2.8, 0, 1.5], [0.9, 2.4, 0.3, 1.0], [-0.8, 2.5, -0.2, 1.05], [0.1, 3.5, -0.3, 1.0]];
-    puffs.forEach(([px, py, pz, r], i) => {
-      const b = mesh(blobSphere(r, seed * 3 + i), leafM);
-      b.position.set(px, py, pz);
-      g.add(b);
-    });
-    g.scale.setScalar(s);
-    this.add(g, x, 0, z, seed);
-    this.collideCircle(x, z, 0.34 * s, 3, 'tree'); // 幹の根元
+  // 村や田畑のまわりは、日陰や実のなる広葉樹（楢・栗・欅・楡）と、ところどころに松
+  plant(key, x, z, s = 1, y = 0) {
+    const r = this.grove.add(key, x, y, z, key.startsWith('松') ? (x + z) % 1 : x * 7 + z * 3, s);
+    this.collideCircle(x, z, r, 3, 'tree');
   }
-
-  pine(x, z, s = 1) {
-    const g = new THREE.Group();
-    const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0.3, 1.2, 0), new THREE.Vector3(-0.2, 2.4, 0.2), new THREE.Vector3(0.4, 3.6, 0)]);
-    const trunk = mesh(new THREE.TubeGeometry(curve, 24, 0.22, 12), mat(0x9a6a52));
-    g.add(trunk);
-    const leafM = mat(C.pine);
-    [[0.4, 3.8, 0, 1.3], [-0.6, 3.1, 0.3, 1.0], [0.9, 2.8, -0.2, 0.9]].forEach(([px, py, pz, r], i) => {
-      const b = mesh(blobSphere(r, 30 + i), leafM);
-      b.scale.y = 0.5;
-      b.position.set(px, py, pz);
-      g.add(b);
-    });
-    g.scale.setScalar(s);
-    this.add(g, x, 0, z);
-    this.collideCircle(x + 0.06 * s, z, 0.3 * s, 3, 'tree'); // 曲がった幹の根元
-  }
+  tree(x, z, s = 1, seed = 1) { this.plant(['楢1', '欅1', '栗1', '楡1', '欅2', '楡2'][seed % 6], x, z, s); }
+  pine(x, z, s = 1) { this.plant(seedOf(x, z) % 2 ? '松1' : '松2', x, z, s * 0.95); }
 
   nature() {
     // 王宮の背後の山（北岳山をイメージしたやわらかい山並み）
     const hills = [
-      [0, -150, 70, 45, 0x9cc79a], [-70, -135, 55, 30, 0xa9d0a3], [70, -140, 60, 34, 0xa2cba0],
+      [0, -176, 70, 45, 0x9cc79a], [-70, -164, 55, 30, 0xa9d0a3], [70, -168, 60, 34, 0xa2cba0],
       [-120, -60, 50, 22, 0xb2d6ad], [120, -50, 55, 24, 0xb2d6ad], [-125, 40, 50, 18, 0xbddcb5], [125, 50, 50, 18, 0xbddcb5], [0, 130, 70, 16, 0xc3dfba],
     ];
     hills.forEach(([x, z, r, h, c], i) => {
@@ -1023,10 +825,13 @@ class World {
       this.group.add(m);
     });
     // 外周の木
-    const spots = [[-44, -20], [-46, 0], [-45, 30], [-40, 52], [44, -24], [46, 12], [45, 28], [-14, 56], [-30, 46], [-36, 36], [40, -40], [-40, -44], [-38, -66], [38, -70]];
+    const spots = [[-46, -22], [-46, 0], [-45, 30], [-40, 52], [46, -22], [46, 12], [45, 28], [-14, 56], [-30, 46], [-36, 36], [48, -40], [-48, -44], [-48, -66], [48, -70]];
     spots.forEach(([x, z], i) => (i % 3 === 0 ? this.pine(x, z, 1.2) : this.tree(x, z, 1 + (i % 3) * 0.15, i + 10)));
-    this.tree(-10, -14, 0.8, 21);
-    this.tree(9, -18, 0.75, 22);
+    // 王宮のうしろの林
+    for (let i = 0; i < 15; i++) {
+      const x = -49 + i * 7, z = -99 - (i % 3) * 3.5;
+      if (i % 3 === 1) this.pine(x, z, 1.3); else this.tree(x, z, 1.25, i);
+    }
     this.tree(-8, 30, 0.8, 23);
   }
 
@@ -1034,7 +839,7 @@ class World {
   mergeStatic() {
     this.static.updateMatrixWorld(true);
     // 扉は動かすので、まとめる前に取り出して dynamic に移す
-    this.doors = {};
+    this.doors = this.doors || {};
     const doorGroups = [];
     this.static.traverse((o) => { if (o.userData.door) doorGroups.push(o); });
     for (const dg of doorGroups) {

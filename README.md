@@ -31,6 +31,8 @@ GitHub Pages でも公開できますが、サーバーが動かないため1人
 | 人物の見た目と動き | `src/js/character.js` |
 | 王女（王族・女の子）の動き・歩く速さ | `src/js/princess.js`（`WALK_CYCLE` が2歩にかかる秒数。問安・読書・食事・就寝・礼は Blender の動作を場面として再生する） |
 | 王女の3Dデータ | `src/js/princess-data.js`（Blender から自動で作ったファイル。直接編集しない） |
+| 王宮と木 | `src/js/palace.js`（外観・部屋・当たり判定） |
+| 王宮の3Dデータ | `src/js/palace-data.js`（Blender から自動で作ったファイル。直接編集しない） |
 | 体験ミッションとクイズ | `src/js/missions.js`, `src/js/missions-text.js` |
 | 1日の予定とお金 | `src/js/daily.js`, `src/js/life-text.js` |
 | ゲームの進行と操作 | `src/js/game.js`, `src/js/main.js` |

@@ -3,31 +3,10 @@ import * as THREE from '../lib/three.module.min.js';
 import { mat, roundBox, sphere, cylinder, smoothLathe, blobSphere, TEX, texMat, mesh, canvasTex } from './geo.js';
 import { buildCharacter } from './character.js';
 import { NPC_LOOKS } from './data.js';
+import { palaceRoom } from './palace.js';
 
 const W = 12, D = 9, H = 3.4;
 
-// 日月五峰図（王の座の後ろに置かれた屏風の絵）を描く
-function irworobongdo() {
-  const c = document.createElement('canvas');
-  c.width = 512; c.height = 256;
-  const g = c.getContext('2d');
-  g.fillStyle = '#6f9fc9'; g.fillRect(0, 0, 512, 256);
-  g.fillStyle = '#d9473f'; g.beginPath(); g.arc(90, 60, 26, 0, Math.PI * 2); g.fill();
-  g.fillStyle = '#f9f0e7'; g.beginPath(); g.arc(422, 60, 26, 0, Math.PI * 2); g.fill();
-  const peaks = [[60, 120], [160, 80], [256, 40], [352, 80], [452, 120]];
-  peaks.forEach(([x, y]) => {
-    g.fillStyle = '#3f8a6a';
-    g.beginPath(); g.moveTo(x - 70, 210); g.quadraticCurveTo(x - 20, y - 10, x, y); g.quadraticCurveTo(x + 20, y - 10, x + 70, 210); g.fill();
-    g.fillStyle = '#6fb48a';
-    g.beginPath(); g.moveTo(x - 30, 210); g.quadraticCurveTo(x - 6, y + 30, x, y + 20); g.quadraticCurveTo(x + 6, y + 30, x + 30, 210); g.fill();
-  });
-  g.fillStyle = '#4b7fb8'; g.fillRect(0, 200, 512, 56);
-  g.strokeStyle = '#f9f0e7'; g.lineWidth = 3;
-  for (let x = 10; x < 512; x += 36) { g.beginPath(); g.arc(x, 222, 12, Math.PI, 0); g.stroke(); }
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
 
 // 屏風の絵（墨の梅・ぶどう、色のついた牡丹）を canvas に描く
 const paintCache = new Map();
@@ -130,16 +109,6 @@ function bedding(color = 0x2f5fa8, under = 0xf3ece0) {
   const pillow = mesh(new THREE.CapsuleGeometry(0.12, 0.45, 6, 14), mat(0xc8423c));
   pillow.rotation.z = Math.PI / 2; pillow.position.set(0, 0.26, -0.75); b.add(pillow);
   return b;
-}
-// 赤い漆の箱だんす（金具つき）
-function redChest(w = 1.6) {
-  const g = new THREE.Group();
-  const body = mesh(roundBox(w, 0.7, 0.55, 0.05), mat(0xb3362e, { roughness: 0.35 }));
-  body.position.y = 0.45; g.add(body);
-  const gold = mat(0xd9a441, { roughness: 0.4, metalness: 0.4 });
-  for (const x of [-w / 3, 0, w / 3]) { const m = mesh(roundBox(0.22, 0.18, 0.03, 0.01), gold); m.position.set(x, 0.55, 0.29); g.add(m); }
-  for (const sx of [-1, 1]) { const leg = mesh(roundBox(0.12, 0.12, 0.5, 0.03), mat(0x8a2a24)); leg.position.set(sx * (w / 2 - 0.12), 0.06, 0); g.add(leg); }
-  return g;
 }
 // 燭台（細長い台にろうそく）
 function candleStand() {
@@ -373,20 +342,6 @@ function sickle() {
   const blade = mesh(new THREE.TorusGeometry(0.12, 0.015, 6, 16, Math.PI), mat(0x5a5a5a, { metalness: 0.6 })); blade.position.set(0.12, 0.45, 0); g.add(blade);
   return g;
 }
-function redColumn(g, x, z) { const c = mesh(cylinder(0.2, 0.23, H, 20), mat(0xa8473b)); c.position.set(x, H / 2, z); g.add(c); const st = mesh(cylinder(0.32, 0.34, 0.16, 16), mat(0xbdb5a8)); st.position.set(x, 0.08, z); g.add(st); }
-
-// 韓屋の部屋らしさ：壁の下の腰板と、左右の格子戸（参考写真）
-function hanokWalls(g) {
-  const panelM = mat(0x8a5a36, { roughness: 0.7 });
-  for (const sx of [-1, 1]) {
-    const wain = mesh(roundBox(0.06, 0.7, D - 0.6, 0.02), panelM); wain.position.set(sx * (W / 2 - 0.18), 0.35, 0); g.add(wain);
-    for (let k = 0; k < 2; k++) {
-      const door = mesh(roundBox(0.06, 2.1, 1.1, 0.02), texMat(TEX.lattice, 0xfff7ea, [1, 2.4])); door.position.set(sx * (W / 2 - 0.2), 1.45, 1.4 + k * 1.15); g.add(door);
-    }
-  }
-  const back = mesh(roundBox(W - 0.6, 0.7, 0.06, 0.02), panelM); back.position.set(0, 0.35, -D / 2 + 0.18); g.add(back);
-  for (let i = 0; i < 8; i++) { const st = mesh(roundBox(0.05, 0.66, 0.08, 0.01), mat(0x6e4a33)); st.position.set(-W / 2 + 0.9 + i * 1.45, 0.35, -D / 2 + 0.2); g.add(st); }
-}
 function openWindow(g, x, z, w, h, y, green = 0x6fae5a) {
   const frame = mesh(roundBox(w + 0.2, h + 0.2, 0.12, 0.02), mat(0x8a5a36)); frame.position.set(x, y + h / 2, z + 0.02); g.add(frame);
   const view = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: 0xffffff, map: (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 160; const t = c.getContext('2d'); const gr = t.createLinearGradient(0, 0, 0, 160); gr.addColorStop(0, '#dff0ff'); gr.addColorStop(1, '#f6fbff'); t.fillStyle = gr; t.fillRect(0, 0, 256, 160); for (let i = 0; i < 40; i++) { t.fillStyle = ['#5f9a4a', '#7fbf6a', '#4f8a3a'][i % 3]; t.beginPath(); t.arc(Math.random() * 256, 40 + Math.random() * 130, 14 + Math.random() * 26, 0, Math.PI * 2); t.fill(); } t.fillStyle = '#6e4a33'; for (let i = 0; i < 5; i++) t.fillRect(20 + i * 52, 70, 5, 90); const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; return tx; })() }));
@@ -404,164 +359,8 @@ function openBookMesh() {
   return g;
 }
 
-// ---- 正殿の天井：格天井（우물천장）・中央の双龍・丹青の梁・組物 ----
-function flowerPanelTex() {
-  return canvasTex(128, 128, (g, w, h) => {
-    g.fillStyle = '#2f6f6a'; g.fillRect(0, 0, w, h);
-    g.fillStyle = '#25555a'; g.fillRect(6, 6, w - 12, h - 12);
-    const cx = w / 2, cy = h / 2;
-    const cols = ['#e86a5a', '#f4a35c', '#ffd76b'];
-    for (let r = 0; r < 3; r++) for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4 + r * 0.2; g.fillStyle = cols[r]; g.beginPath(); g.ellipse(cx + Math.cos(a) * (34 - r * 10), cy + Math.sin(a) * (34 - r * 10), 12 - r * 2, 7 - r, a, 0, Math.PI * 2); g.fill(); }
-    g.fillStyle = '#7fbf6a'; for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4; g.beginPath(); g.ellipse(cx + Math.cos(a) * 50, cy + Math.sin(a) * 50, 9, 4, a, 0, Math.PI * 2); g.fill(); }
-    g.fillStyle = '#fff3c4'; g.beginPath(); g.arc(cx, cy, 7, 0, Math.PI * 2); g.fill();
-  });
-}
-function dragonTex() {
-  return canvasTex(512, 320, (g, w, h) => {
-    g.fillStyle = '#22305e'; g.fillRect(0, 0, w, h);
-    // 雲
-    g.strokeStyle = 'rgba(160,190,230,0.45)'; g.lineWidth = 4;
-    for (let i = 0; i < 14; i++) { const x = (i * 97) % w, y = 30 + (i * 53) % (h - 60); g.beginPath(); g.arc(x, y, 14, Math.PI, 0); g.arc(x + 20, y, 10, Math.PI, 0); g.stroke(); }
-    // 2頭の龍（金色の長い体、うろこ、頭、角）
-    const dragon = (sx) => {
-      g.save(); g.translate(w / 2, h / 2); g.scale(sx, 1);
-      const pts = [];
-      for (let t = 0; t <= 1; t += 0.01) pts.push([40 + t * 190, Math.sin(t * Math.PI * 2.4) * 70 * (1 - t * 0.3) + (t - 0.5) * 30]);
-      g.lineCap = 'round';
-      g.strokeStyle = '#9a6a1a'; g.lineWidth = 30; g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke();
-      g.strokeStyle = '#f0c040'; g.lineWidth = 24; g.stroke();
-      g.fillStyle = '#d99a2a'; pts.forEach(([x, y], i) => { if (i % 4 === 0) { g.beginPath(); g.arc(x, y - 4, 5, 0, Math.PI); g.fill(); } });
-      // 背びれ
-      g.fillStyle = '#e8572a'; pts.forEach(([x, y], i) => { if (i % 6 === 0 && i > 0) { g.beginPath(); g.moveTo(x - 6, y - 10); g.lineTo(x, y - 24); g.lineTo(x + 6, y - 10); g.fill(); } });
-      // 頭（中央の宝珠の方を向く）
-      const [hx, hy] = pts[0];
-      g.fillStyle = '#f0c040'; g.beginPath(); g.ellipse(hx - 4, hy, 26, 20, 0, 0, Math.PI * 2); g.fill();
-      g.fillStyle = '#f6d36a'; g.beginPath(); g.ellipse(hx - 24, hy + 4, 14, 10, 0, 0, Math.PI * 2); g.fill();
-      g.strokeStyle = '#9a6a1a'; g.lineWidth = 5; g.beginPath(); g.moveTo(hx + 8, hy - 14); g.lineTo(hx + 26, hy - 36); g.moveTo(hx + 16, hy - 12); g.lineTo(hx + 38, hy - 26); g.stroke();
-      g.fillStyle = '#22305e'; g.beginPath(); g.arc(hx - 10, hy - 6, 4, 0, Math.PI * 2); g.fill();
-      g.strokeStyle = '#f0c040'; g.lineWidth = 3; g.beginPath(); g.moveTo(hx - 34, hy + 6); g.quadraticCurveTo(hx - 60, hy + 20, hx - 52, hy + 44); g.stroke();
-      // 足
-      g.fillStyle = '#f0c040'; for (const k of [25, 60]) { const [x, y] = pts[k]; g.beginPath(); g.ellipse(x, y + 22, 7, 14, 0.4, 0, Math.PI * 2); g.fill(); }
-      g.restore();
-    };
-    dragon(1); dragon(-1);
-    // 宝珠
-    const gr = g.createRadialGradient(w / 2 - 6, h / 2 - 6, 4, w / 2, h / 2, 26); gr.addColorStop(0, '#ffffff'); gr.addColorStop(1, '#f3d9a0');
-    g.fillStyle = gr; g.beginPath(); g.arc(w / 2, h / 2, 24, 0, Math.PI * 2); g.fill();
-    g.strokeStyle = '#d9a441'; g.lineWidth = 10; g.strokeRect(5, 5, w - 10, h - 10);
-  });
-}
-function hallCeiling(g) {
-  const TOP = 5.4; // 天井の高さ（壁を上へのばす）
-  g.userData.flatCeil = TOP;
-  if (g.userData.ceilingGroup) { g.userData.ceilingGroup.visible = false; g.userData.ceilingGroup.userData.locked = true; }
-  // 壁を天井まで（上の帯は丹青）
-  const band = texMat(TEX.dancheong, 0xffffff, [6, 1]);
-  const wallUp = texMat(TEX.plaster, 0xf6ead6, [3, 1]);
-  for (const [x, z, w, ry] of [[0, -D / 2, W, 0], [-W / 2, 0, D, Math.PI / 2], [W / 2, 0, D, Math.PI / 2]]) {
-    const up = mesh(roundBox(w, TOP - H, 0.3, 0.05), wallUp); up.position.set(x, H + (TOP - H) / 2, z); up.rotation.y = ry; g.add(up);
-    const bd = mesh(roundBox(w + 0.02, 0.55, 0.36, 0.06), band); bd.position.set(x, TOP - 0.45, z); bd.rotation.y = ry; g.add(bd);
-  }
-  const front = mesh(roundBox(W, TOP - H, 0.3, 0.05), wallUp); front.position.set(0, H + (TOP - H) / 2, D / 2); g.add(front);
-  if (g.userData.frontWall) g.userData.frontWall.add(front);
-  // 背の高い赤い柱
-  for (const sx of [-1, 1]) for (const z of [-3.6, 0.4, 3.6]) { const c = mesh(cylinder(0.24, 0.27, TOP, 24), mat(0xb8322c, { roughness: 0.55 })); c.position.set(sx * 5.2, TOP / 2, z); g.add(c); }
-  // 柱の上の組物（緑・赤・青の段）
-  for (const sx of [-1, 1]) for (let i = 0; i < 6; i++) {
-    const z = -3.8 + i * 1.5;
-    [[0.7, 0x2f8a6a], [0.55, 0xd8573c], [0.42, 0x3a5aa0]].forEach(([w, c], k) => { const b = mesh(roundBox(0.22, 0.16, w, 0.05), mat(c)); b.position.set(sx * (W / 2 - 0.25), TOP - 0.85 - k * 0.17, z); g.add(b); });
-  }
-  // 丹青の梁（大梁と小梁）
-  for (const z of [-D / 2 + 0.3, D / 2 - 0.3]) { const bm = mesh(roundBox(W, 0.42, 0.42, 0.1), band); bm.position.set(0, TOP - 0.3, z); g.add(bm); }
-  // 格天井：格子の木組みと、中の花の模様
-  const fp = new THREE.MeshStandardMaterial({ map: flowerPanelTex(), roughness: 0.8, side: THREE.DoubleSide });
-  const cell = 0.75, nx = Math.floor(W / cell), nz = Math.floor(D / cell);
-  for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) {
-    const x = -W / 2 + cell / 2 + i * cell, z = -D / 2 + cell / 2 + k * cell;
-    if (Math.abs(x) < 2.0 && Math.abs(z) < 1.3) continue; // 中央は双龍
-    const pn = new THREE.Mesh(new THREE.PlaneGeometry(cell - 0.08, cell - 0.08), fp); pn.rotation.x = Math.PI / 2; pn.position.set(x, TOP - 0.01, z); g.add(pn);
-  }
-  const gridM = mat(0x2f8a6a, { roughness: 0.6 });
-  for (let i = 0; i <= nx; i++) { const r = mesh(roundBox(0.07, 0.08, D, 0.02), gridM); r.position.set(-W / 2 + i * cell, TOP - 0.05, 0); g.add(r); }
-  for (let k = 0; k <= nz; k++) { const r = mesh(roundBox(W, 0.08, 0.07, 0.02), gridM); r.position.set(0, TOP - 0.05, -D / 2 + k * cell); g.add(r); }
-  // 中央の一段高い天井と双龍
-  // 中央は一段高くして、まわりを丹青の枠でかこむ
-  for (const [x, z, w, d] of [[0, -1.38, 4.3, 0.24], [0, 1.38, 4.3, 0.24], [-2.05, 0, 0.24, 2.9], [2.05, 0, 0.24, 2.9]]) { const fr = mesh(roundBox(w, 0.28, d, 0.05), texMat(TEX.dancheong, 0xffffff, [Math.max(w, d) / 1.2, 1])); fr.position.set(x, TOP - 0.1, z); g.add(fr); }
-  const dr = new THREE.Mesh(new THREE.PlaneGeometry(3.9, 2.45), new THREE.MeshStandardMaterial({ map: dragonTex(), roughness: 0.6, side: THREE.DoubleSide, emissive: 0x332200, emissiveIntensity: 0.25 }));
-  dr.rotation.x = Math.PI / 2; dr.position.set(0, TOP + 0.05, 0); g.add(dr);
-  // 外側の天井板（屋根裏をふさぐ）
-  const cap = mesh(roundBox(W + 0.4, 0.1, D + 0.4, 0.02), mat(0x2a4a48)); cap.position.y = TOP + 0.2; g.add(cap);
-  // 玉座の上の天蓋（唐家）
-  const canopy = new THREE.Group();
-  const roofc = mesh(roundBox(3.2, 0.25, 2.2, 0.08), texMat(TEX.dancheong, 0xffffff, [2, 1])); roofc.position.y = 0; canopy.add(roofc);
-  for (let i = 0; i < 8; i++) { const fr = mesh(new THREE.ConeGeometry(0.08, 0.25, 6), mat(0xd9a441)); fr.rotation.x = Math.PI; fr.position.set(-1.4 + i * 0.4, -0.2, 1.05); canopy.add(fr); }
-  for (const sx of [-1, 1]) { const p = mesh(cylinder(0.08, 0.08, 1.6, 12), mat(0xb8322c)); p.position.set(sx * 1.4, 0.8, 0.9); canopy.add(p); }
-  canopy.position.set(0, 3.55, -2.9); g.add(canopy);
-  // 階段の手すり（赤）と、窓の格子
-  for (const sx of [-1, 1]) { const rail = mesh(roundBox(0.08, 0.5, 1.2, 0.03), mat(0xb8322c)); rail.position.set(sx * 0.85, 0.65, -1.2); g.add(rail); const top = mesh(roundBox(0.12, 0.08, 1.3, 0.03), mat(0xd9a441)); top.position.set(sx * 0.85, 0.92, -1.2); g.add(top); }
-  for (const sx of [-1, 1]) for (const z of [-2, 2]) { const win = mesh(roundBox(0.1, 1.8, 1.4, 0.04), texMat(TEX.lattice, 0xfff7ea, [2, 3])); win.position.set(sx * (W / 2 - 0.2), 2.9, z); g.add(win); }
-  // 灯籠
-  for (const sx of [-1, 1]) {
-    const l = new THREE.Group();
-    const post = mesh(cylinder(0.05, 0.06, 1.0, 10), mat(0x5a3e2b)); post.position.y = 0.5; l.add(post);
-    const box = mesh(roundBox(0.38, 0.5, 0.38, 0.06), new THREE.MeshStandardMaterial({ color: 0xfff1c8, emissive: 0xffc46b, emissiveIntensity: 0.6 })); box.position.y = 1.25; l.add(box);
-    const cap2 = mesh(new THREE.ConeGeometry(0.32, 0.22, 4), mat(0x5a3e2b)); cap2.rotation.y = Math.PI / 4; cap2.position.y = 1.62; l.add(cap2);
-    l.position.set(sx * 1.9, 0, -0.5); g.add(l);
-  }
-}
 
 const BUILDERS = {
-  hall(g, col) {
-    room(g, TEX.jeondol, 0xf6ead6);
-    const dais = mesh(roundBox(4.4, 0.8, 3, 0.12), mat(0xa8473b));
-    dais.position.set(0, 0.4, -2.6);
-    g.add(dais);
-    // 玉座（座面と背もたれ）
-    const gold = mat(0xd9a441, { roughness: 0.45 });
-    const seat = mesh(roundBox(1.7, 0.5, 1.1, 0.18), gold);
-    seat.position.set(0, 1.05, -2.8);
-    g.add(seat);
-    const backrest = mesh(roundBox(1.7, 1.3, 0.3, 0.14), gold);
-    backrest.position.set(0, 1.75, -3.3);
-    g.add(backrest);
-    for (const s of [-1, 1]) {
-      const arm = mesh(roundBox(0.25, 0.55, 1.0, 0.1), gold);
-      arm.position.set(s * 0.82, 1.45, -2.85);
-      g.add(arm);
-    }
-    const screen = mesh(new THREE.PlaneGeometry(5.2, 2.6), new THREE.MeshStandardMaterial({ map: irworobongdo(), roughness: 0.9 }));
-    screen.position.set(0, 2.1, -D / 2 + 0.2);
-    g.add(screen);
-    const frame = mesh(roundBox(5.5, 2.9, 0.12, 0.05), mat(0xa8473b));
-    frame.position.set(0, 2.1, -D / 2 + 0.12);
-    g.add(frame);
-    // 赤い柱、玉座への赤い階段、赤いじゅうたん、燭台（参考画像）
-    for (const sx of [-1, 1]) for (const z of [-1.2, 1.8]) { redColumn(g, sx * 3.9, z); col.push([sx * 3.9, z, 0.5, 0.5]); }
-    for (let k = 0; k < 3; k++) { const st = mesh(roundBox(1.6, 0.27, 0.32, 0.04), mat(0xb8322c)); st.position.set(0, 0.135 + k * 0.27 - 0.02, -1.0 - k * 0.3 + 0.0); st.scale.y = (k + 1) / 1; st.position.y = (0.27 * (k + 1)) / 2; g.add(st); }
-    const carpet = mesh(roundBox(1.3, 0.02, 4.2, 0.01), mat(0xb8322c, { roughness: 1 }), { cast: false }); carpet.position.set(0, 0.01, 1.2); g.add(carpet);
-    for (const sx of [-1, 1]) { const cs = candleStand(); cs.position.set(sx * 2.7, 0, -1.6); g.add(cs); col.push([sx * 2.7, -1.6, 0.4, 0.4]); }
-    col.push([0, -1.3, 1.7, 0.9]);
-    hallCeiling(g);
-    col.push([0, -2.6, 4.6, 3.2]);
-  },
-  kitchen(g, col) {
-    room(g, TEX.jeondol, 0xf1e2c8);
-    const stove = mesh(roundBox(3.4, 0.9, 1.4, 0.2), texMat(TEX.plaster, 0xd9bf98));
-    stove.position.set(-2.8, 0.45, -3.4);
-    g.add(stove);
-    for (const x of [-3.6, -2]) {
-      const pot = mesh(smoothLathe([[0.001, 0], [0.3, 0.02], [0.42, 0.25], [0.5, 0.3], [0.38, 0.45], [0.2, 0.5], [0.06, 0.58], [0.001, 0.6]], 32, 16, 'sot'), mat(0x2f2a28, { roughness: 0.4 }));
-      pot.position.set(x, 0.9, -3.4);
-      g.add(pot);
-    }
-    const t = lowTable(2.2, 1.2, 0.5, 0xa8473b);
-    t.position.set(2, 0, -1.5);
-    g.add(t);
-    const dishCols = [0xf6f1e8, 0xf6f1e8, 0xe7d7b8, 0xf6f1e8, 0xd9c7a1, 0xf6f1e8];
-    dishCols.forEach((c, i) => { const b = bowl(c); b.position.set(1.3 + (i % 3) * 0.6, 0.56, -1.8 + Math.floor(i / 3) * 0.55); g.add(b); });
-    for (let i = 0; i < 3; i++) { const j = jar(0.7); j.position.set(4.6, 0, -3.5 + i * 1.1); g.add(j); }
-    col.push([-2.8, -3.4, 3.6, 1.6], [2, -1.5, 2.4, 1.4], [4.6, -2.4, 1.2, 3.6]);
-  },
   // 両班の舎廊房：主人が学問をし、客を迎える部屋（文机・書棚・墨の屏風・座布団）
   // 舎廊채（サランチェ）：両班の男性の部屋。学問をし、客を迎えて語り合う（参考写真：板の間・格子戸・腰板・庭の見える窓）
   yangban(g, col) {
@@ -615,20 +414,6 @@ const BUILDERS = {
     // 家族の食事のお膳（丸い小盤）
     const soban = lowTable(0.9, 0.9, 0.34, 0x9a6a4a); soban.position.set(3.4, 0, 0.6); g.add(soban);
     col.push([0, -2.6, 1.3, 0.7], [-4.6, -3.6, 1.7, 0.7], [3.4, -2.6, 1.1, 0.7], [3.4, 0.6, 1.0, 1.0], [-2.2, -0.2, 0.6, 0.6]);
-  },
-  // 王族の寝殿：高い敷物の上に青い絹の布団、赤い漆のたんす、牡丹の屏風、燭台
-  chimjeon(g, col) {
-    room(g, TEX.jangpan, 0xfdf6ea);
-    folding(g, 'peony', 8, 0, -D / 2 + 0.55, 0.56, 1.9, 0x24345e);
-    const dais = mesh(roundBox(3.6, 0.3, 2.6, 0.08), mat(0xc8423c, { roughness: 0.6 }));
-    dais.position.set(0, 0.15, -2.4); g.add(dais);
-    const bed = bedding(0x2f5fa8);
-    bed.rotation.y = Math.PI / 2; bed.position.set(0, 0.3, -2.4); g.add(bed);
-    g.userData.bed = bed;
-    for (const x of [-4.3, 4.3]) { const ch = redChest(1.6); ch.position.set(x, 0, -3.6); g.add(ch); }
-    for (const x of [-2.4, 2.4]) { const cs = candleStand(); cs.position.set(x, 0, -2.4); g.add(cs); }
-    const tbl = lowTable(1.0, 0.6, 0.35, 0xc8423c); tbl.position.set(-2.2, 0, 0.6); g.add(tbl);
-    col.push([0, -2.4, 3.8, 2.8], [-4.3, -3.6, 1.7, 0.7], [4.3, -3.6, 1.7, 0.7], [-2.2, 0.6, 1.1, 0.7], [-2.4, -2.4, 0.4, 0.4], [2.4, -2.4, 0.4, 0.4]);
   },
   seodang(g, col) {
     room(g, TEX.maru);
@@ -762,7 +547,57 @@ const BUILDERS = {
   },
 };
 
+// 王宮の部屋：Blender で作った部屋をそのまま使う（palace.js）
+// host=案内役, spawn=入った所, flames=夜の明かり, walk=床に置いてあっても通れる物の番号は除く
+const PALACE_ROOMS = {
+  hall: { host: [1.7, 1.2], lamps: [[-5.3, 2.2], [5.3, 2.2], [0, -2]], extra: [[-4.3, 3, 0.9, 0.9], [4.3, 3, 0.9, 0.9], [-4.3, -0.2, 0.9, 0.9], [4.3, -0.2, 0.9, 0.9], [-4.3, -3.4, 0.9, 0.9], [4.3, -3.4, 0.9, 0.9]] },
+  kitchen: { host: [1.4, 2.0], lamps: [[-5.4, -0.9], [2.8, 0.2]], extra: [[0.9, -0.9, 0.5, 0.5]] },
+  chimjeon: { host: [-1.9, 0.2], lamps: [[-3.3, 2.8], [3.1, -1.2]], extra: [[0, -3.05, 5.9, 2.35], [-3.6, -1.9, 1.4, 0.4], [3.6, -1.9, 1.4, 0.4]] },
+  daebi: { host: [0, -1.2], lamps: [[-3.1, 2.4], [3.1, 1.6], [0, -2.4]], extra: [] },
+  study: { host: [0.6, -2.4], lamps: [[-2.6, 0.6], [2.6, 0.6]], extra: [] },
+};
+function buildPalaceRoom(type) {
+  const def = PALACE_ROOMS[type], R = palaceRoom(type), g = R.group, { w, d, h } = R;
+  g.userData.size = { w, d };
+  g.userData.frontWall = R.front;
+  g.userData.ceilingGroup = R.ceil;
+  g.userData.ceiling = () => h + 0.2;
+  // 開いた扉の向こうの庭と空
+  const yard = mesh(new THREE.PlaneGeometry(26, 12), mat(0xcabcac, { roughness: 1 }), { cast: false });
+  yard.rotation.x = -Math.PI / 2; yard.position.set(0, -0.3, d / 2 + 6);
+  const sky = new THREE.Mesh(new THREE.PlaneGeometry(44, 16), new THREE.MeshBasicMaterial({ color: 0xcfe5ff }));
+  sky.position.set(0, 4, d / 2 + 12); sky.rotation.y = Math.PI;
+  const hedge = mesh(roundBox(26, 1.6, 0.6, 0.3), mat(0x7fbf6a), { cast: false });
+  hedge.position.set(0, 0.5, d / 2 + 10);
+  R.front.add(yard, sky, hedge);
+  // 夜は灯籠がともる
+  g.userData.flames = def.lamps.map(([x, z]) => {
+    const f = new THREE.Object3D(), pl = new THREE.PointLight(0xffb060, 0, 8, 1.7);
+    pl.position.set(x, 1.5, z);
+    g.add(pl);
+    f.userData.light = pl;
+    return f;
+  });
+  const exitMat = mesh(new THREE.CircleGeometry(0.9, 40), new THREE.MeshBasicMaterial({ color: 0xf0af3f, transparent: true, opacity: 0.55, depthWrite: false }), { cast: false });
+  exitMat.rotation.x = -Math.PI / 2; exitMat.position.set(0, 0.05, d / 2 - 0.75);
+  g.add(exitMat);
+  g.userData.exitMat = exitMat;
+  g.userData.exit = new THREE.Vector3(0, 0, d / 2 - 0.75);
+  if (type === 'chimjeon') {
+    const bed = bedding(0x2f5fa8);
+    bed.rotation.y = Math.PI / 2; bed.position.set(0, 0.34, -2.95); g.add(bed);
+    g.userData.bed = bed;
+  }
+  const box = ([x, z, bw, bd]) => ({ x0: x - bw / 2, x1: x + bw / 2, z0: z - bd / 2, z1: z + bd / 2, h: 0 });
+  g.userData.colliders = [[0, -d / 2, w, 0.6], [-w / 2, 0, 0.5, d], [w / 2, 0, 0.5, d], [0, d / 2 + 0.3, w, 0.6], ...def.extra].map(box)
+    .concat(R.cols.map(([x0, x1, z0, z1]) => ({ x0, x1, z0, z1, h: 0 })));
+  g.userData.host = new THREE.Vector3(def.host[0], 0, def.host[1]);
+  g.userData.spawn = new THREE.Vector3(0, 0, d / 2 - 1.9);
+  return g;
+}
+
 function buildInterior(type) {
+  if (PALACE_ROOMS[type]) return buildPalaceRoom(type);
   const g = new THREE.Group();
   const cols = [];
   (BUILDERS[type] || BUILDERS.house)(g, cols);
@@ -770,18 +605,18 @@ function buildInterior(type) {
   const walls = [[0, -D / 2, W, 0.6], [-W / 2, 0, 0.6, D], [W / 2, 0, 0.6, D], [0, D / 2 + 0.3, W, 0.6]];
   const colliders = [...walls, ...cols].map(([x, z, w, d]) => ({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2, h: 0 }));
   g.userData.colliders = colliders;
-  const hostAt = { hall: [2.8, -0.3], seodang: [0, -2.3], chimjeon: [2.6, -0.2], house: [0.6, 0.4], yangban: [2.65, -0.6], anchae: [-1.5, 0.6], shop: [2.5, -1.0] };
+  const hostAt = { seodang: [0, -2.3], house: [0.6, 0.4], yangban: [2.65, -0.6], anchae: [-1.5, 0.6], shop: [2.5, -1.0] };
   const hp = hostAt[type] || [0, -1.3];
   g.userData.host = new THREE.Vector3(hp[0], 0, hp[1]);
   g.userData.hostAtDesk = type === 'seodang';
   g.userData.spawn = new THREE.Vector3(0, 0, D / 2 - 2.4);
   return g;
 }
-const ROOM = { W, D, H };
+const ROOM = { w: W, d: D };
 
 // 朝のはじまり用の家具：寝ている布団、着がえる衣桁（횃대）、朝ご飯のお膳
 const MORNING = {
-  chimjeon: { bed: [0, -2.4, 0.3], bedBuilt: true, rack: [-4.6, 1.6], meal: [2.4, 1.3] },
+  chimjeon: { bed: [0, -2.95, 0.34], bedBuilt: true, rack: [-2.4, -1.2], meal: [2.2, -0.2] },
   yangban: { bed: [-3.6, 1.2, 0], rack: [-5.3, -1.0], meal: [1.7, 2.1] },
   anchae: { bed: [-2.6, 2.2, 0], rack: [5.3, -0.6], meal: [1.9, 1.7] },
   jhome: { bed: [-2.6, -2.2, 0], rack: [-5.3, 1.2], meal: [2.4, 0.6] },

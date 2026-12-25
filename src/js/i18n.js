@@ -100,7 +100,7 @@ const S = {
     exp_jungin_1: '医官の仕事', exp_jungin_2: '訳官の仕事',
     exp_commoner_1: '市場での商い', exp_commoner_2: '文字を学ぶ',
     area_palace: '王宮', area_yangban: '両班の屋敷', area_seodang: '書堂', area_jungin: '中人の街', area_market: '市場', area_village: '庶民の村',
-    bld_gate: '王宮の正門', bld_hall: '正殿', bld_kitchen: '王宮の厨房', bld_yangban: '両班の屋敷', bld_seodang: '書堂', bld_clinic: '医院', bld_interp: '訳官の家', bld_shop: '店', bld_house: '民家',
+    bld_gate: '王宮の正門', bld_hall: '正殿', bld_kitchen: '水刺間（王宮の厨房）', bld_yangban: '両班の屋敷', bld_seodang: '書堂', bld_clinic: '医院', bld_interp: '訳官の家', bld_shop: '店', bld_house: '民家',
     talk: '話す', enter: '入る', exit: '外へ出る',
     map: 'マップ', mapTitle: '街のマップ', mapHint: '行ったことのある場所を押すと、そこへ移動できます。', close: '閉じる', here: '現在地',
     settings: '設定', language: '言語', changeChar: '人物を変える',

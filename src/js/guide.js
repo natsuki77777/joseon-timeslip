@@ -3,8 +3,8 @@ import * as THREE from '../lib/three.module.min.js';
 
 // 各体験場所までの道すじ（x, z）。道路の上を通り、当たり判定にぶつからない位置を選んである
 const ROUTES = {
-  hall: [[0, 8.25], [0, -30], [0, -51.2]],
-  kitchen: [[0, 8.25], [0, -33], [6, -33], [15, -40], [15, -44.4]],
+  hall: [[0, 8.25], [0, -30], [0, -56.0]],
+  kitchen: [[0, 8.25], [0, -36.5], [12, -46.5], [28, -46.2], [32.7, -45.4], [32.7, -47.4]],
   yangban: [[0, 8.25], [-24, 8.25], [-24, -5.4], [-18.5, -5.6]],
   seodang: [[0, 8.25], [-17, 8.25], [-17, 21.2], [-26.5, 21.2]],
   clinic: [[0, 8.25], [24.5, 8.25], [24.5, -8.1]],
@@ -185,7 +185,7 @@ class PathGuide {
         const q = jj * nx + ii;
         if (!this.free[q]) continue;
         if (di && dj && (!this.free[j * nx + ii] || !this.free[jj * nx + i])) continue;
-        if (Math.abs(this.h[q] - this.h[k]) > 0.62) continue;
+        if (Math.abs(this.h[q] - this.h[k]) > 0.75) continue;
         const ng = this.g[k] + w * c;
         if (this.stamp[q] !== run) { this.stamp[q] = run; this.closed[q] = 0; this.g[q] = Infinity; }
         if (this.closed[q] || ng >= this.g[q]) continue;

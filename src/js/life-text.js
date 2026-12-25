@@ -63,7 +63,7 @@ const ja = {
     lady: '안채で家のことを取り仕切っています。',
     junginwoman: '薬草を干す手伝いをしています。',
   },
-  bld: { chimjeon: '寝殿', anchae: '안채（アンチェ）' },
+  bld: { chimjeon: '寝殿（王女の居室）', daebi: '大妃殿', study: '学問所', anchae: '안채（アンチェ）' },
   terms: ['朝参', '宮女', '道袍', '独床', '初朝飯', '医女', '小作人', '장독대', '卯仕酉罷', '十二時辰', '世界の記憶', '水剌床', '品階石', '舎廊채', '行廊채', '東医宝鑑', '訓民正音', '千字文', '文房四宝', '常平通宝', '景福宮', '勤政殿', '典医監', '恵民署', '司訳院', '褓負商', '両班', '中人', '常民', '賤民', '科挙', '文科', '武科', '雑科', '殿試', '品階', '経筵', '問安', '水剌', '書堂', '訓長', '世宗', '許浚', '訳官', '場市', '寝殿', '안채', '祠堂', 'オンドル', '儒教', '儒学', '丹青', '租税', '貢納', '文班', '武班', '気味', '詩社', '粛宗', '草家'],
 };
 
@@ -120,7 +120,7 @@ const ko = {
     lady: '안채에서 집안일을 맡고 있어요.',
     junginwoman: '약초 말리는 일을 돕고 있어요.',
   },
-  bld: { chimjeon: '침전', anchae: '안채' },
+  bld: { chimjeon: '침전(공주의 거처)', daebi: '대비전', study: '학문소', anchae: '안채' },
   terms: ['조참', '궁녀', '도포', '독상', '초조반', '반상', '의녀', '소작인', '장독대', '묘사유파', '12시진', '세계기록유산', '수라상', '품계석', '사랑채', '행랑채', '동의보감', '훈민정음', '천자문', '문방사우', '상평통보', '경복궁', '근정전', '전의감', '혜민서', '사역원', '보부상', '양반', '중인', '상민', '천민', '과거', '문과', '무과', '잡과', '전시', '품계', '경연', '문안', '수라', '서당', '훈장', '세종', '허준', '역관', '장시', '침전', '안채', '사당', '온돌', '유교', '유학', '단청', '조세', '공납', '문반', '무반', '기미', '시사', '숙종', '초가'],
 };
 
@@ -177,7 +177,7 @@ const en = {
     lady: 'I run the household from the anchae.',
     junginwoman: 'I am helping to dry medicinal herbs.',
   },
-  bld: { chimjeon: 'Sleeping hall', anchae: 'Anchae (women’s quarters)' },
+  bld: { chimjeon: 'Sleeping hall (the princess’s rooms)', daebi: 'Queen Dowager’s Hall', study: 'Study hall', anchae: 'Anchae (women’s quarters)' },
   terms: ['dopo', 'doksang', 'chojobban', 'bansang', 'tenant farmers', 'jangdokdae', 'uinyeo', 'Memory of the World', 'Thousand Character Classic', 'Four Treasures of the Study', 'Sangpyeong Tongbo', 'Hunminjeongeum', 'Dongui Bogam', 'Gyeongbokgung', 'Geunjeongjeon', 'haengnangchae', 'twelve double-hours', 'Jeonuigam', 'Hyeminseo', 'Sayeogwon', 'sarangchae', 'pumgyeseok', 'surasang', 'Confucianism', 'Confucian', 'gyeongyeon', 'bobusang', 'dancheong', 'gongnap', 'anchae', 'sadang', 'yangban', 'jungin', 'gwageo', 'japgwa', 'seodang', 'hunjang', 'Sejong', 'Heo Jun', 'jangsi', 'munban', 'muban', 'ondol', 'munan', 'sura', 'gimi', 'sisa', 'choga', 'jose', 'Sukjong'],
 };
 
@@ -234,7 +234,7 @@ const zh = {
     lady: '我在안채主持家务。',
     junginwoman: '我在帮忙晾晒药草。',
   },
-  bld: { chimjeon: '寝殿', anchae: '안채（内院）' },
+  bld: { chimjeon: '寝殿（公主的居室）', daebi: '大妃殿', study: '学问所', anchae: '안채（内院）' },
   terms: ['朝参', '宫女', '道袍', '独床', '初朝饭', '医女', '佃农', '酱缸台', '卯仕酉罢', '十二时辰', '世界记忆名录', '水剌床', '品阶石', '舍廊채', '行廊채', '东医宝鉴', '训民正音', '千字文', '文房四宝', '常平通宝', '景福宫', '勤政殿', '典医监', '惠民署', '司译院', '褓负商', '两班', '中人', '常民', '贱民', '科举', '文科', '武科', '杂科', '殿试', '品阶', '经筵', '问安', '水剌', '书堂', '训长', '世宗', '许浚', '译官', '场市', '寝殿', '안채', '祠堂', '温突', '儒教', '儒学', '丹青', '租税', '贡纳', '文班', '武班', '气味', '诗社', '肃宗', '草家'],
 };
 
@@ -291,7 +291,7 @@ const vi = {
     lady: 'Tôi quán xuyến việc nhà ở anchae.',
     junginwoman: 'Tôi đang giúp phơi dược thảo.',
   },
-  bld: { chimjeon: 'Tẩm điện', anchae: 'Anchae (nội viện)' },
+  bld: { chimjeon: 'Tẩm điện (phòng công chúa)', daebi: 'Điện Đại phi', study: 'Nhà học', anchae: 'Anchae (nội viện)' },
   terms: ['cung nữ', 'dopo', 'doksang', 'y nữ', 'tá điền', 'Di sản Tư liệu Thế giới', 'mười hai canh giờ', 'Thiên tự văn', 'văn phòng tứ bảo', 'Thường Bình Thông Bảo', 'Huấn dân chính âm', 'Đông y bảo giám', 'Gyeongbokgung', 'Geunjeongjeon', 'haengnangchae', 'Điển y giám', 'Huệ dân thự', 'Tư dịch viện', 'phẩm giai thạch', 'sarangchae', 'surasang', 'Nho giáo', 'Nho học', 'kinh diên', 'vấn an', 'tẩm điện', 'dancheong', 'bobusang', 'chợ phiên', 'trung nhân', 'thường dân', 'tạp khoa', 'văn khoa', 'võ khoa', 'điện thí', 'khoa cử', 'từ đường', 'cống nạp', 'yangban', 'anchae', 'sadang', 'seodang', 'hunjang', 'Sejong', 'Heo Jun', 'dịch quan', 'ondol', 'sura', 'choga', 'thi xã', 'Sukjong'],
 };
 
