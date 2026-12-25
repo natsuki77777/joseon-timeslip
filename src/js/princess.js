@@ -16,7 +16,7 @@ const CLASP = new THREE.Vector3(0.05, 0.63, 0.3);     // 前で合わせた手�
 const PLAIN = 0xfbfaf6;                               // 寝巻きの色
 
 // ---------------- データを読む ----------------
-let LIB = null;
+let LIB = null, BUF = null;
 const textures = {};
 for (const [name, b64] of Object.entries(IMG)) {
   const img = new Image();
@@ -27,6 +27,8 @@ for (const [name, b64] of Object.entries(IMG)) {
   tex.wrapS = THREE.RepeatWrapping;
   img.onload = () => { tex.needsUpdate = true; };
   img.src = 'data:image/webp;base64,' + b64;
+  // 色見本の画像は、となりの色とまざらないようにする
+  if (name === 'palette') { tex.minFilter = tex.magFilter = THREE.NearestFilter; tex.generateMipmaps = false; }
   textures[name] = tex;
 }
 
@@ -36,40 +38,51 @@ function library() {
   const bytes = new Uint8Array(raw.length);
   for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
   const buf = bytes.buffer;
+  BUF = buf;
   LIB = {};
-  for (const p of META.parts) {
-    const pos = (at) => {
-      const q = new Int16Array(buf, at, p.n * 3), out = new Float32Array(p.n * 3);
-      for (let i = 0; i < out.length; i++) out[i] = q[i] * p.sc + p.mid[i % 3];
-      return new THREE.BufferAttribute(out, 3);
-    };
-    const nor = (at) => new THREE.BufferAttribute(Float32Array.from(new Int8Array(buf, at, p.n * 3), (x) => x / 127), 3);
-    const base = (at, nr) => {
-      const g = new THREE.BufferGeometry();
-      g.setIndex(new THREE.BufferAttribute(new Uint16Array(buf, p.i, p.m), 1));
-      g.setAttribute('position', pos(at));
-      g.setAttribute('normal', nor(nr));
-      if (p.img) g.setAttribute('uv', new THREE.BufferAttribute(Float32Array.from(new Uint16Array(buf, p.uv, p.n * 2), (x) => (x / 65535) * p.ur[1] + p.ur[0]), 2));
-      else {
-        const col = new Float32Array(p.n * 3);
-        let i = 0;
-        for (const [n, r, gr, b] of p.col) for (let k = 0; k < n; k++) { col[i++] = r; col[i++] = gr; col[i++] = b; }
-        g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-      }
-      return g;
-    };
-    const geo = base(p.p, p.nr);
-    const names = Object.keys(p.keys).filter((k) => k !== 'rig');
-    if (names.length) {
-      geo.morphAttributes.position = names.map((k) => pos(p.keys[k][0]));
-      // 頭は口のくぼみだけが動くので、陰影は元のまま（口のまわりをなめらかに見せる）
-      if (p.name !== 'head') geo.morphAttributes.normal = names.map((k) => nor(p.keys[k][1]));
-    }
-    const part = { geo, names, img: p.img };
-    if (p.keys.rig) part.rig = skinArm(base(...p.keys.rig));
-    LIB[p.name] = part;
-  }
+  for (const p of META.parts) if (!isProp(p.name)) LIB[p.name] = readPart(p);
   return LIB;
+}
+// 場面の道具（文机・お膳・布団）は、その場面になったときに読む
+const isProp = (name) => /^p[A-Z]/.test(name);
+function propPart(p) {
+  library();
+  if (!LIB[p.name]) LIB[p.name] = readPart(p);
+  return LIB[p.name];
+}
+
+function readPart(p) {
+  const buf = BUF;
+  const pos = (at) => {
+    const q = new Int16Array(buf, at, p.n * 3), out = new Float32Array(p.n * 3);
+    for (let i = 0; i < out.length; i++) out[i] = q[i] * p.sc + p.mid[i % 3];
+    return new THREE.BufferAttribute(out, 3);
+  };
+  const nor = (at) => new THREE.BufferAttribute(Float32Array.from(new Int8Array(buf, at, p.n * 3), (x) => x / 127), 3);
+  const base = (at, nr) => {
+    const g = new THREE.BufferGeometry();
+    g.setIndex(new THREE.BufferAttribute(new Uint16Array(buf, p.i, p.m), 1));
+    g.setAttribute('position', pos(at));
+    g.setAttribute('normal', nor(nr));
+    if (p.img) g.setAttribute('uv', new THREE.BufferAttribute(Float32Array.from(new Uint16Array(buf, p.uv, p.n * 2), (x) => (x / 65535) * p.ur[1] + p.ur[0]), 2));
+    else {
+      const col = new Float32Array(p.n * 3);
+      let i = 0;
+      for (const [n, r, gr, b] of p.col) for (let k = 0; k < n; k++) { col[i++] = r; col[i++] = gr; col[i++] = b; }
+      g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    }
+    return g;
+  };
+  const geo = base(p.p, p.nr);
+  const names = Object.keys(p.keys).filter((k) => k !== 'rig');
+  if (names.length) {
+    geo.morphAttributes.position = names.map((k) => pos(p.keys[k][0]));
+    // 頭は口のくぼみだけが動くので、陰影は元のまま（口のまわりをなめらかに見せる）
+    if (p.name !== 'head') geo.morphAttributes.normal = names.map((k) => nor(p.keys[k][1]));
+  }
+  const part = { geo, names, img: p.img };
+  if (p.keys.rig) part.rig = skinArm(base(...p.keys.rig));
+  return part;
 }
 
 // 物を持つ・食べるなど、ひじを曲げて動かす腕。骨は 0=胴 1=上腕 2=前腕
@@ -93,7 +106,7 @@ function material(name, img, night) {
   const white = night && ['skirt', 'jacket', 'sleeveR', 'sleeveL', 'goreum', 'shoes'].includes(name);
   const key = `${name}|${white}`;
   if (mats.has(key)) return mats.get(key);
-  const shiny = /^(orn|crown|but|bead|ear)/.test(name);
+  const shiny = /^(orn|crown|but|bead|ear|pSpoon|pTable$|pDesk$)/.test(name);
   const m = new THREE.MeshStandardMaterial({
     roughness: shiny ? 0.36 : /^(head|hand|neck)/.test(name) ? 0.62 : name === 'hair' ? 0.55 : 0.75,
     metalness: shiny ? 0.12 : 0,
@@ -102,7 +115,7 @@ function material(name, img, night) {
   else if (img) m.map = textures[img];
   else m.vertexColors = true;
   if (name === 'blush') { m.transparent = true; m.depthWrite = false; }
-  if (['skirt', 'under', 'saek', 'mouthIn'].includes(name)) m.side = THREE.DoubleSide;
+  if (['skirt', 'under', 'saek', 'mouthIn', 'pText', 'pPage', 'pLabel', 'pBook', 'pQuilt'].includes(name)) m.side = THREE.DoubleSide;
   mats.set(key, m);
   return m;
 }
@@ -147,6 +160,7 @@ function buildPrincess(look, reachTo) {
   const parts = {};
   const holders = { Princess_Root: body, Head_Pivot: head };
   for (const p of META.parts) {
+    if (isProp(p.name)) continue;
     if (night && (p.name === 'orn' || p.name === 'saek')) continue;
     const L = lib[p.name];
     const m = new THREE.Mesh(L.geo, material(p.name, L.img, night));
@@ -197,7 +211,7 @@ function buildPrincess(look, reachTo) {
   root.add(blob);
 
   const anim = { t: Math.random() * 10, speed: 0, bow: 0, cheer: 0, raise: 0, wave: 0 };
-  const princess = { waist, torso, swing, parts, rigs, clasp, armW: 0, phase: 0, last: null, vel: new THREE.Vector3(), ear: [0, 0, 0, 0], bead: [0, 0, 0, 0] };
+  const princess = { waist, torso, swing, parts, rigs, clasp, blob, size: s, scene: null, armW: 0, phase: 0, last: null, vel: new THREE.Vector3(), ear: [0, 0, 0, 0], bead: [0, 0, 0, 0] };
   root.userData = { body, head, arms, feet: [new THREE.Object3D(), new THREE.Object3D()], legs: [], anim, scale: look.height, mouth: MOUTH, princess };
   return root;
 }
@@ -216,20 +230,24 @@ function weights(mesh, name, w) {
 // 体・顔・スカート・髪飾り。腕を決まった場所へのばす処理（ik）の前に呼ぶ
 function posePrincess(ch, dt, sp) {
   const { body, head, arms, anim } = ch.userData, P = ch.userData.princess;
+  // お辞儀のボタンの礼は、終わるか歩き出すと、もとの姿にもどる
+  if (P.scene && P.scene.auto && (sp > 0.15 || P.scene.t >= sceneLength(P.scene.name))) stopScene(ch);
+  if (P.scene) { poseScene(ch, dt); return; }
+  head.position.fromArray(META.nodes.Head_Pivot.rest[0]).add(HIP);
   const walk = Math.min(1, sp);
-  P.phase += dt * (Math.PI * 2 / WALK_CYCLE) * (sp > 1 ? 1 + (sp - 1) * 0.6 : Math.max(0.5, sp)) * (sp > 0.02 ? 1 : 0);
+  // 走るときは、歩く姿のまま、揺れる速さだけ2倍（走る速さ sp は 1.7）
+  P.phase += dt * (Math.PI * 2 / WALK_CYCLE) * (sp > 1 ? 1 + (sp - 1) / 0.7 : Math.max(0.5, sp)) * (sp > 0.02 ? 1 : 0);
   const p = P.phase, sin = Math.sin(p), cos = Math.cos(p), cos2 = Math.cos(2 * p);
 
   // 手を使う動作のあいだは動かせる腕に、それ以外は前で合わせた手に
   const holding = arms.some((a) => a.userData.fore.children.some((o) => o.visible));
-  const busy = holding || !!anim.pose || !!ch.userData.ik || !!ch.userData.eatRig || anim.raise > 0.05;
+  const busy = anim.wave > 0.05 || holding || !!anim.pose || !!ch.userData.ik || !!ch.userData.eatRig || anim.raise > 0.05;
   if (dt > 0) P.armW = clamp(P.armW + (busy ? dt : -dt) * 5, 0, 1); else P.armW = busy ? 1 : 0;
   const free = 1 - P.armW;
 
-  // 表情：喜ぶ=大笑い、少しうれしい=笑顔、手を振る=ウインク
-  const laugh = smooth(anim.cheer, 0.35, 0.85);
-  const smile = clamp(anim.cheer * 3.5, 0, 1) * (1 - laugh);
-  const wink = clamp(anim.wave, 0, 1) * (1 - laugh) * (1 - smile);
+  // 表情：うれしいとき・手を振るときは笑顔。とても喜ぶときは、体も笑顔のしぐさになる
+  const joy = smooth(anim.cheer, 0.35, 0.85);
+  const smile = Math.max(clamp(anim.cheer * 3.5, 0, 1), clamp(anim.wave, 0, 1));
   const kneel = anim.kneel || 0;
   const talk = anim.talk || 0;
 
@@ -237,12 +255,12 @@ function posePrincess(ch, dt, sp) {
   const lean = body.rotation.x - (anim.bodyX == null ? sp * 0.06 : 0);
   body.position.set(0, 0, 0);          // 喜びのジャンプは、このあと animateCharacter が足す
   body.rotation.set(0, 0, 0);
-  const L = META.pose.laugh, K = META.pose.wink, lw = laugh * free, kw = wink * free;
-  const br = (i) => L.Body_Pivot[1][i] * lw + K.Body_Pivot[1][i] * kw;
-  const hr = (i) => L.Head_Pivot[1][i] * lw + K.Head_Pivot[1][i] * kw;
+  const L = META.pose.smile, lw = joy * free;
+  const br = (i) => L.Body_Pivot[1][i] * lw;
+  const hr = (i) => L.Head_Pivot[1][i] * lw;
   P.waist.position.set(
     HIP.x + 0.014 * cos * walk + (L.Body_Pivot[0][0] - HIP.x) * lw,
-    HIP.y - 0.010 * cos2 * walk + (L.Body_Pivot[0][1] - HIP.y) * lw + Math.sin(anim.t * 1.3) * 0.004 * (1 - walk) - 0.26 * kneel,
+    HIP.y - 0.010 * cos2 * walk + (L.Body_Pivot[0][1] - HIP.y) * lw + Math.sin(anim.t * 1.3) * 0.004 * (1 - walk) - 0.16 * kneel,
     HIP.z,
   );
   const calm = ch.userData.ik ? 0 : 1;
@@ -262,7 +280,7 @@ function posePrincess(ch, dt, sp) {
   arms[1].rotation.z = Math.min(1.75, arms[1].rotation.z);
 
   // 布と足
-  const step = (q, k = 1 - kneel) => ({ walk_a: (0.5 + 0.5 * Math.sin(q)) * walk * k, walk_b: (0.5 - 0.5 * Math.sin(q)) * walk * k, walk_r: Math.max(0, Math.cos(q)) * walk * k, walk_l: Math.max(0, -Math.cos(q)) * walk * k, laugh: lw, wink: kw, sleepy: kneel });
+  const step = (q, k = 1 - kneel) => ({ walk_a: (0.5 + 0.5 * Math.sin(q)) * walk * k, walk_b: (0.5 - 0.5 * Math.sin(q)) * walk * k, walk_r: Math.max(0, Math.cos(q)) * walk * k, walk_l: Math.max(0, -Math.cos(q)) * walk * k, smile: lw, lap: kneel });
   const cloth = step(p - 0.55), leg = step(p);
   for (const n of ['skirt', 'saek', 'under', 'goreum']) weights(P.parts[n], n, cloth);
   for (const n of ['legs', 'shoes', 'sleeveR', 'sleeveL', 'handR', 'handL']) weights(P.parts[n], n, leg);
@@ -272,13 +290,13 @@ function posePrincess(ch, dt, sp) {
   const lying = ch.rotation.x < -1.2 ? 1 : 0;
   const blink = (anim.t * 0.37 + (anim.seed || (anim.seed = Math.random() * 10))) % 3.2 < 0.06 ? 1 : 0;
   const open = Math.max(talk * Math.abs(Math.sin(anim.t * 9 + Math.sin(anim.t * 3))), anim.chew || 0);
-  const face = { laugh, smile, wink };
-  const shut = Math.max(blink, lying) * (1 - Math.min(1, laugh + smile + wink));
-  weights(P.parts.eyes, 'eyes', { ...face, sleepy: shut });
+  const face = { smile };
+  const shut = Math.max(blink, lying) * (1 - smile);
+  weights(P.parts.eyes, 'eyes', { ...face, act_close: shut });
   weights(P.parts.brow, 'brow', face);
   weights(P.parts.blush, 'blush', face);
-  const talking = Math.min(1, open) * 0.8 * (1 - laugh);
-  const mouth = { laugh, smile: smile * (1 - talking), wink: wink * (1 - talking), surprised: talking };
+  const talking = Math.min(1, open) * 0.8 * (1 - joy);
+  const mouth = { smile: smile * (1 - talking), surprised: talking };
   for (const n of ['mouth', 'mouthIn', 'head']) weights(P.parts[n], n, mouth);
 
   swingOrnaments(ch, dt, walk, p);
@@ -327,7 +345,7 @@ function swingOrnaments(ch, dt, walk, p) {
 
 // 腕の形が決まったあとに呼ぶ：前で合わせた手 ⇔ 動かせる腕 をなめらかにつなぐ
 function finishArms(ch) {
-  const { arms } = ch.userData, P = ch.userData.princess, w = P.armW;
+  const { arms } = ch.userData, P = ch.userData.princess, w = P.scene ? 0 : P.armW;
   const show = w > 0.01, e = w * w * (3 - 2 * w);
   for (const m of P.rigs) m.visible = show;
   for (const n of ['sleeveR', 'sleeveL', 'handR', 'handL']) P.parts[n].visible = !show;
@@ -340,4 +358,123 @@ function finishArms(ch) {
   });
 }
 
-export { buildPrincess, posePrincess, finishArms };
+// ---------------- 場面（Blender で作った動作をそのまま再生する） ----------------
+// munan=問安の礼、manner=平礼と大きな礼、read=読書、meal=食事、sleep=布団をしいて寝る
+const FPS = 12;                                  // 記録は1秒に12こま。あいだはなめらかにつなぐ
+const SLEEP = { asleep: 11.7, from: 13.1, to: 15.9 };  // sleep：眠る時刻と、そのあと息をくり返す区間（秒）
+const SWINGS = { crown: 'Swing_Crown_Pivot', butR: 'Swing_Butterfly_R_Pivot', butL: 'Swing_Butterfly_L_Pivot', beadR: 'Swing_Bead_R2_Pivot', beadL: 'Swing_Bead_L2_Pivot', earR: 'Earring_Pivot_R', earL: 'Earring_Pivot_L' };
+const _s0 = new Float32Array(8), _q3 = new THREE.Quaternion();
+
+function sceneLength(name) { return (META.clips[name].n - 1) / FPS; }
+
+// 節の位置(0-2)・向き(3-6)・大きさ(7)を読む
+function readNode(clip, name, i, f) {
+  const v = clip.nodes[name];
+  if (Array.isArray(v)) { _s0.set(v); return _s0; }
+  const a = new Int16Array(BUF, v + i * 16, 16);
+  for (let k = 0; k < 8; k++) _s0[k] = (a[k] + (a[k + 8] - a[k]) * f) / (k > 2 && k < 7 ? 32767 : 8000);
+  return _s0;
+}
+function applyNode(o, d, pos = true) {
+  if (pos) o.position.set(d[0], d[1], d[2]);
+  o.quaternion.copy(_q3.set(d[3], d[4], d[5], d[6]).normalize());
+}
+
+// 道具を置く。stage は床に置くもの、waist は手に持つもの（さじ）の親
+function buildProps(name, stage, waist) {
+  const clip = META.clips[name], nodes = {}, parts = {};
+  const group = (n) => {
+    if (nodes[n]) return nodes[n];
+    const g = nodes[n] = new THREE.Group(), up = META.nodes[n].parent;
+    (up === 'Body_Pivot' ? waist : /^Prop_/.test(up) ? group(up) : stage).add(g);
+    return g;
+  };
+  for (const p of META.parts) {
+    if (!isProp(p.name) || !clip.nodes[p.node]) continue;
+    if (p.node === 'Prop_Spoon_Pivot' && !waist) continue;
+    const L = propPart(p), m = new THREE.Mesh(L.geo, material(p.name, L.img, false));
+    m.castShadow = !/^p(Text|Label|Page|DeskFl|TableFl|BedFl)$/.test(p.name);
+    m.receiveShadow = true;
+    m.frustumCulled = false;
+    group(p.node).add(m);
+    parts[p.name] = m;
+  }
+  return { nodes, parts };
+}
+function poseProps(name, props, i, f) {
+  const clip = META.clips[name];
+  for (const [n, g] of Object.entries(props.nodes)) {
+    const d = readNode(clip, n, i, f);
+    applyNode(g, d);
+    g.visible = d[7] > 0.02;
+    g.scale.setScalar(Math.max(0.001, d[7]));
+  }
+  poseKeys(clip, props.parts, i, f);
+}
+function poseKeys(clip, parts, i, f) {
+  for (const [n, mesh] of Object.entries(parts)) {
+    const names = LIB[n].names, keys = clip.keys[n];
+    for (let k = 0; k < names.length; k++) {
+      const at = keys && keys[names[k]];
+      if (at == null) { mesh.morphTargetInfluences[k] = 0; continue; }
+      const a = new Uint8Array(BUF, at + i, 2);
+      mesh.morphTargetInfluences[k] = (a[0] + (a[1] - a[0]) * f) / 255;
+    }
+  }
+}
+
+// 場面を始める。長さ（秒）を返す。speed を負にすると逆に動く
+function startScene(ch, name, { at = 0, speed = 1 } = {}) {
+  const P = ch.userData.princess;
+  stopScene(ch);
+  library();
+  const stage = new THREE.Group();
+  stage.scale.setScalar(P.size);
+  ch.add(stage);
+  P.scene = { name, t: at, speed, stage, props: buildProps(name, stage, P.waist) };
+  return sceneLength(name);
+}
+function princessBow(ch) {
+  if (ch.userData.princess.scene) return;
+  startScene(ch, 'manner');
+  ch.userData.princess.scene.auto = true;
+}
+function stopScene(ch) {
+  const P = ch.userData.princess;
+  if (!P || !P.scene) return;
+  P.scene.stage.removeFromParent();
+  for (const g of Object.values(P.scene.props.nodes)) g.removeFromParent();
+  P.scene = null;
+  P.armW = 0;
+  P.last = null;
+  P.ear.fill(0); P.bead.fill(0);
+  P.blob.visible = true;
+  posePrincess(ch, 0, 0);
+  finishArms(ch);
+}
+function poseScene(ch, dt) {
+  const { body, head } = ch.userData, P = ch.userData.princess, S = P.scene, clip = META.clips[S.name];
+  S.t += dt * S.speed;
+  if (S.name === 'sleep' && S.speed > 0 && S.t > SLEEP.to) S.t = SLEEP.from + (S.t - SLEEP.to) % (SLEEP.to - SLEEP.from);
+  const x = clamp(S.t * FPS, 0, clip.n - 1.001), i = Math.floor(x), f = x - i;
+  body.rotation.set(0, 0, 0);
+  body.position.fromArray(clip.root).multiplyScalar(P.size);
+  applyNode(P.waist, readNode(clip, 'Body_Pivot', i, f));
+  applyNode(head, readNode(clip, 'Head_Pivot', i, f));
+  head.position.add(HIP);
+  for (const [k, n] of Object.entries(SWINGS)) if (clip.nodes[n]) applyNode(P.swing[k], readNode(clip, n, i, f), false);
+  P.parts.legs.visible = P.parts.shoes.visible = true;
+  P.blob.visible = S.name !== 'sleep';
+  poseKeys(clip, P.parts, i, f);
+  poseProps(S.name, S.props, i, f);
+}
+// 王女の布団だけを部屋に置く（畳んだ掛け布団つき）
+function princessBed(look) {
+  library();
+  const g = new THREE.Group();
+  g.scale.setScalar(look.height * SIZE);
+  poseProps('sleep', buildProps('sleep', g, null), 0, 0);
+  return g;
+}
+
+export { buildPrincess, posePrincess, finishArms, startScene, stopScene, princessBow, sceneLength, princessBed, SLEEP };

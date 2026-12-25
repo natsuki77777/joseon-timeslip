@@ -2,6 +2,7 @@
 import * as THREE from '../lib/three.module.min.js';
 import { buildTextures, mat, mesh, smoothLathe, roundBox, cylinder, sphere } from './geo.js';
 import { buildCharacter, animateCharacter, startEmote, attachEating } from './character.js';
+import { startScene, stopScene, sceneLength, princessBed, SLEEP } from './princess.js';
 import { World } from './world.js';
 import { buildInterior, addMorning, softQuilt } from './interiors.js';
 import { buildMeal } from './meals.js';
@@ -233,6 +234,9 @@ function sleepLook(look) {
   // 真っ白な寝巻き：冠・帽子・官服の刺繍・帯・持ち物はすべてはずす
   return { ...look, top: 0xfbfaf6, topTrim: 0xf4f1ea, bottom: 0xfbfaf6, hem: 0xf1ede4, hat: null, accessory: null, badge: null, belt: false, longJacket: false, beard: look.beard, pants: look.gender === 'm' ? true : look.pants };
 }
+// 王女の仕事は、Blender で作った動作（princess.js の場面）で行う：仕事の種類 → 場面の名前
+const PRINCESS_ACTS = { munan: 'munan', keunjeol: 'manner', read: 'read', eat: 'meal' };
+const isPrincess = (ch) => !!(ch && ch.userData.princess);
 const BEDTIME = { royal: 22, yangban: 22, jungin: 22, commoner: 21 };
 function p_outside(p, a) { return p.x < a.x0 || p.x > a.x1 || p.z < a.z0 || p.z > a.z1; }
 
@@ -535,11 +539,20 @@ class Game {
     iPlayer.rotation.y = Math.PI;
     this.attachTag(iPlayer);
     scene.add(iPlayer);
+    // 王女の部屋の布団は、王女の動作に合わせたものに替える
+    let ownBed = null;
+    if (isPrincess(iPlayer) && b.interior === 'chimjeon' && morning && g.userData.bed) {
+      g.userData.bed.visible = false;
+      ownBed = princessBed(lookFor(this.cls, this.gender));
+      ownBed.position.copy(morning.bed);
+      ownBed.visible = !!b.night;
+      scene.add(ownBed);
+    }
     // 室内の当たり判定：壁と家具を Static Collider に、案内役も動かない円として登録
     const collision = new CollisionSystem();
     for (const c of g.userData.colliders) collision.box((c.x0 + c.x1) / 2, (c.z0 + c.z1) / 2, c.x1 - c.x0, c.z1 - c.z0, 3, 0, 'furniture');
     collision.circle(g.userData.host.x, g.userData.host.z, 0.35, 2, 'npc');
-    this.interior = { b, scene, room: g, host, player: iPlayer, colliders: g.userData.colliders, collision, iSun, iHemi, lamp };
+    this.interior = { b, scene, room: g, host, player: iPlayer, colliders: g.userData.colliders, collision, iSun, iHemi, lamp, ownBed };
     // 部屋の中の仕事の場所（床の輪）
     const iring = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.72, 40), new THREE.MeshBasicMaterial({ color: 0xf6a96b, transparent: true, opacity: 0.85, depthWrite: false }));
     iring.rotation.x = -Math.PI / 2; iring.visible = false; scene.add(iring);
@@ -557,6 +570,7 @@ class Game {
       iPlayer.rotation.order = 'YXZ';
       iPlayer.rotation.set(-Math.PI / 2, yaw, 0);
       iPlayer.position.set(morning.bed.x + Math.sin(yaw) * 0.8, morning.bed.y + 0.34, morning.bed.z + Math.cos(yaw) * 0.8);
+      if (ownBed) { iPlayer.rotation.set(0, 0, 0); iPlayer.position.copy(morning.bed); startScene(iPlayer, 'sleep', { at: SLEEP.asleep, speed: 0 }); }
       // 目を開けるところから（自分の目線で天井を見上げる）
       this.interior.wakeView = { t: 0 };
       if (this.ui.eyes) this.ui.eyes();
@@ -638,9 +652,48 @@ class Game {
   eatBreakfast(table, done) {
     const it = this.interior, pl = it.player;
     pl.rotation.y = Math.atan2(table.x - pl.position.x, table.z - pl.position.z);
+    if (isPrincess(pl)) {
+      // 王女は、お膳の前に座って食べる（部屋のお膳のかわりに、動作に合わせたお膳を使う）
+      const back = pl.position.clone(), room = it.room.userData.meal;
+      const at = it.morning && it.morning.spots.mealAt;
+      if (at) pl.position.set(at.x - Math.sin(pl.rotation.y) * 0.55, 0, at.z - Math.cos(pl.rotation.y) * 0.55);
+      if (room) room.visible = false;
+      const dur = startScene(pl, 'meal');
+      if (it.guide) { it.guide.setTarget(null); it.guide.update(0, 0, pl.position); }
+      it.eating = { t: 0, dur, props: { dispose: () => { stopScene(pl); pl.position.copy(back); if (room) room.visible = true; } }, done };
+      return;
+    }
     const bowlColor = this.cls === 'commoner' ? 0x7a4b34 : this.cls === 'yangban' ? 0xd7b25a : 0xf4f1ea;
     const props = attachEating(pl, { kind: this.cls === 'royal' ? 'spoon' : 'chopsticks', bowlColor, food: this.cls === 'royal' ? 0xf3ead2 : this.cls === 'commoner' ? 0xd9c79a : 0xfdfbf4 });
     it.eating = { t: 0, dur: 7.2, props, done };
+  }
+  // 王女が寝る：布団の上に立つ → 座って掛け布団を広げる → 横になって眠る
+  princessSleep(dt, L, bd, pl) {
+    const it = this.interior;
+    L.t += dt;
+    if (!L.scene) {
+      // 布団のうしろの真ん中（動作の始まりの場所）まで歩いて、正面を向く
+      const to = new THREE.Vector3(bd.x, bd.y + 0.11, bd.z - 0.22);
+      if (!L.from) { L.from = pl.position.clone(); L.turn = Math.atan2(to.x - pl.position.x, to.z - pl.position.z); }
+      const k = Math.min(1, L.t / 1.5), e = k * k * (3 - 2 * k);
+      pl.position.lerpVectors(L.from, to, e);
+      pl.rotation.y = lerpAngle(pl.rotation.y, k < 0.7 ? L.turn : 0, Math.min(1, dt * 9));
+      if (L.t > 1.9) { L.scene = true; pl.rotation.set(0, 0, 0); pl.position.copy(bd); it.ownBed.visible = false; startScene(pl, 'sleep'); }
+      animateCharacter(pl, dt, k < 1 ? 0.8 : 0);
+    } else {
+      L.s = (L.s || 0) + dt;
+      animateCharacter(pl, dt, 0);
+    }
+    pl.visible = true;
+    const want = new THREE.Vector3(bd.x + 0.25, bd.y + 1.75, bd.z + 3.0);
+    if (!this.camPos) this.camPos = this.camera.position.clone();
+    this.camPos.lerp(want, Math.min(1, dt * 2.5));
+    this.camera.position.copy(this.camPos);
+    this.camera.lookAt(bd.x, bd.y + 0.4, bd.z);
+    this.ui.setPrompt(null);
+    if (L.s > SLEEP.asleep + 1 && !L.asked) { L.asked = true; this.ui.onSleep(this.cls, () => this.sleepNight()); }
+    this.input.consume();
+    this.ui.onFrame(this);
   }
   // 着がえ：くるっと回って、寝巻きから身分の服になる
   changeClothes(done) {
@@ -910,9 +963,35 @@ class Game {
     if (face) pl.rotation.y = Math.atan2(face[0] - pl.position.x, face[1] - pl.position.z);
     const props = [];
     const { arms, body } = pl.userData;
+    const scene = isPrincess(pl) ? PRINCESS_ACTS[act] : null;
     const hand = (arm, obj, x = 0, y = -0.27, z = 0.05) => { obj.position.set(x, y, z); (arm.userData.fore || arm).add(obj); props.push(obj); };
     const wood = mat(0x8a6448), dark = mat(0x5a4a42);
-    if (act === 'read') {
+    if (scene) {
+      // 王女の動作：外では、むしろを敷いて座る
+      const floorY = pl.position.y;
+      // 本を読むときは、壁ではなく庭のほうを向く（顔が見えるように）
+      if (act === 'read' && this.mode === 'world') pl.rotation.y += Math.PI;
+      if (this.mode === 'world') {
+        const rug = mesh(roundBox(1.5, 0.03, 1.9, 0.01), mat(0xd9c48f, { roughness: 0.95 }));
+        const edge = mesh(roundBox(1.62, 0.02, 2.02, 0.01), mat(0x8c2f35, { roughness: 0.9 }));
+        const rg = new THREE.Group();
+        rg.add(rug, edge);
+        rg.position.set(pl.position.x + Math.sin(pl.rotation.y) * 0.3, floorY + 0.05, pl.position.z + Math.cos(pl.rotation.y) * 0.3);
+        rg.rotation.y = pl.rotation.y;
+        SC.add(rg); props.push(rg);
+        pl.position.y = floorY + 0.065;
+      }
+      startScene(pl, scene);
+      const dow = act === 'munan' ? this.npcs.find((n) => n.def.role === 'dowager') : null;
+      let nod = false;
+      extras.push({ obj: { parent: null }, tick: (t) => {
+        if (!dow) return;
+        dow.talking = true;
+        dow.facing = Math.atan2(pl.position.x - dow.model.position.x, pl.position.z - dow.model.position.z);
+        dow.model.userData.anim.talk = t > 6.0 ? 1 : 0;
+        if (t > 6.0 && !nod) { nod = true; startEmote(dow.model, 'bow'); }
+      }, end: () => { stopScene(pl); pl.position.y = floorY; if (dow) { dow.talking = false; dow.model.userData.anim.talk = 0; } } });
+    } else if (act === 'read') {
       const book = new THREE.Group();
       for (const sd of [-1, 1]) { const pg = mesh(roundBox(0.22, 0.02, 0.3, 0.01), mat(0xfffaf0)); pg.position.x = sd * 0.11; pg.rotation.z = -sd * 0.18; book.add(pg); const cv = mesh(roundBox(0.23, 0.012, 0.31, 0.005), mat(0xc8b08a)); cv.position.set(sd * 0.11, -0.016, 0); cv.rotation.z = -sd * 0.18; book.add(cv); }
       for (let r = 0; r < 4; r++) for (const sd of [-1, 1]) { const ln = mesh(roundBox(0.012, 0.005, 0.2, 0.002), mat(0x2a2522)); ln.position.set(sd * (0.05 + r * 0.035), 0.017, 0); book.add(ln); }
@@ -1279,9 +1358,9 @@ class Game {
       fp = { g, bucket, rope };
     }
     const DUR = { draw: 3.6, read: 3.2, direct: 3.4, eat: 7.0, greet: 7.2, inspect: 4.2, hoe: 4.0, keunjeol: 11.0, munan: 7.5, report: 7.5, herbs: 9.2, pulse: 9.0, goods: 10.5, fire: 9.0, sell: 11.2, weave: 6.0 };
-    this.action = { act, t: 0, dur: DUR[act] || 2.8, props, done, fp, face, extras };
+    this.action = { act, scene, t: 0, dur: scene ? sceneLength(scene) : DUR[act] || 2.8, props, done, fp, face, extras };
     const NOPOSE = ['bow', 'greet', 'inspect', 'keunjeol', 'munan', 'report', 'herbs', 'pulse', 'goods', 'fire', 'sell', 'weave'];
-    pl.userData.anim.pose = NOPOSE.includes(act) ? null : act === 'direct' ? 'point' : act === 'jar' ? 'lift' : act;
+    pl.userData.anim.pose = scene || NOPOSE.includes(act) ? null : act === 'direct' ? 'point' : act === 'jar' ? 'lift' : act;
     if (act === 'bow') startEmote(pl, 'bow');
   }
   updateAction(dt) {
@@ -1328,7 +1407,7 @@ class Game {
       // 相手や道具があるときは、自分と相手の真ん中を見る
       const wide = ['jar', 'grind', 'pulse', 'direct', 'greet', 'inspect', 'hoe', 'report', 'munan', 'keunjeol', 'herbs', 'goods', 'fire', 'sell', 'weave'].includes(a.act);
       const reach = a.act === 'direct' || a.act === 'inspect' ? 0.75 : a.act === 'greet' ? 1.0 : a.act === 'pulse' ? 0.6 : 0.5;
-      look = new THREE.Vector3(p.x + fx * reach, p.y + (wide ? 0.75 : 0.9), p.z + fz * reach);
+      look = new THREE.Vector3(p.x + fx * (a.scene ? 0.35 : reach), p.y + (a.scene ? 0.5 : wide ? 0.75 : 0.9), p.z + fz * (a.scene ? 0.35 : reach));
       // 前の斜め横から。建物や屋根にぶつかるなら反対側から
       let best = null;
       const SIDE = ['keunjeol', 'munan', 'herbs', 'pulse', 'fire', 'goods', 'sell', 'report'];
@@ -1674,7 +1753,7 @@ class Game {
     if (mo && mo.step === 0) {
       // まだ寝ている：自分の目線で、屋根裏（天井）を見上げる
       animateCharacter(it.player, dt, 0);
-      const yaw = it.player.rotation.y, bd = mo.spots.bed;
+      const yaw = it.ownBed ? Math.PI / 2 : it.player.rotation.y, bd = mo.spots.bed;
       const hx = bd.x - Math.sin(yaw) * 0.45, hz = bd.z - Math.cos(yaw) * 0.45, hy = bd.y + 0.75;
       it.player.visible = false;
       if (it.room.userData.ceilingGroup) it.room.userData.ceilingGroup.visible = true;
@@ -1701,6 +1780,7 @@ class Game {
         it.scene.remove(it.player); it.scene.add(nm); it.player = nm;
       }
       const pl = it.player;
+      if (it.ownBed) { this.princessSleep(dt, L, bd, pl); return; }
       const yaw = it.b.interior === 'chimjeon' ? Math.PI / 2 : 0;
       const side = new THREE.Vector3(bd.x + (bd.y > 0 ? 0 : 1.0), 0, bd.z + (bd.y > 0 ? 1.7 : 0));
       const lieAt = new THREE.Vector3(bd.x + Math.sin(yaw) * 0.8, bd.y + 0.3, bd.z + Math.cos(yaw) * 0.8);
@@ -1777,6 +1857,36 @@ class Game {
     }
     if (mo && mo.stand > 0 && mo.stand < 1) {
       // 起き上がる
+      if (it.ownBed) {
+        // 王女：寝る動作を逆にたどって、起きて、掛け布団を畳んで、立つ
+        const pl = it.player, bd = mo.spots.bed;
+        if (pl.userData.princess.scene) pl.userData.princess.scene.speed = -2.6;
+        animateCharacter(pl, dt, 0);
+        pl.visible = true;
+        const sc = pl.userData.princess.scene;
+        mo.stand = sc ? Math.min(0.999, Math.max(0.001, 1 - sc.t / SLEEP.asleep)) : 1;
+        if (!sc || sc.t <= 0) {
+          mo.stand = 1;
+          stopScene(pl);
+          it.ownBed.visible = true;
+          pl.rotation.order = 'XYZ'; pl.rotation.set(0, 0, 0);
+          pl.position.set(bd.x, 0, bd.z + 2.0);
+          it.collision.resolve(pl.position, 0.45);
+          this.camPos = null;
+        }
+        const want = new THREE.Vector3(bd.x + 0.25, bd.y + 1.75, bd.z + 3.0);
+        if (this.camPos) {
+          this.camPos.lerp(want, Math.min(1, dt * 2.5));
+          this.camera.position.copy(this.camPos);
+          this.camera.lookAt(bd.x, bd.y + 0.4, bd.z);
+        }
+        if (it.room.userData.ceilingGroup) it.room.userData.ceilingGroup.visible = false;
+        if (it.room.userData.frontWall) it.room.userData.frontWall.visible = false;
+        this.input.consume();
+        this.ui.setPrompt(null);
+        this.ui.onFrame(this);
+        return;
+      }
       mo.stand = Math.min(1, mo.stand + dt * 0.85);
       // 腰を曲げて上体を起こし、なめらかに立ち上がる
       const k = mo.stand * mo.stand * (3 - 2 * mo.stand);

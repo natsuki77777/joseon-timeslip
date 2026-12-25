@@ -624,6 +624,7 @@ const BUILDERS = {
     dais.position.set(0, 0.15, -2.4); g.add(dais);
     const bed = bedding(0x2f5fa8);
     bed.rotation.y = Math.PI / 2; bed.position.set(0, 0.3, -2.4); g.add(bed);
+    g.userData.bed = bed;
     for (const x of [-4.3, 4.3]) { const ch = redChest(1.6); ch.position.set(x, 0, -3.6); g.add(ch); }
     for (const x of [-2.4, 2.4]) { const cs = candleStand(); cs.position.set(x, 0, -2.4); g.add(cs); }
     const tbl = lowTable(1.0, 0.6, 0.35, 0xc8423c); tbl.position.set(-2.2, 0, 0.6); g.add(tbl);
@@ -815,6 +816,7 @@ function addMorning(g, type, cls, meal, look = null) {
   // 朝ご飯
   if (meal) {
     meal.position.set(m.meal[0], 0, m.meal[1]); g.add(meal);
+    g.userData.meal = meal;
     const bb = new THREE.Box3().setFromObject(meal);
     cols.push([m.meal[0], m.meal[1], Math.min(1.9, bb.max.x - bb.min.x + 0.1), Math.min(1.9, bb.max.z - bb.min.z + 0.1)]);
   }

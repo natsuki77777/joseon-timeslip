@@ -2,7 +2,7 @@
 // 体は断面曲線から作る回転体（服と体がひと続きの有機的な形）。頭は大きめでやわらかい印象に。
 import * as THREE from '../lib/three.module.min.js';
 import { mat, sphere, smoothLathe, mesh, cylinder, roundBox, blobSphere } from './geo.js';
-import { buildPrincess, posePrincess, finishArms } from './princess.js';
+import { buildPrincess, posePrincess, finishArms, princessBow } from './princess.js';
 
 const BLACK = 0x2a2220;
 
@@ -665,6 +665,8 @@ function animateCharacter(ch, dt, speed) {
 // あいさつなどの動きを始める（kind: 'raise' | 'wave' | 'bow'）
 function startEmote(ch, kind) {
   if (!ch || !['raise', 'wave', 'bow'].includes(kind)) return;
+  // 王女のお辞儀は、宮中の礼（平礼のあと、座って深く頭を下げる）
+  if (kind === 'bow' && ch.userData.princess) { princessBow(ch); return; }
   const total = kind === 'bow' ? 1.4 : 1.9;
   ch.userData.emote = { kind, t: total, total };
 }
