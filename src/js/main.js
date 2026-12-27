@@ -387,7 +387,8 @@ const ui = {
     } else if (b.exp) {
       extra = esc(mt('ui.expOther', { cls: t('cls_' + b.exp.cls) }));
     }
-    openDialog(t('npc_' + b.host), t('line_' + b.host), extra);
+    const own = `line_in_${b.id}`; // その建物だけの話があれば、それを話す
+    openDialog(t('npc_' + b.host), t(own) === own ? t('line_' + b.host) : t(own), extra);
     const start = $('btn-exp-start');
     if (start) {
       start.focus({ preventScroll: true });
@@ -661,7 +662,7 @@ $('btn-change-char').addEventListener('click', () => {
 document.querySelectorAll('.modal').forEach((m) => m.addEventListener('click', (e) => { if (e.target === m) m.hidden = true; }));
 
 // ---------- 地図 ----------
-const roads = [[-3, 3, -26, 58], [-42, 42, 6.5, 10], [-12, 42, 30.5, 33]];
+const roads = [[-3, 3, -26, 58], [3, 42, 6.5, 10], [-62, -3, 15.75, 19.25], [-12, 42, 30.5, 33]];
 function mapTransform(w, h, pad = 24) {
   const b = WORLD_BOUNDS;
   const s = Math.min((w - pad * 2) / (b.maxX - b.minX), (h - pad * 2) / (b.maxZ - b.minZ));

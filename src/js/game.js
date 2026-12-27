@@ -527,7 +527,7 @@ class Game {
 
   // ---------- 建物の中へ ----------
   enterBuilding(b) {
-    const g = buildInterior(b.interior);
+    const g = buildInterior(b.interior, !!b.home);
     const morning = b.home ? addMorning(g, b.interior, this.cls, buildMeal(this.cls), lookFor(this.cls, this.gender)) : null;
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0xfff8e6);
@@ -605,11 +605,12 @@ class Game {
     if (b.exit) this.player.position.set(b.exit.x, 0, b.exit.z);
     this.world.resolve(this.player.position, 0.45);
     this.player.position.y = this.world.groundHeight(this.player.position.x, this.player.position.z);
-    this.player.rotation.y = 0;
+    const facing = (b.exit && b.exit.yaw) || 0;
+    this.player.rotation.y = facing;
     // 出てくるときは扉が開いていて、少しして閉まる
     if (this.world.doors && this.world.doors[b.id]) { this.world.doors[b.id].open = 1; this.world.setDoor(b.id, true, 1.2); }
-    // 建物と重ならないように、建物の外側（南）から見る
-    this.cam.yaw = 0; this.cam.pitch = 0.32; this.cam.dist = this.cam.targetDist = 8;
+    // 建物と重ならないように、建物の外側（正面）から見る
+    this.cam.yaw = facing; this.cam.pitch = 0.32; this.cam.dist = this.cam.targetDist = 8;
     this.camPos = null;
     this.ui.onExit();
   }
@@ -757,6 +758,20 @@ class Game {
     }
   }
   // 室内でカメラが壁や天井の外に出ないようにする（届く距離を返す）
+  // 部屋の中の仕切り壁の手前まで（仕事の動作に寄せるカメラが、壁の向こうに出ないように）
+  partitionClamp(look, far) {
+    const walls = (this.interior && this.interior.room && this.interior.room.userData.partitions) || [];
+    const dx = far.x - look.x, dz = far.z - look.z, L = far.distanceTo(look);
+    let t = 1;
+    for (const [x0, x1, z0, z1] of walls) {
+      const span = (o, d, lo, hi) => (Math.abs(d) < 1e-6 ? (o > lo && o < hi ? [0, 1] : [2, 2]) : [(lo - o) / d, (hi - o) / d].sort((a, b) => a - b));
+      const [ax, bx] = span(look.x, dx, x0, x1), [az, bz] = span(look.z, dz, z0, z1);
+      const near = Math.max(ax, az);
+      if (near > 0 && near <= Math.min(bx, bz)) t = Math.min(t, near);
+    }
+    return t * L;
+  }
+
   roomClamp(look, far) {
     const room = this.interior && this.interior.room;
     const { w, d: depth } = roomSize(room), W2 = w / 2 - 0.4, D2 = depth / 2 - 0.4;
@@ -1341,9 +1356,9 @@ class Game {
         if (t > 1.6 && !gu.userData.bowed) { gu.userData.bowed = true; startEmote(gu, 'bow'); startEmote(pl, 'bow'); }
         gu.userData.anim.talk = t > 3.0 && t < 4.6 ? 1 : 0;
         let walk = t < 1.6 ? 0.8 : 0;
-        // あいさつのあと、客は舎廊채（x -18, z -7.3 の戸口）へ歩いて入っていく
+        // あいさつのあと、客は舎廊채の石段へ歩いて入っていく
         if (t > 4.8) {
-          const door = [-18, -7.6];
+          const door = [-48, 3.9];
           const dx = door[0] - gu.position.x, dz = door[1] - gu.position.z, L = Math.hypot(dx, dz);
           if (L > 0.15) { const st = Math.min(L, 0.03); gu.position.x += (dx / L) * st; gu.position.z += (dz / L) * st; gu.rotation.y = Math.atan2(dx, dz); walk = 0.8; }
           else gu.visible = false;
@@ -1445,11 +1460,11 @@ class Game {
       let best = null;
       const SIDE = ['keunjeol', 'munan', 'herbs', 'pulse', 'fire', 'goods', 'sell', 'report'];
       const cands = SIDE.includes(a.act) ? [[0.25, 1], [0.25, -1], [0.7, 1], [0.7, -1], [-0.4, 1]] : a.act === 'jar' || a.act === 'grind' || a.act === 'greet' || a.act === 'weave' ? [[-0.5, 1], [-0.5, -1], [0.3, 1], [0.3, -1]] : [[1, 1], [1, -1], [-0.6, 1], [-0.6, -1]];
-      for (const [fr, side] of cands) {
+      for (const [fr, side] of a.cam ? [a.cam] : cands) {
         const R = ['jar', 'grind', 'pulse', 'direct', 'greet', 'inspect', 'hoe', 'report', 'munan', 'keunjeol', 'herbs', 'goods', 'fire', 'sell', 'weave'].includes(a.act) ? 3.4 : 2.6;
         const dir = new THREE.Vector3(fx * 1.1 * fr + sx * side * 1.25, R > 3 ? 0.65 : 0.4, fz * 1.1 * fr + sz * side * 1.25).normalize();
         const far = look.clone().addScaledVector(dir, R);
-        const d = Math.min(R, (this.mode === 'interior' ? this.roomClamp(look, far) : this.world.cameraClamp(look, far)) - 0.25);
+        const d = Math.min(R, (this.mode === 'interior' ? Math.min(this.roomClamp(look, far), this.partitionClamp(look, far)) : this.world.cameraClamp(look, far)) - 0.25);
         if (!best || d > best.d) best = { d, dir };
         if (d >= 2.2) break;
       }
@@ -1762,6 +1777,7 @@ class Game {
         this.pendingCelebrate = 1.6;
         this.pendingAdvance = true;
       });
+      if (inner && ta.inCam && this.action) this.action.cam = ta.inCam;
     } else if (near.type === 'stall') {
       const st = near.stall;
       const seller = this.npcs.find((n) => n.def.seller && Math.abs(n.def.x - st.x) < 0.1 && Math.sign(n.def.z - 20) === Math.sign(st.z - 20));
@@ -1953,7 +1969,7 @@ class Game {
     this.interiorLight(it, t);
     const ev = this.orbit(this.icam, it.player.position, dt, (look, far) => this.roomClamp(look, far), 2, 6.5);
     // カメラが前の壁より外にあるときは、前の壁を消して中をのぞけるようにする
-    if (it.room.userData.frontWall) it.room.userData.frontWall.visible = this.camera.position.z < rs.d / 2 - 0.2;
+    if (it.room.userData.frontWall) it.room.userData.frontWall.visible = this.camera.position.z < (it.room.userData.frontZ ?? rs.d / 2) - 0.2;
     // カメラが頭に近すぎるときは自分の姿を消して、部屋が見えるようにする
     it.player.visible = this.camera.position.distanceTo(new THREE.Vector3(it.player.position.x, 1.3, it.player.position.z)) > 1.35;
     const p = it.player.position;

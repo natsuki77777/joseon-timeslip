@@ -74,14 +74,14 @@ const NPC_LOOKS = {
   child: { gender: 'm', skin: 0xf2c8a4, hair: 0x2f231d, hairStyle: 'braid', top: 0xf6eedd, topTrim: 0xe39a5a, bottom: 0xd9c4a0, hem: 0xc9b08a, hat: null, accessory: null, height: 0.72 },
 };
 
-const WORLD_BOUNDS = { minX: -50, maxX: 50, minZ: -97, maxZ: 60 };
+const WORLD_BOUNDS = { minX: -66, maxX: 50, minZ: -97, maxZ: 60 };
 const SPAWN = { x: 0, z: 10, yaw: Math.PI };
 
 // エリア（マップ表示・到達判定に使う）
 const AREAS = [
   { id: 'palace', x0: -44, x1: 44, z0: -93, z1: -29, color: '#f0af3f', spawn: { x: 0, z: -22 } },
-  { id: 'yangban', x0: -38, x1: -11, z0: -21, z1: 4, color: '#b3dfea', spawn: { x: -9, z: -8 } },
-  { id: 'seodang', x0: -40, x1: -16, z0: 10, z1: 28, color: '#cfe8c4', spawn: { x: -14, z: 18 } },
+  { id: 'yangban', x0: -61, x1: -10, z0: -28, z1: 15, color: '#b3dfea', spawn: { x: -32.8, z: 17.5 } },
+  { id: 'seodang', x0: -40, x1: -16, z0: 20, z1: 38, color: '#cfe8c4', spawn: { x: -14, z: 28 } },
   { id: 'jungin', x0: 12, x1: 40, z0: -20, z1: 8, color: '#c9dcd9', spawn: { x: 9, z: -6 } },
   { id: 'market', x0: 6, x1: 40, z0: 11, z1: 30, color: '#f6d8a8', spawn: { x: 4, z: 20 } },
   { id: 'village', x0: -12, x1: 42, z0: 33, z1: 56, color: '#e6d3b3', spawn: { x: 2, z: 36 } },
@@ -93,12 +93,19 @@ const BUILDINGS = [
   { id: 'gate', name: 'bld_gate', x: 0, z: -30, r: 6, kind: 'gate' },
   { id: 'hall', name: 'bld_hall', x: 0, z: -56.4, r: 3.4, kind: 'enter', interior: 'hall', host: 'official', exp: { cls: 'royal', n: 1 }, exit: { x: 0, z: -56.3 } },
   { id: 'kitchen', name: 'bld_kitchen', x: 32.7, z: -47.7, r: 3, kind: 'enter', interior: 'kitchen', host: 'cook', exp: { cls: 'royal', n: 2 }, exit: { x: 32.7, z: -47.6 } },
-  { id: 'yangban', name: 'bld_yangban', x: -18, z: -9, r: 4.2, kind: 'enter', interior: 'yangban', host: 'scholar', exp: { cls: 'yangban', n: 2 }, exit: { x: -18, z: -5.6 } },
-  { id: 'anchae', name: 'bld_anchae', x: -29.5, z: -14.5, r: 3.4, kind: 'enter', interior: 'anchae', host: 'lady', exit: { x: -29.5, z: -11.3 } },
+  // 両班の屋敷。exit.yaw は建物の正面の向き（省くと南）
+  { id: 'yangban', name: 'bld_yangban', x: -48, z: 2.6, r: 2.8, kind: 'enter', interior: 'yangban', host: 'scholar', exp: { cls: 'yangban', n: 2 }, exit: { x: -48, z: 3.8 } },
+  { id: 'anchae', name: 'bld_anchae', x: -28.5, z: -15.6, r: 2.8, kind: 'enter', interior: 'anchae', host: 'lady', exit: { x: -28.5, z: -14.5 } },
+  { id: 'ykitchen', name: 'bld_ykitchen', x: -16.4, z: -16.3, r: 2.4, kind: 'enter', interior: 'ykitchen', host: 'villager', exit: { x: -16.4, z: -15.5 } },
+  { id: 'sadang', name: 'bld_sadang', x: -46.5, z: -19.6, r: 2.8, kind: 'enter', interior: 'sadang', host: 'scholar', exit: { x: -46.5, z: -18.2 } },
+  { id: 'ystore', name: 'bld_ystore', x: -53.3, z: -12.7, r: 2.4, kind: 'enter', interior: 'ystore', host: 'farmer', exit: { x: -53.3, z: -11.8 } },
+  { id: 'gwang', name: 'bld_gwang', x: -22.4, z: -11.1, r: 2.2, kind: 'enter', interior: 'gwang', host: 'villager', exit: { x: -23.2, z: -11.1, yaw: -Math.PI / 2 } },
+  { id: 'bakkat', name: 'bld_bakkat', x: -34.6, z: -11.2, r: 2.2, kind: 'enter', interior: 'bakkat', host: 'villager', exit: { x: -33.8, z: -11.2, yaw: Math.PI / 2 } },
+  { id: 'haengnang', name: 'bld_haengnang', x: -48.4, z: 7.8, r: 2.4, kind: 'enter', interior: 'haengnang', host: 'farmer', exit: { x: -48.4, z: 6.9, yaw: Math.PI } },
   { id: 'chimjeon', name: 'bld_chimjeon', x: -26.9, z: -70.2, r: 3, kind: 'enter', interior: 'chimjeon', host: 'courtlady', exit: { x: -26.9, z: -70.1 } },
   { id: 'daebi', name: 'bld_daebi', x: 0, z: -79.2, r: 3, kind: 'enter', interior: 'daebi', host: 'dowager', exit: { x: 0, z: -79.1 } },
   { id: 'study', name: 'bld_study', x: -31.8, z: -47.5, r: 3, kind: 'enter', interior: 'study', host: 'official', exit: { x: -31.8, z: -47.4 } },
-  { id: 'seodang', name: 'bld_seodang', x: -28, z: 18, r: 5.5, kind: 'enter', interior: 'seodang', host: 'teacher', exp: { cls: 'yangban', n: 1 } },
+  { id: 'seodang', name: 'bld_seodang', x: -28, z: 28, r: 5.5, kind: 'enter', interior: 'seodang', host: 'teacher', exp: { cls: 'yangban', n: 1 } },
   { id: 'clinic', name: 'bld_clinic', x: 24, z: -10, r: 5.5, kind: 'enter', interior: 'clinic', host: 'heojun', exp: { cls: 'jungin', n: 1 } },
   { id: 'interp', name: 'bld_interp', x: 30, z: 2, r: 5, kind: 'enter', interior: 'interp', host: 'interp', exp: { cls: 'jungin', n: 2 } },
   { id: 'shop', name: 'bld_shop', x: 22, z: 20, r: 4.5, kind: 'enter', interior: 'shop', host: 'merchant', exp: { cls: 'commoner', n: 1 } },
@@ -110,7 +117,9 @@ const PALACE_BLOCKED = ['commoner'];
 
 // 歩き回る住民（エリアの中をランダムに歩く）
 // 住民。plan は [開始時, 終了時, エリアid または範囲] の一覧で、どれにも当たらない時間は家に帰っている（姿が見えない）
-const YARD = { x0: -30, x1: -23, z0: -11, z1: -3 };       // 両班の屋敷の庭
+const YARD = { x0: -46, x1: -37, z0: 4.6, z1: 7.4 };          // 両班の屋敷：舎廊채の前庭
+const INNER_YARD = { x0: -32, x1: -25, z0: -13.4, z1: -4 };    // 内庭（안마당）
+const WORK_YARD = { x0: -23.5, x1: -13, z0: 0.8, z1: 7.5 };    // 井戸と馬小屋のある庭
 const FIELD = { x0: -10.6, x1: -5, z0: 37.5, z1: 46.5 };                // 畑のわき
 // 王女の居室の前
 const CHIMJEON = { x0: -34, x1: -20, z0: -68, z1: -62 };
@@ -123,11 +132,12 @@ const NPCS = [
   { role: 'official', x: 10, z: -48, wander: COURT, plan: [[5, 19, COURT]] },
   { role: 'cook', x: 30, z: -44.5, wander: KITCHEN_YARD, plan: [[4, 21, KITCHEN_YARD]] },
   { role: 'courtlady', x: -23, z: -67, wander: CHIMJEON },
-  { role: 'scholar', x: -27, z: -7, wander: YARD, plan: [[5, 22, YARD]] },
-  { role: 'lady', x: -29.5, z: -6.5, wander: YARD, plan: [[6, 21, YARD]] },
-  { role: 'teacher', x: -22, z: 22, area: 'seodang', fixed: true, yaw: 0.6, plan: [[6, 18, 'seodang']] },
-  { role: 'child', x: -24, z: 21, area: 'seodang', work: 'read', plan: [[7, 15, 'seodang']] },
-  { role: 'child', x: -20, z: 25, area: 'seodang', work: 'read', plan: [[7, 15, 'seodang']] },
+  { role: 'scholar', x: -42, z: 6, wander: YARD, plan: [[5, 22, YARD]] },
+  { role: 'lady', x: -28.5, z: -10, wander: INNER_YARD, plan: [[6, 21, INNER_YARD]] },
+  { role: 'villager', x: -20, z: 6.4, wander: WORK_YARD, plan: [[5, 20, WORK_YARD]] },
+  { role: 'teacher', x: -22, z: 32, area: 'seodang', fixed: true, yaw: 0.6, plan: [[6, 18, 'seodang']] },
+  { role: 'child', x: -24, z: 31, area: 'seodang', work: 'read', plan: [[7, 15, 'seodang']] },
+  { role: 'child', x: -20, z: 35, area: 'seodang', work: 'read', plan: [[7, 15, 'seodang']] },
   { role: 'doctor', x: 20, z: -4, area: 'jungin', plan: [[6, 19, 'jungin']] },
   { role: 'interp', x: 32, z: -6, area: 'jungin', plan: [[6, 19, 'jungin']] },
   { role: 'junginwoman', x: 28, z: 5, area: 'jungin', plan: [[6, 20, 'jungin']] },

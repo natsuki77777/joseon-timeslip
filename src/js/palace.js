@@ -1,7 +1,7 @@
 // 王宮（Blender の 王宮マップ から書き出した形）と、場所ごとに使い分ける木
 // 形のデータは palace-data.js。world.js（外観）と interiors.js（部屋の中）から使う。
 import * as THREE from '../lib/three.module.min.js';
-import { META, IMG, BIN } from './palace-data.js';
+import * as PALACE from './palace-data.js';
 
 // ---- 座標 ----
 // Blender の地図（x=東, y=北）から、ゲームの座標（x=東, z=南）へ。正門が z=-30 に来る
@@ -73,87 +73,94 @@ function inflate(src, size) {
   return out;
 }
 
-let bytes = null;
-function data() {
-  if (bytes) return bytes;
-  const raw = atob(BIN), src = new Uint8Array(raw.length);
-  for (let i = 0; i < raw.length; i++) src[i] = raw.charCodeAt(i);
-  return (bytes = inflate(src, META.size));
-}
+// 書き出したデータ1つ分（王宮・両班の屋敷）の形と材質を取り出す道具
+const glowMaterials = [], paperMaterials = [];
+const PICTURES = ['atlas', 'pic', 'cut'];
+function library({ META, IMG, BIN }) {
+  let bytes = null;
+  function data() {
+    if (bytes) return bytes;
+    const raw = atob(BIN), src = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) src[i] = raw.charCodeAt(i);
+    return (bytes = inflate(src, META.size));
+  }
 
-function readGeometry(e) {
-  const b = data();
-  let at = e.o, high = 0;
-  const next = () => { let v = 0, s = 0, x; do { x = b[at++]; v |= (x & 127) << s; s += 7; } while (x & 128); return v >>> 0; };
-  const idx = new (e.n > 65535 ? Uint32Array : Uint16Array)(e.m);
-  for (let i = 0; i < e.m; i++) { const v = high - next(); idx[i] = v; if (v === high) high++; }
-  const plane = (put) => { let p = 0; for (let k = 0; k < e.n; k++) { const z = next(); p += (z >>> 1) ^ -(z & 1); put(k, p); } };
-  const g = new THREE.BufferGeometry();
-  g.setIndex(new THREE.BufferAttribute(idx, 1));
-  const pos = new Float32Array(e.n * 3), nor = new Int8Array(e.n * 3);
-  for (let a = 0; a < 3; a++) plane((k, v) => { pos[k * 3 + a] = e.lo[a] + v * e.s; });
-  for (let a = 0; a < 3; a++) plane((k, v) => { nor[k * 3 + a] = v - 128; });
-  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  g.setAttribute('normal', new THREE.BufferAttribute(nor, 3, true));
-  if (e.ur) {
-    const uv = new Float32Array(e.n * 2);
-    for (let a = 0; a < 2; a++) plane((k, v) => { uv[k * 2 + a] = e.ur[a] + (v / 65535) * e.ur[a + 2]; });
-    g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  function readGeometry(e) {
+    const b = data();
+    let at = e.o, high = 0;
+    const next = () => { let v = 0, s = 0, x; do { x = b[at++]; v |= (x & 127) << s; s += 7; } while (x & 128); return v >>> 0; };
+    const idx = new (e.n > 65535 ? Uint32Array : Uint16Array)(e.m);
+    for (let i = 0; i < e.m; i++) { const v = high - next(); idx[i] = v; if (v === high) high++; }
+    const plane = (put) => { let p = 0; for (let k = 0; k < e.n; k++) { const z = next(); p += (z >>> 1) ^ -(z & 1); put(k, p); } };
+    const g = new THREE.BufferGeometry();
+    g.setIndex(new THREE.BufferAttribute(idx, 1));
+    const pos = new Float32Array(e.n * 3), nor = new Int8Array(e.n * 3);
+    for (let a = 0; a < 3; a++) plane((k, v) => { pos[k * 3 + a] = e.lo[a] + v * e.s; });
+    for (let a = 0; a < 3; a++) plane((k, v) => { nor[k * 3 + a] = v - 128; });
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(nor, 3, true));
+    if (e.ur) {
+      const uv = new Float32Array(e.n * 2);
+      for (let a = 0; a < 2; a++) plane((k, v) => { uv[k * 2 + a] = e.ur[a] + (v / 65535) * e.ur[a + 2]; });
+      g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    }
+    if (e.pal) {
+      const col = new Float32Array(e.n * 3);
+      plane((k, v) => { col.set(META.pal[v], k * 3); });
+      g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    }
+    g.computeBoundingSphere();
+    return g;
   }
-  if (e.pal) {
-    const col = new Float32Array(e.n * 3);
-    plane((k, v) => { col.set(META.pal[v], k * 3); });
-    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  }
-  g.computeBoundingSphere();
-  return g;
-}
 
-// ---------------- 材質（つやのない粘土の質感） ----------------
-const mats = new Map();
-const glowMaterials = [];
-let atlasMaterial = null;
-function material(c) {
-  if (mats.has(c)) return mats.get(c);
-  const m = new THREE.MeshStandardMaterial({ roughness: 0.86, metalness: 0 });
-  if (c === 'solid') m.vertexColors = true;
-  else if (c === 'metal') { m.vertexColors = true; m.roughness = 0.42; m.metalness = 0.2; }
-  else if (c === 'glow') {
-    // 障子紙と灯籠：夜は中から光る
-    m.vertexColors = true;
-    m.emissive.set(0xffc46b);
-    m.emissiveIntensity = 0.3;
-    glowMaterials.push(m);
-  } else if (c === 'water') { m.color.set(0x4f9fbf); m.roughness = 0.12; } else {
-    const img = new Image(), tex = new THREE.Texture(img);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.wrapS = tex.wrapT = c === 'atlas' ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
-    tex.anisotropy = 8;
-    img.onload = () => { tex.needsUpdate = true; };
-    img.src = 'data:image/webp;base64,' + IMG[c];
-    m.map = tex;
-    // 格子戸の障子紙：夜は部屋の明かりでほんのり光る
-    if (c === 'atlas') { m.emissiveMap = tex; m.emissive.set(0xffb765); m.emissiveIntensity = 0; atlasMaterial = m; }
+  // ---------------- 材質（つやのない粘土の質感） ----------------
+  const mats = new Map();
+  function material(c) {
+    if (mats.has(c)) return mats.get(c);
+    const m = new THREE.MeshStandardMaterial({ roughness: 0.86, metalness: 0 });
+    if (c === 'solid') m.vertexColors = true;
+    else if (c === 'metal') { m.vertexColors = true; m.roughness = 0.42; m.metalness = 0.2; }
+    else if (c === 'glow') {
+      // 障子紙と灯籠：夜は中から光る
+      m.vertexColors = true;
+      m.emissive.set(0xffc46b);
+      m.emissiveIntensity = 0.3;
+      glowMaterials.push(m);
+    } else if (c === 'water') { m.color.set(0x4f9fbf); m.roughness = 0.12; } else {
+      const img = new Image(), tex = new THREE.Texture(img);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.wrapS = tex.wrapT = PICTURES.includes(c) ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
+      tex.anisotropy = 8;
+      img.onload = () => { tex.needsUpdate = true; };
+      img.src = 'data:image/webp;base64,' + IMG[c];
+      m.map = tex;
+      // 写真のうち、まわりがすけている物（掛け軸・ほうき・作物など）
+      if (c === 'cut') m.alphaTest = 0.5;
+      // 格子戸の障子紙：夜は部屋の明かりでほんのり光る
+      if (c === 'atlas') { m.emissiveMap = tex; m.emissive.set(0xffb765); m.emissiveIntensity = 0; paperMaterials.push(m); }
+    }
+    mats.set(c, m);
+    return m;
   }
-  mats.set(c, m);
-  return m;
+  function group(name, { cast = true } = {}) {
+    const g = new THREE.Group();
+    g.name = name;
+    for (const e of META.groups[name] || []) {
+      const m = new THREE.Mesh(readGeometry(e), material(e.c));
+      m.castShadow = cast && e.c !== 'water';
+      m.receiveShadow = true;
+      g.add(m);
+    }
+    return g;
+  }
+  return { META, readGeometry, material, group };
 }
+const { META, readGeometry, material, group } = library(PALACE);
+
 // 時刻に合わせて、障子と灯籠の明るさを変える（up=1 昼, 0 夜）
 function palaceLight(up) {
   for (const m of glowMaterials) m.emissiveIntensity = 0.12 + 0.75 * (1 - up);
-  if (atlasMaterial) atlasMaterial.emissiveIntensity = 0.55 * (1 - up);
-}
-
-function group(name, { cast = true } = {}) {
-  const g = new THREE.Group();
-  g.name = name;
-  for (const e of META.groups[name] || []) {
-    const m = new THREE.Mesh(readGeometry(e), material(e.c));
-    m.castShadow = cast && e.c !== 'water';
-    m.receiveShadow = true;
-    g.add(m);
-  }
-  return g;
+  for (const m of paperMaterials) m.emissiveIntensity = 0.55 * (1 - up);
 }
 
 // 長い塀を四つの区画に分ける。見えない区画は描かれないので軽くなる（頂点は共有したまま）
@@ -335,4 +342,4 @@ function palaceRoom(id) {
   return { group: g, front, ceil, w: info.w * 2, d: info.d, h: info.hc, cols: (META.cols[key] || []).filter(([n]) => !n.startsWith('座布団')).map(([, c]) => c) };
 }
 
-export { buildPalace, palaceRoom, palaceLight, Grove, toZ };
+export { library, splitByPlace, buildPalace, palaceRoom, palaceLight, Grove, toZ };

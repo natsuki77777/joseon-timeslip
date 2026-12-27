@@ -58,12 +58,18 @@ const ja = {
   },
   npc: { courtlady: '尚宮', farmer: '農夫', lady: '両班の夫人', junginwoman: '中人の女性' },
   line: {
+    in_ykitchen: 'かまどの火は、ご飯をたくだけでなく、オンドルの部屋もあたためます。',
+    in_sadang: 'ここは祠堂。ご先祖の位牌をまつり、朝夕にあいさつをします。',
+    in_ystore: '米や穀物の俵、道具をしまう倉庫です。一年分の食べ物を大切に守ります。',
+    in_haengnang: '行廊채は大門のそばにあり、使用人が寝起きする所です。',
+    in_gwang: '豆や米、干した食べ物をたくわえる部屋です。風がよく通ります。',
+    in_bakkat: '縫い物や石うすの仕事をしたり、少し休んだりする小さな部屋です。',
     courtlady: 'ここは寝殿。王族の方々が寝起きなさる場所です。',
     farmer: '日が昇る前から畑仕事だよ。',
     lady: '안채で家のことを取り仕切っています。',
     junginwoman: '薬草を干す手伝いをしています。',
   },
-  bld: { chimjeon: '寝殿（王女の居室）', daebi: '大妃殿', study: '学問所', anchae: '안채（アンチェ）' },
+  bld: { chimjeon: '寝殿（王女の居室）', daebi: '大妃殿', study: '学問所', anchae: '안채（アンチェ）', ykitchen: '内棟の台所（부엌）', sadang: '祠堂（사당）', ystore: '倉庫（곳간）', haengnang: '使用人の居所（행랑채）', gwang: '貯蔵室（광）', bakkat: '内棟の離れの小部屋' },
   terms: ['朝参', '宮女', '道袍', '独床', '初朝飯', '医女', '小作人', '장독대', '卯仕酉罷', '十二時辰', '世界の記憶', '水剌床', '品階石', '舎廊채', '行廊채', '東医宝鑑', '訓民正音', '千字文', '文房四宝', '常平通宝', '景福宮', '勤政殿', '典医監', '恵民署', '司訳院', '褓負商', '両班', '中人', '常民', '賤民', '科挙', '文科', '武科', '雑科', '殿試', '品階', '経筵', '問安', '水剌', '書堂', '訓長', '世宗', '許浚', '訳官', '場市', '寝殿', '안채', '祠堂', 'オンドル', '儒教', '儒学', '丹青', '租税', '貢納', '文班', '武班', '気味', '詩社', '粛宗', '草家'],
 };
 
@@ -115,12 +121,18 @@ const ko = {
   },
   npc: { courtlady: '상궁', farmer: '농부', lady: '양반 부인', junginwoman: '중인 여성' },
   line: {
+    in_ykitchen: '아궁이 불은 밥을 지을 뿐 아니라 온돌방도 데워요.',
+    in_sadang: '이곳은 사당이에요. 조상의 신주를 모시고 아침저녁으로 인사를 드려요.',
+    in_ystore: '쌀과 곡식 가마니, 도구를 넣어 두는 곳간이에요. 한 해 먹을 것을 소중히 지켜요.',
+    in_haengnang: '행랑채는 대문 가까이에 있고 하인들이 지내는 곳이에요.',
+    in_gwang: '콩과 쌀, 말린 먹을거리를 갈무리하는 방이에요. 바람이 잘 통해요.',
+    in_bakkat: '바느질과 맷돌 일을 하거나 잠시 쉬는 작은 방이에요.',
     courtlady: '이곳은 침전이에요. 왕실 분들이 생활하시는 곳이지요.',
     farmer: '해 뜨기 전부터 밭일을 한다네.',
     lady: '안채에서 집안일을 맡고 있어요.',
     junginwoman: '약초 말리는 일을 돕고 있어요.',
   },
-  bld: { chimjeon: '침전(공주의 거처)', daebi: '대비전', study: '학문소', anchae: '안채' },
+  bld: { chimjeon: '침전(공주의 거처)', daebi: '대비전', study: '학문소', anchae: '안채', ykitchen: '안채 부엌', sadang: '사당', ystore: '곳간', haengnang: '행랑채', gwang: '광(저장실)', bakkat: '안채 곁의 작은 방' },
   terms: ['조참', '궁녀', '도포', '독상', '초조반', '반상', '의녀', '소작인', '장독대', '묘사유파', '12시진', '세계기록유산', '수라상', '품계석', '사랑채', '행랑채', '동의보감', '훈민정음', '천자문', '문방사우', '상평통보', '경복궁', '근정전', '전의감', '혜민서', '사역원', '보부상', '양반', '중인', '상민', '천민', '과거', '문과', '무과', '잡과', '전시', '품계', '경연', '문안', '수라', '서당', '훈장', '세종', '허준', '역관', '장시', '침전', '안채', '사당', '온돌', '유교', '유학', '단청', '조세', '공납', '문반', '무반', '기미', '시사', '숙종', '초가'],
 };
 
@@ -172,12 +184,18 @@ const en = {
   },
   npc: { courtlady: 'Court lady', farmer: 'Farmer', lady: 'Yangban lady', junginwoman: 'Jungin woman' },
   line: {
+    in_ykitchen: 'The stove fire cooks the rice and also heats the ondol rooms.',
+    in_sadang: 'This is the sadang. We keep our ancestors’ tablets here and greet them morning and evening.',
+    in_ystore: 'We store sacks of rice, grain and tools here. A year of food is kept safe.',
+    in_haengnang: 'The haengnangchae stands beside the main gate. The servants live here.',
+    in_gwang: 'Beans, rice and dried food are kept in this room. The air flows through well.',
+    in_bakkat: 'A small room for sewing, grinding with the millstone, or a short rest.',
     courtlady: 'This is the sleeping hall, where the royal family lives.',
     farmer: 'I start in the fields before sunrise.',
     lady: 'I run the household from the anchae.',
     junginwoman: 'I am helping to dry medicinal herbs.',
   },
-  bld: { chimjeon: 'Sleeping hall (the princess’s rooms)', daebi: 'Queen Dowager’s Hall', study: 'Study hall', anchae: 'Anchae (women’s quarters)' },
+  bld: { chimjeon: 'Sleeping hall (the princess’s rooms)', daebi: 'Queen Dowager’s Hall', study: 'Study hall', anchae: 'Anchae (women’s quarters)', ykitchen: 'Anchae kitchen (bueok)', sadang: 'Ancestral shrine (sadang)', ystore: 'Storehouse (gotgan)', haengnang: 'Servants’ quarters (haengnangchae)', gwang: 'Pantry (gwang)', bakkat: 'Small room beside the anchae' },
   terms: ['dopo', 'doksang', 'chojobban', 'bansang', 'tenant farmers', 'jangdokdae', 'uinyeo', 'Memory of the World', 'Thousand Character Classic', 'Four Treasures of the Study', 'Sangpyeong Tongbo', 'Hunminjeongeum', 'Dongui Bogam', 'Gyeongbokgung', 'Geunjeongjeon', 'haengnangchae', 'twelve double-hours', 'Jeonuigam', 'Hyeminseo', 'Sayeogwon', 'sarangchae', 'pumgyeseok', 'surasang', 'Confucianism', 'Confucian', 'gyeongyeon', 'bobusang', 'dancheong', 'gongnap', 'anchae', 'sadang', 'yangban', 'jungin', 'gwageo', 'japgwa', 'seodang', 'hunjang', 'Sejong', 'Heo Jun', 'jangsi', 'munban', 'muban', 'ondol', 'munan', 'sura', 'gimi', 'sisa', 'choga', 'jose', 'Sukjong'],
 };
 
@@ -229,12 +247,18 @@ const zh = {
   },
   npc: { courtlady: '尚宫', farmer: '农夫', lady: '两班夫人', junginwoman: '中人女性' },
   line: {
+    in_ykitchen: '灶火不只用来煮饭，也能把温突房间烧暖。',
+    in_sadang: '这里是祠堂，供奉祖先的牌位，早晚都来行礼。',
+    in_ystore: '这里存放米、粮食和工具，好好保管一年的口粮。',
+    in_haengnang: '行廊在大门旁边，是下人们居住的地方。',
+    in_gwang: '这间屋子存放豆子、米和干货，通风很好。',
+    in_bakkat: '这是做针线、推石磨或稍作休息的小屋。',
     courtlady: '这里是寝殿，是王室成员起居的地方。',
     farmer: '天还没亮就开始干农活了。',
     lady: '我在안채主持家务。',
     junginwoman: '我在帮忙晾晒药草。',
   },
-  bld: { chimjeon: '寝殿（公主的居室）', daebi: '大妃殿', study: '学问所', anchae: '안채（内院）' },
+  bld: { chimjeon: '寝殿（公主的居室）', daebi: '大妃殿', study: '学问所', anchae: '안채（内院）', ykitchen: '内院厨房', sadang: '祠堂', ystore: '仓库', haengnang: '下人住处（行廊）', gwang: '储藏室', bakkat: '内院旁的小屋' },
   terms: ['朝参', '宫女', '道袍', '独床', '初朝饭', '医女', '佃农', '酱缸台', '卯仕酉罢', '十二时辰', '世界记忆名录', '水剌床', '品阶石', '舍廊채', '行廊채', '东医宝鉴', '训民正音', '千字文', '文房四宝', '常平通宝', '景福宫', '勤政殿', '典医监', '惠民署', '司译院', '褓负商', '两班', '中人', '常民', '贱民', '科举', '文科', '武科', '杂科', '殿试', '品阶', '经筵', '问安', '水剌', '书堂', '训长', '世宗', '许浚', '译官', '场市', '寝殿', '안채', '祠堂', '温突', '儒教', '儒学', '丹青', '租税', '贡纳', '文班', '武班', '气味', '诗社', '肃宗', '草家'],
 };
 
@@ -286,12 +310,18 @@ const vi = {
   },
   npc: { courtlady: 'Thượng cung', farmer: 'Nông dân', lady: 'Phu nhân yangban', junginwoman: 'Phụ nữ trung nhân' },
   line: {
+    in_ykitchen: 'Lửa bếp vừa nấu cơm vừa sưởi ấm các phòng ondol.',
+    in_sadang: 'Đây là sadang, nơi thờ bài vị tổ tiên. Sáng tối chúng tôi đều đến chào.',
+    in_ystore: 'Kho này cất gạo, ngũ cốc và dụng cụ, giữ lương thực cho cả năm.',
+    in_haengnang: 'Haengnangchae ở cạnh cổng chính, là nơi người hầu sinh hoạt.',
+    in_gwang: 'Phòng này trữ đậu, gạo và đồ khô, rất thoáng gió.',
+    in_bakkat: 'Phòng nhỏ để may vá, xay cối đá hoặc nghỉ một lát.',
     courtlady: 'Đây là tẩm điện, nơi hoàng tộc sinh hoạt.',
     farmer: 'Tôi ra đồng từ trước khi mặt trời mọc.',
     lady: 'Tôi quán xuyến việc nhà ở anchae.',
     junginwoman: 'Tôi đang giúp phơi dược thảo.',
   },
-  bld: { chimjeon: 'Tẩm điện (phòng công chúa)', daebi: 'Điện Đại phi', study: 'Nhà học', anchae: 'Anchae (nội viện)' },
+  bld: { chimjeon: 'Tẩm điện (phòng công chúa)', daebi: 'Điện Đại phi', study: 'Nhà học', anchae: 'Anchae (nội viện)', ykitchen: 'Bếp của anchae', sadang: 'Nhà thờ tổ tiên (sadang)', ystore: 'Nhà kho', haengnang: 'Nơi ở của người hầu (haengnangchae)', gwang: 'Phòng trữ đồ ăn', bakkat: 'Phòng nhỏ cạnh anchae' },
   terms: ['cung nữ', 'dopo', 'doksang', 'y nữ', 'tá điền', 'Di sản Tư liệu Thế giới', 'mười hai canh giờ', 'Thiên tự văn', 'văn phòng tứ bảo', 'Thường Bình Thông Bảo', 'Huấn dân chính âm', 'Đông y bảo giám', 'Gyeongbokgung', 'Geunjeongjeon', 'haengnangchae', 'Điển y giám', 'Huệ dân thự', 'Tư dịch viện', 'phẩm giai thạch', 'sarangchae', 'surasang', 'Nho giáo', 'Nho học', 'kinh diên', 'vấn an', 'tẩm điện', 'dancheong', 'bobusang', 'chợ phiên', 'trung nhân', 'thường dân', 'tạp khoa', 'văn khoa', 'võ khoa', 'điện thí', 'khoa cử', 'từ đường', 'cống nạp', 'yangban', 'anchae', 'sadang', 'seodang', 'hunjang', 'Sejong', 'Heo Jun', 'dịch quan', 'ondol', 'sura', 'choga', 'thi xã', 'Sukjong'],
 };
 

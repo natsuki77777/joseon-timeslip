@@ -14,9 +14,9 @@ const TASKS = {
     { block: 4, at: [0, -79.1], act: 'munan', face: [0, -90], inside: 'daebi', inAt: [0, 0.75], inFace: [0, -2.9] },
   ],
   yangban: [
-    { block: 0, at: [-17.5, -13.9], act: 'keunjeol', face: [-17.5, -16.5] },
-    { block: 1, at: [-18, -5.4], f: [-29.5, -11], act: 'read', fAct: 'direct', face: [-18, -9], fFace: [-29.5, -7], inside: 'yangban', inAt: [-2.6, -1.75], inFace: [-2.6, -2.6] },
-    { block: 2, at: [-24, -4.2], f: [-31.4, -7.2], act: 'greet', fAct: 'jar', face: [-24, 2], fFace: [-32.2, -9.2] },
+    { block: 0, at: [-46.5, -17.9], act: 'keunjeol', face: [-46.5, -22] },
+    { block: 1, at: [-48, 3.8], f: [-28.5, -13.6], act: 'read', fAct: 'direct', face: [-48, 0], fFace: [-28.5, -8], inside: 'yangban', inAt: [-3.75, 0.28], inFace: [-3.75, -0.45], inCam: [0.3, -1] },
+    { block: 2, at: [-37, 6.4], f: [-15.7, -5.3], act: 'greet', fAct: 'jar', face: [-33.4, 9.6], fFace: [-15.7, -3.6] },
     { block: 3, at: [-3, 41], act: 'inspect', face: [-7, 41] },
   ],
   jungin: [
@@ -46,7 +46,7 @@ function taskSpot(cls, i, gender) { const t = TASKS[cls][i]; return (gender === 
 function taskAction(cls, i, gender) {
   const t = TASKS[cls][i];
   const f = gender === 'f' && t.f;
-  return { act: (f && t.fAct) || t.act || 'hold', face: (f && t.fFace) || t.face || null, inside: !f && t.inside, inAt: t.inAt, inFace: t.inFace };
+  return { act: (f && t.fAct) || t.act || 'hold', face: (f && t.fFace) || t.face || null, inside: !f && t.inside, inAt: t.inAt, inFace: t.inFace, inCam: t.inCam };
 }
 // いまの時刻の仕事の番号（なければ -1）
 function currentTask(cls, h) {

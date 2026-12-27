@@ -4,6 +4,7 @@ import { mergeGeometries } from '../lib/BufferGeometryUtils.js';
 import { mat, roundBox, sphere, cylinder, smoothLathe, curvedRoof, thatchRoof, blobSphere, TEX, texMat, mesh, withDetail } from './geo.js';
 import { CollisionSystem } from './collision.js';
 import { buildPalace, Grove } from './palace.js';
+import { buildYangban } from './yangban.js';
 
 const C = {
   column: 0xa8473b, wood: 0x9a6a4a, darkWood: 0x6e4a33, stone: 0xd8d2c6, stoneDark: 0xbdb5a8,
@@ -75,7 +76,6 @@ class World {
   }
 
   town() {
-    this.yangbanHouse();
     this.seodang();
     this.junginQuarter();
     this.market();
@@ -86,6 +86,7 @@ class World {
     this.ground();
     this.sky();
     this.palace();
+    buildYangban(this); // 両班の屋敷（yangban.js）
     withDetail(0.5, () => this.town());
     this.nature();
     this.grove.build(this.group);
@@ -107,7 +108,8 @@ class World {
       this.group.add(r);
     };
     road(-3, 3, -1, 58);
-    road(-42, 42, 6.5, 10);
+    road(3, 42, 6.5, 10);
+    road(-62, -3, 15.75, 19.25); // 両班の屋敷の大門の前を通る道
     road(-12, 42, 30.5, 33);
   }
 
@@ -473,65 +475,6 @@ class World {
     for (const x of [-3.4, 3.4]) this.add(this.lantern(), x, 4.7, -26.9);
   }
 
-  // ---------------- 両班の屋敷 ----------------
-  yangbanHouse() {
-    // 両班の屋敷：儒教の決まりに合わせて建物を分ける
-    //   行廊채（門の両わき・使用人）、舎廊채（男性・客と学問）、안채（女性と家族）、祠堂（祖先をまつる）
-    const x = -24, z = -9;
-    this.wall(x - 11, z - 10, x + 11, z - 10);
-    this.wall(x - 11, z - 10, x - 11, z + 8);
-    this.wall(x + 11, z - 10, x + 11, z + 8);
-    this.wall(x - 11, z + 8, x - 1.6, z + 8);
-    this.wall(x + 1.6, z + 8, x + 11, z + 8);
-    // 솟을대문（屋根が一段高い大門）
-    const gate = new THREE.Group();
-    for (const s of [-1, 1]) {
-      const p = mesh(cylinder(0.2, 0.22, 3.6, 20), mat(C.wood));
-      p.position.set(s * 1.4, 1.8, 0);
-      gate.add(p);
-    }
-    const lintel = mesh(roundBox(3.4, 0.3, 0.35, 0.08), mat(C.darkWood));
-    lintel.position.y = 3.5;
-    gate.add(lintel);
-    const gr = this.roof(5, 2.8, 1.4, 0.5, 0.7);
-    gr.position.y = 4.4;
-    gate.add(gr);
-    this.add(gate, x, 0, z + 8);
-    for (const s of [-1, 1]) this.collideCircle(x + s * 1.4, z + 8, 0.24, 3.6, 'pillar');
-    // 行廊채（門の両わき。庭の方を向く）
-    for (const s of [-1, 1]) {
-      const wing = this.hanok({ w: 5, d: 2.6, colH: 2.3, roofH: 1.4, base: 0.3, overhang: 0.9, walls: 'plaster' });
-      this.add(wing, x + s * 6.8, 0, z + 5.9, Math.PI);
-      this.hanokCollider(x + s * 6.8, z + 5.9, 5, 2.6, 4, Math.PI);
-    }
-    this.sign('행랑채 行廊', x - 6.8, 3.0, z + 4.1, Math.PI);
-    // 舎廊채（主人の男性が学問をし、客を迎える）
-    const sarang = this.hanok({ w: 6, d: 4, colH: 2.7, roofH: 2.0, base: 0.8, door: 'yangban' });
-    this.add(sarang, x + 6, 0, z);
-    this.hanokCollider(x + 6, z, 6, 4, 6);
-    this.sign('사랑채 舍廊', x + 6, 3.75, z + 2.25, 0);
-    // 안채（女性と家族の暮らしの場。外から一番奥）
-    const anchae = this.hanok({ w: 7, d: 4.5, colH: 2.8, roofH: 2.2, base: 0.7, door: 'anchae' });
-    this.add(anchae, x - 5.5, 0, z - 5.5);
-    this.hanokCollider(x - 5.5, z - 5.5, 7, 4.5, 6);
-    this.sign('안채', x - 5.5, 3.75, z - 5.5 + 2.5, 0);
-    // 祠堂（祖先の位牌をまつる。高い基壇の上の小さな建物）
-    const sadang = this.hanok({ w: 3.4, d: 2.2, colH: 2.2, roofH: 1.4, base: 1.0, overhang: 0.9 });
-    this.add(sadang, x + 6.5, 0, z - 7.5);
-    this.hanokCollider(x + 6.5, z - 7.5, 3.4, 2.2, 5);
-    this.sign('사당 祠堂', x + 6.5, 3.45, z - 7.5 + 1.35, 0);
-    // 庭：甕置き場（장독대）と木
-    for (let i = 0; i < 5; i++) {
-      const j = mesh(smoothLathe([[0.001, 0], [0.35, 0.02], [0.55, 0.4], [0.5, 0.75], [0.3, 0.9], [0.32, 0.98], [0.001, 1.0]], 32, 20, 'onggi'), mat(0x7a4b34, { roughness: 0.35 }));
-      const sc = 0.6 + (i % 3) * 0.15;
-      j.scale.setScalar(sc);
-      const jx = x - 9.2 + (i % 3) * 1.0, jz = z - 1.2 + Math.floor(i / 3) * 1.0;
-      this.add(j, jx, 0, jz);
-      this.collideCircle(jx, jz, 0.55 * sc, 1, 'jar');
-    }
-    this.tree(x - 3.2, z + 3.4, 0.75, 3);
-  }
-
   // 木の看板（現板）：ハングルと漢字で建物の名前を示す
   sign(text, x, y, z, ry) {
     const c = document.createElement('canvas');
@@ -552,7 +495,7 @@ class World {
 
   // ---------------- 書堂 ----------------
   seodang() {
-    const x = -28, z = 18;
+    const x = -28, z = 28;
     const h = this.hanok({ w: 7, d: 4.5, colH: 2.6, roofH: 1.9, base: 0.5, door: 'seodang' });
     this.add(h, x, 0, z - 1.5, 0);
     this.hanokCollider(x, z - 1.5, 7, 4.5, 5);
@@ -828,7 +771,7 @@ class World {
       this.group.add(m);
     });
     // 外周の木
-    const spots = [[-46, -22], [-46, 0], [-45, 30], [-40, 52], [46, -22], [46, 12], [45, 28], [-14, 56], [-30, 46], [-36, 36], [48, -40], [-48, -44], [-48, -66], [48, -70]];
+    const spots = [[-63, -24], [-64, 0], [-63, 30], [-39, 53], [46, -22], [46, 12], [45, 28], [-14, 56], [-30, 46], [-38, 38], [48, -40], [-48, -44], [-48, -66], [48, -70]];
     spots.forEach(([x, z], i) => (i % 3 === 0 ? this.pine(x, z, 1.2) : this.tree(x, z, 1 + (i % 3) * 0.15, i + 10)));
     // 王宮のうしろの林
     for (let i = 0; i < 15; i++) {
