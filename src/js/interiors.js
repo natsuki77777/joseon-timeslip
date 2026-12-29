@@ -490,22 +490,21 @@ function gardenView(w) {
     tex.colorSpace = THREE.SRGBColorSpace;
     gardenMaterial = new THREE.MeshBasicMaterial({ map: tex });
   }
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, 1.98), gardenMaterial);
-  m.position.y = 1.07;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, 2.78), gardenMaterial);
   return m;
 }
 
 // 両班の屋敷の部屋：同じく Blender で作った部屋（yangban.js）
 // door=出入口の x, spawnZ=入った所の z, frontZ=前の壁の z（縁側のある棟）, wide=横に長い棟
 const YANGBAN_ROOMS = {
-  yangban: { host: [0, -1.5], lamps: [[-3.75, 0], [0, 0.2], [3.75, 0]], extra: [], spawnZ: 0.55, frontZ: 1.2 },
-  anchae: { host: [2.1, -1.75], lamps: [[-6, 0], [-2.2, 0], [2.1, 0], [6.3, 0]], extra: [], door: 2.1, spawnZ: 0.95, frontZ: 1.4 },
-  ykitchen: { host: [2.35, 0.2], lamps: [[-1.5, 0], [1.6, 0]], extra: [], door: -0.6, spawnZ: 0.9 },
-  sadang: { host: [2.4, 0.9], lamps: [[-1.3, -0.1], [1.3, -0.1]], extra: [], spawnZ: 0.75, exitZ: 1.35 },
-  ystore: { host: [0, -0.6], lamps: [[0, 0]], extra: [], spawnZ: 0.8, exitZ: 1.3 },
-  gwang: { host: [0, -0.6], lamps: [[0, 0]], extra: [], spawnZ: 0.7, exitZ: 1.3 },
-  bakkat: { host: [-0.6, 0.4], lamps: [[-1.5, 0], [1.4, 0]], extra: [], door: 1.0, spawnZ: 0.7, exitZ: 1.3 },
-  haengnang: { host: [1.2, -0.1], lamps: [[-4.9, 0], [-1.6, 0], [1.6, 0], [4.9, 0]], extra: [], door: -1.65, spawnZ: 0.6, exitZ: 1.35 },
+  yangban: { host: [0, -2.1], lamps: [[-5.25, 0], [0, 0.28], [5.25, 0]], extra: [], spawnZ: 0.77, frontZ: 1.68 },
+  anchae: { host: [2.94, -2.45], lamps: [[-8.4, 0], [-3.08, 0], [2.94, 0], [8.82, 0]], extra: [], door: 2.94, spawnZ: 1.33, frontZ: 1.96 },
+  ykitchen: { host: [3.29, 0.28], lamps: [[-2.1, 0], [2.24, 0]], extra: [], door: -0.84, spawnZ: 1.26 },
+  sadang: { host: [3.36, 1.26], lamps: [[-1.82, -0.14], [1.82, -0.14]], extra: [], spawnZ: 1.05, exitZ: 1.89 },
+  ystore: { host: [0, -0.84], lamps: [[0, 0]], extra: [], spawnZ: 1.12, exitZ: 1.82 },
+  gwang: { host: [0, -0.84], lamps: [[0, 0]], extra: [], spawnZ: 0.98, exitZ: 1.82 },
+  bakkat: { host: [-0.84, 0.56], lamps: [[-2.1, 0], [1.96, 0]], extra: [], door: 1.4, spawnZ: 0.98, exitZ: 1.82 },
+  haengnang: { host: [1.68, -0.14], lamps: [[-6.86, 0], [-2.24, 0], [2.24, 0], [6.86, 0]], extra: [], door: -2.31, spawnZ: 0.84, exitZ: 1.89 },
 };
 function buildPalaceRoom(type, home) {
   const def = PALACE_ROOMS[type] || YANGBAN_ROOMS[type], R = PALACE_ROOMS[type] ? palaceRoom(type) : yangbanRoom(type, home), g = R.group, { w, d, h } = R;
@@ -533,14 +532,14 @@ function buildPalaceRoom(type, home) {
   });
   if (type === 'yangban') {
     // 舎廊棟は奥と右の戸が開いていて、裏庭が見える
-    const back = gardenView(7.2), side = gardenView(3.4);
-    back.position.set(-1.8, 1.07, -d / 2 - 0.14);
-    side.position.set(w / 2 + 0.14, 1.07, -0.6); side.rotation.y = -Math.PI / 2;
+    const back = gardenView(10), side = gardenView(4.8);
+    back.position.set(-2.5, 1.5, -d / 2 - 0.2);
+    side.position.set(w / 2 + 0.2, 1.5, -0.84); side.rotation.y = -Math.PI / 2;
     g.add(back, side);
   }
   const exitMat = mesh(new THREE.CircleGeometry(0.9, 40), new THREE.MeshBasicMaterial({ color: 0xf0af3f, transparent: true, opacity: 0.55, depthWrite: false }), { cast: false });
   exitMat.rotation.x = -Math.PI / 2; exitMat.position.set(doorX, 0.05, exitZ);
-  if (YANGBAN_ROOMS[type]) exitMat.scale.setScalar(0.6);
+  if (YANGBAN_ROOMS[type]) exitMat.scale.setScalar(0.8);
   g.add(exitMat);
   g.userData.exitMat = exitMat;
   g.userData.exit = new THREE.Vector3(doorX, 0, exitZ);
@@ -578,8 +577,8 @@ const ROOM = { w: W, d: D };
 // 朝のはじまり用の家具：寝ている布団、着がえる衣桁（횃대）、朝ご飯のお膳
 const MORNING = {
   chimjeon: { bed: [0, -3.7, 0.34], bedBuilt: true, rack: [-2.4, -1.9], meal: [2.2, -0.9] },
-  yangban: { bed: [3.05, -0.55, 0], rack: [5.06, -0.4], meal: [0, -0.35] },
-  anchae: { bed: [-6.4, -0.4, 0], rack: [-7.2, 1.6], meal: [2.1, -0.6] },
+  yangban: { bed: [4.6, -0.75, 0], rack: [7.15, -0.5], meal: [0, -0.5] },
+  anchae: { bed: [-8.7, -0.6, 0], rack: [-10.9, 1.2], meal: [2.94, -0.8] },
   jhome: { bed: [-2.6, -2.2, 0], rack: [-5.3, 1.2], meal: [2.4, 0.6] },
   house: { bed: [3.6, 1.0, 0], rack: [1.4, -3.9], meal: [-2.8, 0.8] },
 };

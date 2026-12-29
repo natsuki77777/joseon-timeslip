@@ -1358,9 +1358,9 @@ class Game {
         let walk = t < 1.6 ? 0.8 : 0;
         // あいさつのあと、客は舎廊채の石段へ歩いて入っていく
         if (t > 4.8) {
-          const door = [-48, 3.9];
+          const door = [-57.1, 11.6];
           const dx = door[0] - gu.position.x, dz = door[1] - gu.position.z, L = Math.hypot(dx, dz);
-          if (L > 0.15) { const st = Math.min(L, 0.03); gu.position.x += (dx / L) * st; gu.position.z += (dz / L) * st; gu.rotation.y = Math.atan2(dx, dz); walk = 0.8; }
+          if (L > 0.15) { const st = Math.min(L, 0.037); gu.position.x += (dx / L) * st; gu.position.z += (dz / L) * st; gu.rotation.y = Math.atan2(dx, dz); walk = 0.8; }
           else gu.visible = false;
           if (this.world.doors && this.world.doors.yangban) this.world.setDoor('yangban', L < 2.5, 1.5);
         }

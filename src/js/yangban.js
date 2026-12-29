@@ -8,8 +8,11 @@ const { META, group } = library(ESTATE);
 
 // ---- 座標 ----
 // Blender の地図（x=東, y=北）から、ゲームの座標（x=東, z=南）へ。大門が西の道に面する
-const OX = -36, OZ = -7.5;
-const toX = (x) => OX + x, toZ = (y) => OZ - y;
+// 建物・庭・塀は人物に合わせて K 倍に広げてある（家具や道具は元の大きさ。gexp.py）
+const K = META.k, OX = -42.15, OZ = -2.6;
+const toX = (x) => OX + x * K, toZ = (y) => OZ - y * K;
+// 畑は広げず、道の南に置く
+const FIELD_X = -42, FIELD_Z = 3.8;
 
 // 入れる建物（id は data.js の BUILDINGS と同じ）→ 書き出した名前
 const HOUSES = { yangban: 'sarang', anchae: 'an', ykitchen: 'puok', sadang: 'sadang', ystore: 'store', haengnang: 'haeng', gwang: 'gwang', bakkat: 'bak' };
@@ -20,8 +23,11 @@ function buildYangban(world) {
   root.position.set(OX, 0, OZ);
   world.group.add(root);
   for (const n of Object.keys(META.groups)) {
-    if (/^(ext_|in_|yard$|walls$|field$|ground$)/.test(n)) root.add(n === 'walls' ? splitByPlace(group(n)) : group(n, { cast: !/^(ground|field|in_)/.test(n) }));
+    if (/^(ext_|in_|yard$|walls$|ground$)/.test(n)) root.add(n === 'walls' ? splitByPlace(group(n)) : group(n, { cast: !/^(ground|in_)/.test(n) }));
   }
+  const field = group('field', { cast: false });
+  field.position.set(FIELD_X, 0, FIELD_Z);
+  world.group.add(field);
   // 扉：左右に滑って開く。奥は暗い入口
   world.doors = world.doors || {};
   const dark = new THREE.MeshStandardMaterial({ color: 0x2a2018, roughness: 1 });
@@ -30,7 +36,7 @@ function buildYangban(world) {
     if (!D) continue;
     const [hx, hy, hz, rz] = D.h, half = (D.R[0] - D.L[0]) / 2, mid = (D.L[0] + D.R[0]) / 2, c = Math.cos(rz), s = Math.sin(rz);
     const g = new THREE.Group(), leaves = [];
-    g.position.set(toX(hx + c * mid - s * D.L[1]), hz + D.L[2], toZ(hy + s * mid + c * D.L[1]));
+    g.position.set(OX + hx + c * mid - s * D.L[1], hz + D.L[2], OZ - hy - s * mid - c * D.L[1]);
     g.rotation.y = rz;
     const hole = new THREE.Mesh(new THREE.PlaneGeometry(half * 2, D.H), dark);
     hole.position.set(0, D.H / 2, -0.08);
@@ -46,20 +52,22 @@ function buildYangban(world) {
     world.doors[id] = { group: g, leaves, open: 0, target: 0, closeAt: 0 };
   }
   for (const [key, x, y, rz, s] of META.inst) {
-    const r = world.grove.add(key, toX(x), 0, toZ(y), rz, s);
-    world.collideCircle(toX(x), toZ(y), r, 3, 'tree');
+    const r = world.grove.add(key, OX + x, 0, OZ - y, rz, s);
+    world.collideCircle(OX + x, OZ - y, r, 3, 'tree');
   }
   // 建物の名前の板
-  for (const [text, x, y, h, ry] of [['사랑채 舍廊', -12, -9.62, 3.2, 0], ['안채', 7.5, 8.72, 3.13, 0], ['부엌', 19.6, 9.12, 2.85, 0], ['곳간 庫間', -17.3, 5.42, 2.86, 0], ['행랑채 行廊', -12.4, -15.72, 2.96, Math.PI], ['마구간', 15.6, -15.75, 2.62, Math.PI]]) world.sign(text, toX(x), h, toZ(y), ry);
+  for (const [text, x, y, h, ry] of [['사랑채 舍廊', -12, -9.62, 3.2, 0], ['안채', 7.5, 8.72, 3.13, 0], ['부엌', 19.6, 9.12, 2.85, 0], ['곳간 庫間', -17.3, 5.42, 2.86, 0], ['행랑채 行廊', -12.4, -15.72, 2.96, Math.PI], ['마구간', 15.6, -15.75, 2.62, Math.PI]]) world.sign(text, toX(x), h * K - 0.28, toZ(y), ry);
   yangbanColliders(world);
 }
 
 // 当たり判定と歩ける高さ（座標は Blender の地図）
 function yangbanColliders(w) {
-  const box = (x0, x1, y0, y1, h = 4, tag = 'building') => w.collide(toX((x0 + x1) / 2), toZ((y0 + y1) / 2), Math.abs(x1 - x0), Math.abs(y1 - y0), h, 0, tag);
-  const floor = (x0, x1, y0, y1, h) => w.addFloor(toX(x0), toX(x1), toZ(y1), toZ(y0), h);
-  const ramp = (x0, x1, yA, yB, hA, hB) => w.addRamp(toX(x0), toX(x1), toZ(yA), toZ(yB), hA, hB);
-  const roof = (x0, x1, y0, y1, h0, h1) => (w.roofBoxes || (w.roofBoxes = [])).push({ x0: toX(x0), x1: toX(x1), z0: toZ(y1), z1: toZ(y0), y0: h0, y1: h1 });
+  const box = (x0, x1, y0, y1, h = 4, tag = 'building') => w.collide(toX((x0 + x1) / 2), toZ((y0 + y1) / 2), Math.abs(x1 - x0) * K, Math.abs(y1 - y0) * K, h * K, 0, tag);
+  // 庭の道具：置き場所だけ広がり、大きさはそのまま
+  const prop = (x0, x1, y0, y1, h, tag) => w.collide(toX((x0 + x1) / 2), toZ((y0 + y1) / 2), x1 - x0, y1 - y0, h, 0, tag);
+  const floor = (x0, x1, y0, y1, h) => w.addFloor(toX(x0), toX(x1), toZ(y1), toZ(y0), h * K);
+  const ramp = (x0, x1, yA, yB, hA, hB) => w.addRamp(toX(x0), toX(x1), toZ(yA), toZ(yB), hA * K, hB * K);
+  const roof = (x0, x1, y0, y1, h0, h1) => (w.roofBoxes || (w.roofBoxes = [])).push({ x0: toX(x0), x1: toX(x1), z0: toZ(y1), z1: toZ(y0), y0: h0 * K, y1: h1 * K });
   const circle = (x, y, r, h, tag) => w.collideCircle(toX(x), toZ(y), r, h, tag);
   // 建物：中心, 幅, 奥行き, 基壇の張り出しと高さ, 軒と棟の高さ
   const house = (x, y, bw, bd, m, h, ov, h0, h1) => {
@@ -88,32 +96,34 @@ function yangbanColliders(w) {
   for (const s of [-1, 1]) box(3.6 + s * 1.08, 3.6 + s * 1.5, -7.3, -5.3, 2.7);
   roof(1.6, 5.6, -8, -4.6, 2.7, 4.3);
   // 塀
-  const wall = (x0, y0, x1, y1, h = 2.3, t = 0.75) => w.collide(toX((x0 + x1) / 2), toZ((y0 + y1) / 2), Math.hypot(x1 - x0, y1 - y0), t, h, Math.atan2(y1 - y0, x1 - x0), 'wall');
+  const wall = (x0, y0, x1, y1, h = 2.3, t = 0.75) => w.collide(toX((x0 + x1) / 2), toZ((y0 + y1) / 2), Math.hypot(x1 - x0, y1 - y0) * K, t * K, h * K, Math.atan2(y1 - y0, x1 - x0), 'wall');
   const X0 = -23, X1 = 24.6, YS = -21, YN = 19.6;
   wall(X0, YS, 0.4, YS); wall(6, YS, X1, YS);
   wall(X1, YS, X1, YN); wall(X1, YN, -15.2, YN); wall(-15.2, YN, X0, 14.4); wall(X0, 14.4, X0, YS);
   wall(-5.75, -6.3, 2.3, -6.3); wall(4.9, -6.3, X1, -6.3);
   for (const x of [X0, X1]) box(x - 0.6, x + 0.6, YS - 0.6, YS + 0.6, 3);
   // 庭の物
-  box(17.35, 23.25, -5.1, -2.7, 1.3, 'jar');                     // 甕置き場
+  prop(17.35, 23.25, -5.1, -2.7, 1.3, 'jar');                     // 甕置き場
   circle(16, -11.6, 1.05, 1, 'stone');                           // 井戸
-  box(15.1, 15.3, -11.8, -11.4, 2.4, 'pillar'); box(16.9, 17.1, -11.8, -11.4, 2.4, 'pillar');
-  box(21, 22.8, 7.1, 8.1, 1, 'stone');                           // 外のかまど
-  box(-15.75, -13.65, 3.95, 5.45, 1.2, 'jar');
-  box(2.0, 3.8, 0.9, 1.5, 1.7, 'fence'); box(-8.1, -6.3, -13.9, -13.3, 1.7, 'fence');   // 物干し
+  for (const s of [-1, 1]) w.collide(toX(16) + s * 0.9, toZ(-11.6), 0.2, 0.4, 2.4, 0, 'pillar');
+  prop(21, 22.8, 7.1, 8.1, 1, 'stone');                           // 外のかまど
+  prop(-15.75, -13.65, 3.95, 5.45, 1.2, 'jar');
+  prop(2.0, 3.8, 0.9, 1.5, 1.7, 'fence'); prop(-8.1, -6.3, -13.9, -13.3, 1.7, 'fence');   // 物干し
   for (const [x, y, r] of [[-6, -11, 0.35], [-10, -13.4, 0.5], [4.6, 0.6, 0.45], [-15.6, -13.3, 0.45], [9.2, -15, 0.85], [20.2, -15.2, 0.3], [17.6, -12.4, 0.25], [14.3, -12.2, 0.35], [-19.3, -3.6, 0.5]]) circle(x, y, r, 0.9, 'jar');
   // 畑の柵：北側の口から入れる
-  const FX0 = -24.9, FX1 = -6.4, FY0 = -54.6, FY1 = -28.7;
-  for (const [a, b, c, d] of [[FX0, FY0, FX1, FY0], [FX0, FY0, FX0, FY1], [FX1, FY0, FX1, FY1], [FX0, FY1, -20.6, FY1], [-17.8, FY1, FX1, FY1]]) wall(a, b, c, d, 1.1, 0.3);
+  const FX0 = FIELD_X - 24.9, FX1 = FIELD_X - 6.4, FZ0 = FIELD_Z + 28.7, FZ1 = FIELD_Z + 54.6;
+  const fence = (x0, z0, x1, z1) => w.collide((x0 + x1) / 2, (z0 + z1) / 2, Math.abs(x1 - x0) || 0.3, Math.abs(z1 - z0) || 0.3, 1.1, 0, 'wall');
+  fence(FX0, FZ1, FX1, FZ1); fence(FX0, FZ0, FX0, FZ1); fence(FX1, FZ0, FX1, FZ1);
+  fence(FX0, FZ0, FIELD_X - 20.6, FZ0); fence(FIELD_X - 17.8, FZ0, FX1, FZ0);
 }
 
 // ---------------- 部屋の中 ----------------
 // 間仕切りと前の壁（x0, x1, z0, z1）。家具の当たり判定は書き出したデータにある
 const WALLS = {
-  yangban: [[-2.2, -2, -2.4, 1.26], [2, 2.2, -2.4, 1.26], [-5.4, -4.3, 1.14, 1.26], [-3.2, -2, 1.14, 1.26], [-2, -0.72, 1.14, 1.26], [0.72, 2, 1.14, 1.26], [2, 3.2, 1.14, 1.26], [4.3, 5.4, 1.14, 1.26]],
-  anchae: [[-4.1, -3.9, -2.6, 1.3], [-0.5, -0.3, -2.6, 1.3], [4.5, 4.7, -2.6, 1.3], [-4, -3.1, 1.24, 1.36], [-1.3, -0.4, 1.24, 1.36]],
-  haengnang: [[-3.4, -3.2, -1.8, 0.9], [-0.1, 0.1, -1.8, 0.9], [3.2, 3.4, -1.8, 0.9]],
-  bakkat: [[-0.1, 0.1, -1.8, -0.4]],
+  yangban: [[-3.08, -2.8, -3.36, 1.76], [2.8, 3.08, -3.36, 1.76], [-7.56, -6.02, 1.6, 1.76], [-4.48, -2.8, 1.6, 1.76], [-2.8, -1.01, 1.6, 1.76], [1.01, 2.8, 1.6, 1.76], [2.8, 4.48, 1.6, 1.76], [6.02, 7.56, 1.6, 1.76]],
+  anchae: [[-5.74, -5.46, -3.64, 1.82], [-0.7, -0.42, -3.64, 1.82], [6.3, 6.58, -3.64, 1.82], [-5.6, -4.34, 1.74, 1.9], [-1.82, -0.56, 1.74, 1.9]],
+  haengnang: [[-4.76, -4.48, -2.52, 1.26], [-0.14, 0.14, -2.52, 1.26], [4.48, 4.76, -2.52, 1.26]],
+  bakkat: [[-0.14, 0.14, -2.52, -0.56]],
 };
 const WALK_OVER = ['米の籠', '硯', '針箱', '針山', '本', '桶'];
 // rooms: 原点は部屋の真ん中の床、奥が -z。morning=true のときは、朝の布団とお膳を置く所の家具をしまう

@@ -14,9 +14,9 @@ const TASKS = {
     { block: 4, at: [0, -79.1], act: 'munan', face: [0, -90], inside: 'daebi', inAt: [0, 0.75], inFace: [0, -2.9] },
   ],
   yangban: [
-    { block: 0, at: [-46.5, -17.9], act: 'keunjeol', face: [-46.5, -22] },
-    { block: 1, at: [-48, 3.8], f: [-28.5, -13.6], act: 'read', fAct: 'direct', face: [-48, 0], fFace: [-28.5, -8], inside: 'yangban', inAt: [-3.75, 0.28], inFace: [-3.75, -0.45], inCam: [0.3, -1] },
-    { block: 2, at: [-37, 6.4], f: [-15.7, -5.3], act: 'greet', fAct: 'jar', face: [-33.4, 9.6], fFace: [-15.7, -3.6] },
+    { block: 0, at: [-55.3, -15.6], act: 'keunjeol', face: [-55.3, -20.7] },
+    { block: 1, at: [-57.1, 11.5], f: [-32.8, -10.2], act: 'read', fAct: 'direct', face: [-57.1, 6.8], fFace: [-32.8, -3.2], inside: 'yangban', inAt: [-5.25, 0.1], inFace: [-5.25, -0.63], inCam: [0.3, -1] },
+    { block: 2, at: [-43.4, 14.8], f: [-16.8, 0.5], act: 'greet', fAct: 'jar', face: [-38.9, 18.8], fFace: [-16.8, 2.3] },
     { block: 3, at: [-3, 41], act: 'inspect', face: [-7, 41] },
   ],
   jungin: [
