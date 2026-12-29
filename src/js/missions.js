@@ -79,9 +79,10 @@ class MissionRunner {
     if (first) first.focus({ preventScroll: true });
   }
   close() {
+    const s = this.s, stuck = !!s && (s.mistakes > 0 || !!(s.quiz && s.quiz.wrong.size));   // まちがえた所があった
     this.modal.hidden = true;
     this.s = null;
-    this.cb.onClose && this.cb.onClose();
+    this.cb.onClose && this.cb.onClose(stuck);
   }
   T(k, v) { return mt(`${this.s.id}.${k}`, v); }
   U(k, v) { return mt(`ui.${k}`, v); }

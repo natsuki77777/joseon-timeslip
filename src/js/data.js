@@ -17,6 +17,7 @@ const LOOKS8 = {
     top: 0xd0483c, topTrim: 0xf3c64f, bottom: 0xc0403a, hem: 0x2f4f8f, hat: 'queenCrown', accessory: 'binyeo', height: 0.92,
   },
   yangban_m: {
+    model: 'yangbanMan', // 両班男性の3Dモデル（yangban-man.js）
     gender: 'm', skin: 0xf3cfb0, hair: 0x241b17, hairStyle: 'topknot',
     top: 0x35487c, topTrim: 0x24345e, bottom: 0x35487c, hem: 0x2a3a66, hat: 'gat', accessory: 'book', height: 1.0,
   },

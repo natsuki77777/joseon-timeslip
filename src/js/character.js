@@ -3,6 +3,7 @@
 import * as THREE from '../lib/three.module.min.js';
 import { mat, sphere, smoothLathe, mesh, cylinder, roundBox, blobSphere, torus, capsule } from './geo.js';
 import { buildPrincess, posePrincess, finishArms, princessBow } from './princess.js';
+import { buildYangbanMan, poseYangbanMan } from './yangban-man.js';
 
 const BLACK = 0x2a2220;
 
@@ -238,6 +239,7 @@ function addHat(head, r, look) {
 // 1人分のキャラクターを作る
 function buildCharacter(look) {
   if (look.model === 'princess') return buildPrincess(look, reachTo);
+  if (look.model === 'yangbanMan') return buildYangbanMan(look);
   const root = new THREE.Group();
   const body = new THREE.Group(); // 歩くときに上下・傾きを付ける部分
   root.add(body);
@@ -638,6 +640,8 @@ function animateCharacter(ch, dt, speed) {
   }
   // 王女は、体・顔・衣装の動きを Blender で作ったモデルに合わせる
   if (ch.userData.princess) posePrincess(ch, dt, sp);
+  // 両班男性は、すべての動きを Blender の記録から作る（ジャンプも記録に入っている）
+  if (ch.userData.yangban) { poseYangbanMan(ch, dt, sp); return; }
   // 喜びのジャンプ
   if (anim.cheer > 0) body.position.y += Math.abs(Math.sin(anim.t * 3)) * 0.22 * anim.cheer;
   // 手を決まった場所へ（手首を支える・物を持つ など）。target はワールド座標

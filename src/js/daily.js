@@ -14,10 +14,10 @@ const TASKS = {
     { block: 4, at: [0, -79.1], act: 'munan', face: [0, -90], inside: 'daebi', inAt: [0, 0.75], inFace: [0, -2.9] },
   ],
   yangban: [
-    { block: 0, at: [-55.3, -15.6], act: 'keunjeol', face: [-55.3, -20.7] },
+    { block: 0, at: [-55.3, -12.4], act: 'keunjeol', face: [-55.3, -20.7] },
     { block: 1, at: [-57.1, 11.5], f: [-32.8, -10.2], act: 'read', fAct: 'direct', face: [-57.1, 6.8], fFace: [-32.8, -3.2], inside: 'yangban', inAt: [-5.25, 0.1], inFace: [-5.25, -0.63], inCam: [0.3, -1] },
-    { block: 2, at: [-43.4, 14.8], f: [-16.8, 0.5], act: 'greet', fAct: 'jar', face: [-38.9, 18.8], fFace: [-16.8, 2.3] },
-    { block: 3, at: [-3, 41], act: 'inspect', face: [-7, 41] },
+    { block: 2, at: [-57.1, 11.5], f: [-16.8, 0.5], act: 'greet', fAct: 'jar', face: [-38.9, 18.8], fFace: [-16.8, 2.3], inside: 'yangban', inAt: [0, 0.1], inFace: [0, 3] },
+    { block: 3, at: [-1.3, 41], act: 'inspect', face: [-7, 41] },
   ],
   jungin: [
     { block: 0, at: [21.5, -6.5], act: 'herbs', face: [21.5, -7.6] },

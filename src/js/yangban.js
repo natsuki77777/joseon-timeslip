@@ -131,8 +131,10 @@ function yangbanRoom(id, morning) {
   const key = HOUSES[id], info = META.room[key];
   const g = new THREE.Group();
   g.userData.partitions = WALLS[id] || [];
-  g.add(group('room_' + key));
-  if (!morning) g.add(group('m_' + key));
+  const parts = [group('room_' + key)];
+  if (!morning) parts.push(group('m_' + key));
+  g.add(...parts);
+  g.userData.furniture = parts;
   const front = group('front_' + key, { cast: false }), ceil = group('ceil_' + key, { cast: false });
   g.add(front, ceil);
   const cols = META.cols[key].filter(([n, m]) => !(m && morning) && !WALK_OVER.includes(n)).map((c) => c.slice(2)).concat(WALLS[id] || []);

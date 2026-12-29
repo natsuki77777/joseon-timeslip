@@ -471,7 +471,7 @@ function updateScore() {
 missions = new MissionRunner($('mission-modal'), {
   onClear: (id, pts) => record(id, pts),
   onFinish: (id, pts) => { record(id, pts); missions.lastFinished = true; },
-  onClose: () => { if (game) { game.refreshMarkers(); if (missions.lastFinished) { missions.lastFinished = false; game.celebrate(2.6); game.pendingAdvance = true; } } $('scene').focus({ preventScroll: true }); },
+  onClose: (stuck) => { if (game) { game.refreshMarkers(); if (missions.lastFinished) { missions.lastFinished = false; game.celebrate(2.6); game.pendingAdvance = true; } else if (stuck) game.pendingReact = 'troubled'; } $('scene').focus({ preventScroll: true }); },
   getBest: () => totalPoints(),
 });
 window.__missions = missions; // 動作確認用

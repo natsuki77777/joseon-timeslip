@@ -591,6 +591,7 @@ function addMorning(g, type, cls, meal, look = null) {
     const bed = bedding(cls === 'commoner' ? 0x8fa07a : cls === 'jungin' ? 0x6f8fb8 : 0x2f5fa8);
     bed.position.set(m.bed[0], 0, m.bed[1]);
     g.add(bed);
+    g.userData.bed = bed;
   }
   // 衣桁：2本の柱と横木に、身分の服を掛ける
   const rack = new THREE.Group();
