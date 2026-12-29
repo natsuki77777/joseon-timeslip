@@ -35,6 +35,7 @@ const ID_RE = /^[a-z0-9]{8,24}$/;
 const ROOM_RE = /^[A-Z0-9]{4,8}$/;
 const DEFAULT_ROOM = 'OPEN';
 const CLASSES = ['royal', 'yangban', 'jungin', 'commoner'];
+const EMOTES = ['raise', 'wave', 'bow'];
 
 const INDEX = path.join(__dirname, 'index.html');
 if (!fs.existsSync(INDEX)) {
@@ -82,6 +83,8 @@ function clean(raw) {
     s: typeof raw.s === 'string' && /^[a-z]{1,16}$/.test(raw.s) ? raw.s : 'w',
     r: num(raw.r, -100, 100) ?? 0,
     v: num(raw.v, 0, 2) ?? 0,
+    // あいさつの動き（e: 種類, et: 通し番号。番号が変わると相手の画面で1回動く）
+    ...(EMOTES.includes(raw.e) && Number.isInteger(raw.et) && raw.et >= 0 && raw.et < 1000 ? { e: raw.e, et: raw.et } : {}),
   };
 }
 

@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f0af3f">
+<meta name="description" content="朝鮮時代の街を3Dで歩き、身分ごとの文化を体験しながら学ぶ中学生・高校生向けの教育サイト">
+<title>朝鮮タイムスリップ</title>
+<style>:root { color-scheme: light; } img { max-width: 100%; }</style>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="scene" aria-hidden="true"></canvas>
+
+<div id="ui">
+  <!-- 言語選択 -->
+  <section class="screen" id="screen-lang" aria-labelledby="lang-title">
+    <div class="lang-card">
+      <div class="seal" aria-hidden="true"></div>
+      <h1 id="lang-title" class="lang-title">Language · 언어 · 言語 · 语言 · Ngôn ngữ</h1>
+      <div class="lang-list" id="lang-list"></div>
+    </div>
+  </section>
+
+  <!-- オープニング -->
+  <section class="screen" id="screen-title" hidden>
+    <div class="kv" aria-hidden="true"></div>
+    <div class="title-wrap">
+      <p class="eyebrow">Joseon · 1392–1897</p>
+      <h1 class="site-title" data-i18n="siteTitle"></h1>
+      <p class="site-sub" data-i18n="siteSub"></p>
+      <form class="nick-form" id="nick-form" novalidate>
+        <label class="nick-label" for="nick-input" data-i18n="nickLabel"></label>
+        <input class="nick-input" id="nick-input" type="text" maxlength="12" autocomplete="nickname" enterkeyhint="go" data-i18n-ph="nickPlaceholder">
+        <p class="nick-help" id="nick-help" data-i18n="nickHelp"></p>
+        <div class="room-box" id="room-box">
+          <label class="nick-label" for="room-input" data-i18n="roomLabel"></label>
+          <div class="room-row">
+            <input class="nick-input room-input" id="room-input" type="text" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="latin" data-i18n-ph="roomPlaceholder">
+            <button class="btn btn-ghost" type="button" id="btn-room-new" data-i18n="roomNew"></button>
+          </div>
+          <p class="nick-help" data-i18n="roomHelp"></p>
+          <p class="nick-help warn" id="room-offline" hidden></p>
+        </div>
+        <button class="btn btn-main btn-lg" id="btn-start" type="submit" data-i18n="start"></button>
+      </form>
+    </div>
+    <button class="chip lang-chip" id="btn-lang-again" aria-label="Language">🌐 <span id="lang-current"></span></button>
+  </section>
+
+  <section class="screen" id="screen-intro" hidden>
+    <div class="slip" aria-hidden="true"><span></span><span></span><span></span></div>
+    <p class="intro-text" id="intro-text" aria-live="polite"></p>
+    <div class="intro-actions">
+      <button class="btn btn-ghost" id="btn-skip" data-i18n="skip"></button>
+      <button class="btn btn-main" id="btn-next" data-i18n="next"></button>
+    </div>
+  </section>
+
+  <!-- キャラクター選択 -->
+  <section class="screen" id="screen-select" hidden>
+    <header class="select-head">
+      <h2 data-i18n="selectTitle"></h2>
+      <p data-i18n="selectHint"></p>
+    </header>
+    <div class="cards" id="cards"></div>
+    <aside class="profile" id="profile" hidden aria-live="polite">
+      <div class="pf-top">
+        <p class="profile-class" id="pf-class"></p>
+        <div class="pf-names"><h3 class="profile-name" id="pf-name"></h3><p class="profile-who" id="pf-who"></p></div>
+      </div>
+      <div class="gender-toggle" id="pf-gender" role="group">
+        <button type="button" data-g="m"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="6.5" r="3.6" fill="currentColor"/><path d="M8.2 11.4h7.6c.9 0 1.6.7 1.6 1.6V17h-2v4.5h-2.4V17h-2v4.5H8.6V17h-2v-4c0-.9.7-1.6 1.6-1.6z" fill="currentColor"/></svg><span data-i18n="genderM"></span></button>
+        <button type="button" data-g="f"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="6.5" r="3.6" fill="currentColor"/><path d="M12 11c-2.6 0-4.2 1.6-4.6 3.6L5.6 21h12.8l-1.8-6.4C16.2 12.6 14.6 11 12 11z" fill="currentColor"/></svg><span data-i18n="genderF"></span></button>
+      </div>
+      <details class="pf-more" id="pf-more">
+        <summary data-i18n="x_more"></summary>
+        <dl>
+          <dt data-i18n="profileRole"></dt><dd id="pf-role"></dd>
+          <dt data-i18n="profileLife"></dt><dd id="pf-life"></dd>
+          <dt data-i18n="profileExp"></dt><dd><ul id="pf-exp"></ul></dd>
+        </dl>
+        <button class="btn btn-ghost wide-sm" type="button" id="pf-life-btn"></button>
+      </details>
+      <div class="profile-actions">
+        <button class="btn btn-ghost" id="btn-pf-back" data-i18n="back"></button>
+        <button class="btn btn-main" id="btn-pf-go" data-i18n="choose"></button>
+      </div>
+    </aside>
+  </section>
+
+  <!-- 探索中の画面 -->
+  <section id="hud" hidden>
+    <div class="hud-top">
+      <div class="pill" id="who-pill"><span class="dot"></span><span id="who-name"></span></div>
+      <div class="pill area-pill" id="area-pill" hidden></div>
+      <button class="pill clock-pill" id="clock-pill" type="button"><span class="clock-ico" id="clock-ico" aria-hidden="true"></span><span class="clock-main"><span id="clock-text"></span><span class="clock-now" id="clock-now"></span></span></button>
+      <div class="pill online-pill" id="online-pill" hidden><span class="dot"></span><span id="online-text"></span></div>
+      <button class="pill goal-pill" id="goal-pill" type="button" hidden><span class="goal-arrow" id="goal-arrow" aria-hidden="true">➤</span><span class="goal-main"><span class="goal-label" id="goal-label"></span><span class="goal-name" id="goal-name"></span></span><span class="goal-dist" id="goal-dist"></span></button>
+      <button class="pill coin-pill" id="coin-pill" type="button"><span class="coin-ico" aria-hidden="true"></span><span id="coin-text">0</span><span class="coin-bag" id="coin-bag"></span></button>
+      <button class="pill score-pill" id="score-pill" type="button"><span class="star" aria-hidden="true">★</span><span id="score-pts">0</span><span class="score-badges" id="score-badges"></span></button>
+    </div>
+    <div class="hud-right">
+      <canvas id="minimap" width="300" height="300" role="img" aria-label="minimap"></canvas>
+      <div class="hud-buttons">
+        <button class="icon-btn" id="btn-map" data-i18n-aria="map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Zm0 0v14m6-12v14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button>
+        <button class="icon-btn" id="btn-album" data-i18n-aria="album"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h10.5a3 3 0 0 1 3 3V20H8a3 3 0 0 1-3-3V4.5Zm0 12.5a3 3 0 0 1 3-3h10.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="11.5" cy="8.8" r="2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+        <button class="icon-btn" id="btn-settings" data-i18n-aria="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.8 1.8M16.7 16.7l1.8 1.8M5.5 18.5l1.8-1.8M16.7 7.3l1.8-1.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+      </div>
+      <div class="hud-actions">
+        <button class="pill action-pill" id="btn-hud-char" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5 20c.8-3.6 3.6-5.6 7-5.6s6.2 2 7 5.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M17.5 4.5l2 2-2 2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="changeChar"></span></button>
+        <button class="pill action-pill" id="btn-hud-restart" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.1-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M4.5 3.5v4h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="restart"></span></button>
+      </div>
+    </div>
+    <p class="help" id="help"></p>
+    <div class="emote-bar" id="emote-bar" role="group">
+      <button type="button" class="emote-btn" data-emote="raise"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21v-6M9 15l-1-5V5.5a1.5 1.5 0 0 1 3 0V10m0-5.5V4a1.5 1.5 0 0 1 3 0v6m0-5a1.5 1.5 0 0 1 3 0v6m0-3a1.5 1.5 0 0 1 3 0v4c0 3.5-2.5 6-6 6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="x_raise"></span><kbd>1</kbd></button>
+      <button type="button" class="emote-btn" data-emote="wave"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V6.5a1.5 1.5 0 0 1 3 0V11m0-6V4a1.5 1.5 0 0 1 3 0v7m0-5.5a1.5 1.5 0 0 1 3 0V12m0-3.5a1.5 1.5 0 0 1 3 0V14c0 4-3 7-7 7-3 0-4.5-1.5-6-4l-2.5-4a1.5 1.5 0 0 1 2.5-1.6L7 13M3 6c.5-1.5 1.5-2.5 3-3M20 3c1.5.6 2.4 1.6 3 3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="x_wave"></span><kbd>2</kbd></button>
+      <button type="button" class="emote-btn" data-emote="bow"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="15" cy="6" r="2.6" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M6 10.5l6.5 2.2M12.5 12.7L10 21M12.5 12.7l3.5 2.8V21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="x_bow"></span><kbd>3</kbd></button>
+    </div>
+    <div id="joystick" aria-hidden="true"><div class="knob"></div></div>
+    <button class="act-btn" id="btn-act" hidden></button>
+  </section>
+
+  <div id="prompt" hidden><kbd>E</kbd><span id="prompt-text"></span></div>
+  <div id="toast" aria-live="polite"></div>
+
+  <!-- 会話 -->
+  <div class="dialog" id="dialog" hidden role="dialog" aria-modal="false">
+    <p class="dialog-name" id="dialog-name"></p>
+    <p class="dialog-text" id="dialog-text"></p>
+    <div class="dialog-extra" id="dialog-extra"></div>
+    <button class="btn btn-main dialog-next" id="dialog-close" data-i18n="close"></button>
+  </div>
+
+  <!-- 地図 -->
+  <div class="modal" id="map-modal" hidden role="dialog" aria-modal="true" aria-labelledby="map-title">
+    <div class="modal-card map-card">
+      <div class="modal-head">
+        <h2 id="map-title" data-i18n="mapTitle"></h2>
+        <button class="icon-btn" id="map-close" data-i18n-aria="close">✕</button>
+      </div>
+      <p class="modal-hint" data-i18n="mapHint"></p>
+      <canvas id="bigmap" width="800" height="1000"></canvas>
+      <ul class="legend">
+        <li><span class="lg lg-me"></span><span data-i18n="here"></span></li>
+        <li><span class="lg lg-exp"></span><span data-i18n="myExp"></span></li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- 文化体験（ミッション・解説・クイズ） -->
+  <div class="modal" id="mission-modal" hidden role="dialog" aria-modal="true" aria-labelledby="ms-title">
+    <div class="modal-card mission-card">
+      <div class="modal-head">
+        <span class="ms-icon" id="ms-icon"></span>
+        <h2 id="ms-title"></h2>
+        <button class="icon-btn" id="ms-close" data-i18n-aria="close">✕</button>
+      </div>
+      <div class="ms-body" id="ms-body"></div>
+    </div>
+  </div>
+  <!-- 身分別のくらし（1日の予定と住まい） -->
+  <div class="modal" id="life-modal" hidden role="dialog" aria-modal="true" aria-labelledby="life-title">
+    <div class="modal-card life-card">
+      <div class="modal-head">
+        <h2 id="life-title"></h2>
+        <button class="icon-btn" id="life-close" data-i18n-aria="close">✕</button>
+      </div>
+      <div class="life-tabs" id="life-tabs" role="tablist"></div>
+      <div class="life-body" id="life-body"></div>
+    </div>
+  </div>
+  <!-- 朝鮮時代図鑑とバッジ -->
+  <div class="modal" id="album-modal" hidden role="dialog" aria-modal="true" aria-labelledby="album-title">
+    <div class="modal-card album-card">
+      <div class="modal-head">
+        <h2 id="album-title"></h2>
+        <button class="icon-btn" id="album-close" data-i18n-aria="close">✕</button>
+      </div>
+      <p class="modal-hint" id="album-hint"></p>
+      <p class="album-total" id="album-total"></p>
+      <div class="album-list" id="album-list"></div>
+    </div>
+  </div>
+  <!-- 設定 -->
+  <div class="modal" id="settings-modal" hidden role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="settings-title" data-i18n="settings"></h2>
+        <button class="icon-btn" id="settings-close" data-i18n-aria="close">✕</button>
+      </div>
+      <h3 class="sub" data-i18n="nickLabel"></h3>
+      <form class="nick-row" id="nick-form-2" novalidate>
+        <input class="nick-input" id="nick-input-2" type="text" maxlength="12" autocomplete="nickname" data-i18n-ph="nickPlaceholder">
+        <button class="btn btn-ghost" type="submit" data-i18n="nickSave"></button>
+      </form>
+      <h3 class="sub" data-i18n="language"></h3>
+      <div class="lang-list small" id="lang-list-2"></div>
+      <button class="btn btn-ghost wide" id="btn-change-char" data-i18n="changeChar"></button>
+    </div>
+  </div>
+
+  <!-- 確認（最初からやり直す） -->
+ <!-- 市場の屋台 -->
+  <div class="modal" id="shop-modal" hidden role="dialog" aria-modal="true" aria-labelledby="shop-title">
+    <div class="modal-card shop-card">
+      <div class="modal-head">
+        <h2 id="shop-title"></h2>
+        <button class="icon-btn" id="shop-close" data-i18n-aria="close">✕</button>
+      </div>
+      <p class="shop-welcome" id="shop-welcome"></p>
+      <p class="modal-hint" id="shop-note"></p>
+      <p class="shop-wallet" id="shop-wallet"></p>
+      <ul class="shop-list" id="shop-list"></ul>
+    </div>
+  </div>
+  <!-- 持ち物 -->
+  <div class="modal" id="bag-modal" hidden role="dialog" aria-modal="true" aria-labelledby="bag-title">
+    <div class="modal-card shop-card">
+      <div class="modal-head">
+        <h2 id="bag-title"></h2>
+        <button class="icon-btn" id="bag-close" data-i18n-aria="close">✕</button>
+      </div>
+      <p class="shop-wallet" id="bag-wallet"></p>
+      <ul class="shop-list" id="bag-list"></ul>
+    </div>
+  </div>
+  <div class="modal" id="dayend-modal" hidden role="dialog" aria-modal="true" aria-labelledby="dayend-title">
+    <div class="modal-card confirm-card dayend-card">
+      <div class="dayend-moon" aria-hidden="true"></div>
+      <h2 id="dayend-title"></h2>
+      <div id="dayend-body"></div>
+      <div class="ms-actions"><button class="btn btn-main" id="dayend-go" type="button" data-i18n="changeChar"></button></div>
+    </div>
+  </div>
+  <div class="modal" id="confirm-modal" hidden role="alertdialog" aria-modal="true" aria-labelledby="confirm-title">
+    <div class="modal-card confirm-card">
+      <h2 id="confirm-title" data-i18n="restart"></h2>
+      <p class="modal-hint" data-i18n="restartConfirm"></p>
+      <div class="ms-actions">
+        <button class="btn btn-ghost" id="confirm-no" type="button" data-i18n="cancel"></button>
+        <button class="btn btn-main" id="confirm-yes" type="button" data-i18n="restartYes"></button>
+      </div>
+    </div>
+  </div>
+  <div id="fade" aria-hidden="true"></div>
+  <div id="eyes" aria-hidden="true"><i></i><i></i></div>
+  <div id="loading" hidden><div class="spinner"></div><p data-i18n="loading"></p></div>
+</div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
