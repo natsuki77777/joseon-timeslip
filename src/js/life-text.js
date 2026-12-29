@@ -5,6 +5,7 @@ import { getLang, addTextSource } from './i18n.js';
 // 予定表の時間帯（時）。文章は言語ごとに同じ順番で並べる
 const SCHEDULE_HOURS = {
   royal: [[5, 7], [7, 9], [9, 11], [11, 15], [15, 19], [19, 23]],
+  yangban_m: [[5, 7], [7, 9], [9, 11], [11, 13], [13, 15], [15, 17], [17, 19]],   // 両班の男性
   yangban: [[5, 7], [7, 11], [11, 15], [15, 19], [19, 23]],
   jungin: [[5, 7], [7, 9], [9, 15], [15, 19], [19, 23]],
   commoner: [[3, 5], [5, 11], [11, 13], [13, 18], [18, 21], [21, 3]],
@@ -26,6 +27,15 @@ const ja = {
       '政務や臣下との面会、昼の経筵。王子・王女は学問と礼儀作法を学ぶ。',
       '夕方の経筵や読書。夕方の水剌のあと、再び目上の王族へ問安。',
       '各地から届いた報告書に目を通し、「寝殿」で休む。',
+    ],
+    yangban_m: [
+      "祖先への礼：身なりを整え、「祠堂」で祖先に礼をする。",
+      "儒学の勉強：「舎廊채」で儒学の本を読み、科挙の勉強をする。",
+      "詩文の練習：筆で漢詩や文章を書く。",
+      "客人の接待：客を舎廊채に迎え、学問や政治を語り合う。",
+      "土地の管理：帳面を持って田畑を見回る。",
+      "小作人や使用人から報告を受ける。",
+      "夕食・就寝：夕食をとり、布団で休む。",
     ],
     yangban: [
       '起きて身なりを整え、「祠堂」で祖先にあいさつをする。',
@@ -90,6 +100,15 @@ const ko = {
       '저녁 경연이나 독서. 저녁 수라 뒤에 다시 웃어른께 문안을 드려요.',
       '여러 곳에서 올라온 보고서를 읽고 「침전」에서 쉬어요.',
     ],
+    yangban_m: [
+      "조상께 드리는 예: 몸가짐을 바르게 하고 「사당」에서 조상께 절한다.",
+      "유학 공부: 「사랑채」에서 유학 책을 읽으며 과거를 준비한다.",
+      "시문 연습: 붓으로 한시와 글을 쓴다.",
+      "손님 접대: 사랑채에서 손님과 학문과 정치를 이야기한다.",
+      "토지 관리: 장부를 들고 논밭을 둘러본다.",
+      "소작인과 하인에게 보고를 받는다.",
+      "저녁 식사·취침: 저녁을 먹고 이불에서 쉰다.",
+    ],
     yangban: [
       '일어나 옷차림을 바로 하고 「사당」에서 조상께 인사를 드려요.',
       '관직이 있는 사람은 관청에서 일해요(묘시에 출근해 유시에 퇴근하는 「묘사유파」). 관직이 없는 사람은 「사랑채」에서 유학 책을 읽으며 과거 공부를 해요.',
@@ -152,6 +171,15 @@ const en = {
       'State affairs, audiences and the midday gyeongyeon. Princes and princesses study and learn etiquette.',
       'The evening gyeongyeon or reading. After the evening sura, another munan to senior royals.',
       'Reading reports sent from across the country, then resting in the royal sleeping hall.',
+    ],
+    yangban_m: [
+      "Honoring the ancestors: dress neatly and bow at the sadang shrine.",
+      "Confucian study: read the classics in the sarangchae and prepare for the state exam.",
+      "Writing practice: write poems and prose with a brush.",
+      "Receiving guests: talk about learning and politics in the sarangchae.",
+      "Managing the land: look over the fields with a ledger.",
+      "Hear reports from tenant farmers and servants.",
+      "Dinner and sleep: eat dinner, then rest.",
     ],
     yangban: [
       'Get up, dress properly and greet the ancestors at the sadang (ancestral shrine).',
@@ -216,6 +244,15 @@ const zh = {
       '傍晚的经筵或读书。用过晚上的水剌后，再次向长辈问安。',
       '阅读各地送来的报告，然后在“寝殿”休息。',
     ],
+    yangban_m: [
+      "祭拜祖先：整理衣冠，在祠堂向祖先行礼。",
+      "学习儒学：在舍廊채读儒学书籍，准备科举。",
+      "练习诗文：用毛笔写汉诗和文章。",
+      "接待客人：在舍廊채与客人谈论学问和政治。",
+      "管理土地：拿着账本巡视田地。",
+      "听取佃农和仆人的报告。",
+      "晚餐·就寝：吃完晚餐后休息。",
+    ],
     yangban: [
       '起床整理衣冠，到“祠堂”向祖先行礼。',
       '有官职的人到官署工作（卯时上班、酉时下班的“卯仕酉罢”）。没有官职的人在“舍廊채”读儒学书籍，准备科举。',
@@ -278,6 +315,15 @@ const vi = {
       'Chính sự, tiếp kiến bề tôi và kinh diên buổi trưa. Hoàng tử, công chúa học chữ và lễ nghi.',
       'Kinh diên buổi chiều hoặc đọc sách. Sau bữa sura buổi tối lại vấn an bề trên.',
       'Đọc báo cáo gửi về từ các nơi rồi nghỉ ở “tẩm điện”.',
+    ],
+    yangban_m: [
+      "Lễ tổ tiên: chỉnh trang rồi lạy tổ tiên ở từ đường.",
+      "Học Nho học: đọc sách ở sarangchae, ôn thi khoa cử.",
+      "Luyện thơ văn: viết thơ và văn bằng bút lông.",
+      "Tiếp khách: bàn học vấn và chính sự ở sarangchae.",
+      "Quản lý ruộng đất: cầm sổ đi xem ruộng.",
+      "Nghe tá điền và người hầu báo cáo.",
+      "Bữa tối và đi ngủ: ăn tối rồi nghỉ ngơi.",
     ],
     yangban: [
       'Thức dậy, chỉnh tề y phục và chào tổ tiên ở “từ đường” (sadang).',

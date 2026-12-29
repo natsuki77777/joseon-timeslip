@@ -10,6 +10,8 @@ const RUN_CYCLE = 14 / 24;    // 走る：2歩にかかる秒数
 const SIZE = 0.78;            // ほかの人物とそろえるための大きさ
 const IDLE_WAIT = 7;          // 立ち止まってから、しぐさを始めるまでの秒数
 const IDLE_ACTS = ['calm', 'thinking', 'calm', 'smile'];   // 立ち止まっているときのしぐさ
+const HAT_Y = 0.6;              // 笠を小さくするときの中心の高さ（首から）
+const HAT_SMALL = 0.78;        // 身分を選ぶ画面での、笠の大きさ（1＝もとの大きさ）
 const FADE = 0.35;            // 動作の切りかわりにかける秒数
 
 const FPS = 24;               // 動きの記録は1秒に24こま。あいだはなめらかにつなぐ
@@ -355,10 +357,11 @@ function yangbanReact(ch, name) {
 
 function apply(ch, pose) {
   const P = ch.userData.yangban, S = P.scene, inBed = !!S && S.name === 'bed';
-  const hat = S ? !!META.clips[S.name].hat && P.hat : P.hat;
+  const hat = S ? !!META.clips[S.name].hat && P.hat : P.hat, small = ch.userData.smallHat ? HAT_SMALL : 1;
   for (const n of CORE) applyNode(P.nodes[n], pose.n[n]);
+  if (small !== 1) for (const n of ['Bead_Pivot_R', 'Bead_Pivot_L']) { const o = P.nodes[n]; o.position.x *= small; o.position.z *= small; o.scale.multiplyScalar(small); }
   for (const { p, m } of P.parts) {
-    if (p.tag === 'hat') m.visible = hat;
+    if (p.tag === 'hat') { m.visible = hat; if (small !== 1 && p.name.startsWith('Gat')) { m.scale.setScalar(small); m.position.y = HAT_Y * (1 - small); } }
     else if (p.tag === 'nohat') m.visible = !hat;
     else if (p.kg === 'narm') m.visible = P.night && inBed;
     else if (p.tag === 'day' && P.night) m.visible = p.kg === 'cloth' || p.name.startsWith('Robe') || (p.name.startsWith('Sleeve') && !inBed);
@@ -415,16 +418,108 @@ function poseScene(ch, dt) {
   P.blob.visible = S.name !== 'bed';
   return pose;
 }
-// 両班男性の布団だけを部屋に置く
-function yangbanBed(look) {
-  const g = new THREE.Group(), frame = new THREE.Group();
-  frame.scale.setScalar(look.height * SIZE);
-  const r = readNode(META.clips.bed, 'Yangban_Root', 0, 0);
+// 場面の道具（机・お膳とご飯・茶器・本・祭壇・布団など）を、はじめから置いておく。場面が始まる所と同じ位置になる
+// 本・筆・報告書は、机の上に寝かせておく。まわりの人（客人・小作人）は userData.people で出し入れする
+// 手に持つ道具 → [上へ向ける向き（体から見て）, 机の上での位置 x, z]
+const LAY = { read: 'pages', poem: 'brush', report: 'pages', meal: 'sticks', guest: null };
+const LAY_AT = { read: [0, 0.72], poem: [0.3, 0.7], report: [0, 0.72], meal: [-0.1, 0.53] };
+const DESK_Y = 0.425;
+function manProps(name, look) {
+  const g = new THREE.Group(), frame = new THREE.Group(), held = name in LAY, s = look.height * SIZE;
+  frame.scale.setScalar(s);
+  const clip = META.clips[name], r = readNode(clip, 'Yangban_Root', 0, 0);
   frame.quaternion.set(r[3], r[4], r[5], r[6]).invert();
-  frame.position.set(-r[0], 0, -r[2]).multiplyScalar(look.height * SIZE).applyQuaternion(frame.quaternion);
+  frame.position.set(-r[0], 0, -r[2]).multiplyScalar(s).applyQuaternion(frame.quaternion);
   g.add(frame);
-  poseProps('bed', buildProps('bed', frame, null), 0, clipPose('bed', 0).k);
+  const t = 0, pose = clipPose(name, t), root = new THREE.Group(), body = new THREE.Group();
+  applyNode(root, pose.n.Yangban_Root); applyNode(body, pose.n.Body_Pivot);
+  frame.add(root); root.add(body);
+  const set = buildProps(name, frame, held ? body : null);
+  poseProps(name, set, t, pose.k);
+  if (LAY[name]) {
+    const lay = new THREE.Group(), on = body.children.filter((o) => { const k = !/Bite/.test((set.parts.find(({ m }) => m === o) || { p: { name: '' } }).p.name); o.visible = k; return k; }), q = new THREE.Quaternion(), box = new THREE.Box3(), c = new THREE.Vector3(), n = new THREE.Vector3(), v = new THREE.Vector3();
+    frame.updateMatrixWorld(true);
+    const inv = frame.matrixWorld.clone().invert();
+    frame.add(lay);
+    for (const o of on) lay.attach(o);
+    lay.updateMatrixWorld(true);
+    // 紙の面（いちばん多くの面が向いている向き）を上へ。筆は横に寝かせる
+    if (LAY[name] === 'pages') {
+      const leaf = set.parts.find(({ p }) => /Book_Pages|Report_Paper/.test(p.name) && !p.node.startsWith('Scene')).m, no = leaf.geometry.attributes.normal, M = new THREE.Matrix4().multiplyMatrices(inv, leaf.matrixWorld);
+      for (let i = 0; i < no.count; i++) { v.fromBufferAttribute(no, i).transformDirection(M); n.sub(v); }
+      q.setFromUnitVectors(n.normalize(), new THREE.Vector3(0, 1, 0));
+    } else if (LAY[name] === 'brush') q.setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2);
+    lay.quaternion.copy(q);
+    lay.updateMatrixWorld(true);
+    box.setFromObject(lay, true).applyMatrix4(inv); box.getCenter(c);
+    lay.userData.box = box;
+    const [x, z] = LAY_AT[name];
+    lay.position.set(x - c.x, DESK_Y + 0.004 - box.min.y, z - c.z);
+  }
+  g.userData.people = Object.entries(set.nodes).filter(([n]) => /^N_.*_Root$/.test(n)).map(([, o]) => o);
   return g;
 }
+const yangbanBed = (look) => manProps('bed', look);
 
-export { buildYangbanMan, poseYangbanMan, yangbanReact, yangbanBed, startScene as startManScene, stopScene as stopManScene, sceneLength as manSceneLength, SLEEP as MAN_SLEEP };
+// ---------------- 農民（両班男性.blend の小作人） ----------------
+const FARMER_STEP = 0.72;     // 歩く：2歩にかかる秒数
+// くわを握る所 [手もと, 先のほう]：ふり上げたとき / 土に当てたとき（腰からの位置）
+const HOE = [[0.02, 0.18, 0.38, -0.16, 0.38, 0.47], [0.03, 0.18, 0.33, -0.03, 0.04, 0.54]];
+function buildFarmer(look) {
+  const root = new THREE.Group(), body = new THREE.Group(), frame = new THREE.Group(), nodes = {}, parts = [];
+  buffer();
+  frame.scale.setScalar(look.height * SIZE);
+  root.add(body); body.add(frame);
+  const group = (n) => {
+    if (nodes[n]) return nodes[n];
+    const g = nodes[n] = new THREE.Group(), up = META.nodes[n].parent;
+    applyNode(g, META.nodes[n].rest);
+    (up && up !== 'Scene_work' ? group(up) : frame).add(g);
+    return g;
+  };
+  for (const p of META.parts) if (p.scene === 'work') { const m = partMesh(p, false); group(p.node).add(m); if (p.kg) parts.push({ p, m }); }
+  const arms = [0, 1].map(() => { const a = new THREE.Group(), fore = new THREE.Group(); a.userData.fore = fore; a.add(fore); nodes.N_Worker_Body.add(a); return a; });
+  const hoe = new THREE.Group(), wood = new THREE.MeshStandardMaterial({ color: 0x8a6448, roughness: 0.8 }), iron = new THREE.MeshStandardMaterial({ color: 0x5a4a42, roughness: 0.6 });
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.026, 1.3, 10), wood), blade = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.03, 0.24), iron);
+  shaft.position.y = 0.5; blade.position.set(0, 1.12, -0.1); blade.rotation.x = 0.25;
+  hoe.add(shaft, blade); hoe.visible = false;
+  for (const m of hoe.children) m.castShadow = true;
+  nodes.N_Worker_Body.add(hoe);
+  const anim = { t: Math.random() * 10, speed: 0, bow: 0, cheer: 0, raise: 0, wave: 0 };
+  root.userData = { body, head: new THREE.Object3D(), arms, feet: [new THREE.Object3D(), new THREE.Object3D()], legs: [], anim, scale: look.height, farmer: { nodes, parts, hoe, work: 0, phase: 0 } };
+  poseFarmer(root, 0, 0);
+  return root;
+}
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _x = new THREE.Vector3(), _m = new THREE.Matrix4();
+function poseFarmer(ch, dt, sp) {
+  const { body, anim, farmer: F } = ch.userData, N = F.nodes, B = N.N_Worker_Body, H = N.N_Worker_Head, L = N.N_Worker_Leg_L, R = N.N_Worker_Leg_R;
+  body.position.set(0, 0, 0); body.rotation.set(0, 0, 0);
+  const walk = Math.min(1, sp * 1.35), t = anim.t, talk = anim.talk || 0;
+  if (sp > 0.02) F.phase += (dt / FARMER_STEP) * Math.PI * 2;
+  F.work = clamp(F.work + (anim.pose === 'hoe' ? dt : -dt) * 4, 0, 1);
+  const step = Math.sin(F.phase), up = clamp(Math.max(anim.raise, anim.wave, anim.cheer), 0, 1) * (1 - F.work);
+  // くわ：ゆっくりふり上げて、すばやく下ろす
+  const c = (t * 0.55) % 1, dig = c < 0.6 ? 1 - smooth(c, 0.12, 0.6) : smooth(c, 0.64, 0.8);
+  const w = { walk_a: walk * (0.5 + 0.5 * step), walk_b: walk * (0.5 - 0.5 * step) };
+  const gest = talk * smooth(0.5 + 0.5 * Math.sin(t * 1.3), 0.3, 0.7) * (1 - walk);
+  w.talk = gest;
+  for (const k in w) w[k] *= (1 - F.work) * (1 - up);
+  w.hoe_a = F.work * (1 - dig); w.hoe_b = F.work * dig; w.raise = up;
+  L.rotation.x = -0.5 * step * walk; R.rotation.x = 0.5 * step * walk;
+  const bow = clamp(Math.max(anim.bow, anim.emBowV || 0), 0, 1);
+  B.position.y = 0.62 + 0.012 * walk * Math.abs(Math.cos(F.phase)) + 0.004 * Math.sin(t * 1.8);
+  B.rotation.set(0.5 * bow + F.work * (0.15 * dig - 0.04) + 0.04 * walk, 0.05 * step * walk, 0.03 * step * walk);
+  H.rotation.set(0.05 + 0.16 * bow + 0.1 * F.work * dig + 0.05 * talk * Math.sin(t * 3.1), 0.05 * Math.sin(t * 0.6) * (1 - F.work), 0.03 * Math.sin(t * 0.9));
+  const face = { f_talk: talk * Math.abs(Math.sin(t * 5 + Math.sin(t * 1.7))), f_close: Math.max(smooth(bow, 0.3, 0.8), (t * 0.31) % 1 < 0.035 ? 1 : 0) };
+  for (const { p, m } of F.parts) applyKeys(m, p, p.kg === 'warm' ? w : face);
+  F.hoe.visible = F.work > 0.5;
+  if (F.hoe.visible) {
+    const q = HOE[0].map((v, i) => v + (HOE[1][i] - v) * dig);
+    _a.set(q[0], q[1], q[2]); _b.set(q[3], q[4], q[5]).sub(_a).normalize();
+    _x.set(1, 0, 0).addScaledVector(_b, -_b.x).normalize();
+    F.hoe.position.copy(_a);
+    F.hoe.quaternion.setFromRotationMatrix(_m.makeBasis(_x, _b, _a.crossVectors(_x, _b)));
+  }
+}
+
+export { buildYangbanMan, poseYangbanMan, yangbanReact, yangbanBed, manProps, buildFarmer, poseFarmer, startScene as startManScene, stopScene as stopManScene, sceneLength as manSceneLength, SLEEP as MAN_SLEEP };

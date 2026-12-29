@@ -125,6 +125,27 @@ const WALLS = {
   haengnang: [[-4.76, -4.48, -2.52, 1.26], [-0.14, 0.14, -2.52, 1.26], [4.48, 4.76, -2.52, 1.26]],
   bakkat: [[-0.14, 0.14, -2.52, -0.56]],
 };
+// 舎廊채：両班男性の仕事の道具（yangban-sets.js）を置く所 [x0, x1, z0, z1]。もとの机や座布団はしまう
+const CLEAR = { yangban: [[-7.0, -3.3, -1.5, 1.1], [-1.6, 2.35, -1.7, -0.1], [3.15, 7.1, -2.0, 0.9]] };
+function clear(g, areas) {
+  g.updateMatrixWorld(true);
+  const v = new THREE.Vector3();
+  g.traverse((o) => {
+    if (!o.isMesh || !o.geometry.index) return;
+    const ix = o.geometry.index, pos = o.geometry.attributes.position, keep = [];
+    for (let i = 0; i < ix.count; i += 3) {
+      let hit = false;
+      for (let k = 0; k < 3 && !hit; k++) {
+        v.fromBufferAttribute(pos, ix.getX(i + k)).applyMatrix4(o.matrixWorld);
+        hit = v.y > 0.012 && v.y < 1.2 && areas.some(([x0, x1, z0, z1]) => v.x > x0 && v.x < x1 && v.z > z0 && v.z < z1);
+      }
+      if (!hit) keep.push(ix.getX(i), ix.getX(i + 1), ix.getX(i + 2));
+    }
+    if (keep.length === ix.count) return;
+    o.geometry = o.geometry.clone();
+    o.geometry.setIndex(keep);
+  });
+}
 const WALK_OVER = ['米の籠', '硯', '針箱', '針山', '本', '桶'];
 // rooms: 原点は部屋の真ん中の床、奥が -z。morning=true のときは、朝の布団とお膳を置く所の家具をしまう
 function yangbanRoom(id, morning) {
@@ -134,10 +155,11 @@ function yangbanRoom(id, morning) {
   const parts = [group('room_' + key)];
   if (!morning) parts.push(group('m_' + key));
   g.add(...parts);
-  g.userData.furniture = parts;
+  const areas = CLEAR[id] || [];
+  if (areas.length) clear(g, areas);
   const front = group('front_' + key, { cast: false }), ceil = group('ceil_' + key, { cast: false });
   g.add(front, ceil);
-  const cols = META.cols[key].filter(([n, m]) => !(m && morning) && !WALK_OVER.includes(n)).map((c) => c.slice(2)).concat(WALLS[id] || []);
+  const cols = META.cols[key].filter(([n, m]) => !(m && morning) && !WALK_OVER.includes(n)).map((c) => c.slice(2)).filter(([x0, x1, z0, z1]) => !areas.some((a) => (x0 + x1) / 2 > a[0] && (x0 + x1) / 2 < a[1] && (z0 + z1) / 2 > a[2] && (z0 + z1) / 2 < a[3])).concat(WALLS[id] || []);
   return { group: g, front, ceil, w: info.w, d: info.d, h: info.hc, cols };
 }
 

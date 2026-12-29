@@ -68,7 +68,7 @@ const NPC_LOOKS = {
   interp: { gender: 'm', skin: 0xf1c9a8, hair: 0x2a1f1a, hairStyle: 'topknot', top: 0x8d84b8, topTrim: 0x5b5388, bottom: 0x8d84b8, hem: 0x7a71a6, hat: 'cap', accessory: null, height: 1.0 },
   merchant: { gender: 'm', skin: 0xebbf98, hair: 0x2f231d, hairStyle: 'topknot', top: 0xf2e6cf, topTrim: 0xb89a74, bottom: 0xc9b08a, hem: 0xb89a74, hat: 'headband', accessory: null, height: 0.98 },
   villager: { gender: 'f', skin: 0xefc29c, hair: 0x2f231d, hairStyle: 'bun', top: 0xf0e4cd, topTrim: 0x9a7b5c, bottom: 0xa07e5d, hem: 0x86684b, hat: null, accessory: null, height: 0.95 },
-  farmer: { gender: 'm', skin: 0xe8bd98, hair: 0x2f231d, hairStyle: 'topknot', pants: true, top: 0xf2e9d6, topTrim: 0xd9cbb0, bottom: 0xebe0c8, hem: 0xd9cbb0, hat: 'headband', accessory: 'basket', height: 0.98 },
+  farmer: { model: 'farmer', gender: 'm', skin: 0xe8bd98, hair: 0x2f231d, hairStyle: 'topknot', pants: true, top: 0xf2e9d6, topTrim: 0xd9cbb0, bottom: 0xebe0c8, hem: 0xd9cbb0, hat: 'headband', accessory: 'basket', height: 1.0 },
   lady: { gender: 'f', skin: 0xf6d2b6, hair: 0x2b201c, hairStyle: 'bun', top: 0xc4dca2, topTrim: 0x7c5aa6, bottom: 0x8d6fbd, hem: 0x6f529a, hat: null, accessory: 'binyeo', height: 0.96 },
   junginwoman: { gender: 'f', skin: 0xf3cdb0, hair: 0x2b201c, hairStyle: 'bun', top: 0xd1c3ea, topTrim: 0x7f61b3, bottom: 0x9e8bcc, hem: 0x8270b3, hat: null, accessory: null, height: 0.95 },
   courtlady: { gender: 'f', skin: 0xf4cdb0, hair: 0x2b201c, hairStyle: 'bun', top: 0x9cc58f, topTrim: 0x5f8a54, bottom: 0x3f5f8f, hem: 0x34507a, hat: null, accessory: null, height: 0.95 },

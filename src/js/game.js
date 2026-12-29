@@ -11,7 +11,8 @@ import { buildMeal } from './meals.js';
 import { CollisionSystem, DynamicCollider, buildDebugView } from './collision.js';
 import { Multiplayer } from './multiplayer.js';
 import { PathGuide, ROUTES } from './guide.js';
-import { TASKS, STALLS, taskSpot, currentTask, taskAction, taskHours } from './daily.js';
+import { placeManSets } from './yangban-sets.js';
+import { TASKS, STALLS, roleOf, inHours, taskSpot, currentTask, taskAction, taskHours } from './daily.js';
 
 const DEBUG_COLLISION = /[?&]debug=collision/.test(location.search);
 const SKIP_MORNING = /[?&]skipmorning/.test(location.search); // 動作確認用：朝の場面を飛ばす
@@ -117,7 +118,7 @@ class Npc {
     this.model = withDetail(0.55, () => buildCharacter(NPC_LOOKS[def.role]));
     // 立ち止まっているときにする仕事（畑を耕す・料理をする・布を織る など）
     this.work = def.work || (def.seller ? 'offer' : NPC_WORK[def.role] || null);
-    if (this.work === 'hoe') {
+    if (this.work === 'hoe' && !this.model.userData.farmer) {
       const hoe = new THREE.Group();
       const h = mesh(cylinder(0.025, 0.025, 1.3, 8), mat(0x8a6448)); h.position.y = -0.35; hoe.add(h);
       const blade = mesh(roundBox(0.22, 0.04, 0.18, 0.01), mat(0x5a4a42)); blade.position.set(0, -1.0, 0.1); hoe.add(blade);
@@ -246,35 +247,12 @@ const PRINCESS = {
   sit: 0.55, side: [0, 2.0], bedAt: [0, -0.22], state: (ch) => ch.userData.princess,
 };
 const YANGBAN_MAN = {
-  acts: { keunjeol: ['rite'], read: ['read', 'poem'], greet: ['guest'], inspect: ['land', 'report'], eat: ['meal'] },
+  acts: { keunjeol: ['rite'], read: ['read'], poem: ['poem'], greet: ['guest'], inspect: ['land'], report: ['report'], eat: ['meal'] },
   start: startManScene, stop: stopManScene, length: manSceneLength, bed: yangbanBed, sleep: MAN_SLEEP, sleepScene: 'bed', wake: 0.9,
   sit: 0.62, side: [1.25, 0.3], bedAt: [0, 0], state: (ch) => ch.userData.yangban,
 };
 const modelOf = (ch) => (!ch ? null : ch.userData.princess ? PRINCESS : ch.userData.yangban ? YANGBAN_MAN : null);
-// 場面の道具を置く所（人物の前の四角）にある家具を、しばらく見えなくする。もとにもどす関数を返す
-function clearFloor(room, at, yaw) {
-  const v = new THREE.Vector3(), saved = [], c = Math.cos(yaw), s = Math.sin(yaw);
-  room.updateMatrixWorld(true);
-  for (const top of room.userData.furniture || []) top.traverse((o) => {
-    if (!o.isMesh || !o.geometry.index) return;
-    const g = o.geometry, ix = g.index, pos = g.attributes.position, keep = [];
-    for (let i = 0; i < ix.count; i += 3) {
-      let near = false;
-      for (let k = 0; k < 3 && !near; k++) {
-        v.fromBufferAttribute(pos, ix.getX(i + k)).applyMatrix4(o.matrixWorld);
-        const x = v.x - at.x, z = v.z - at.z, side = x * c - z * s, front = x * s + z * c;
-        near = v.y > 0.012 && v.y < 1.2 && Math.abs(side) < 1.0 && front > -0.65 && front < 1.4;
-      }
-      if (!near) keep.push(ix.getX(i), ix.getX(i + 1), ix.getX(i + 2));
-    }
-    if (keep.length === ix.count) return;
-    saved.push([o, g]);
-    o.geometry = g.clone();
-    o.geometry.setIndex(keep);
-  });
-  return () => { for (const [o, g] of saved) { o.geometry.dispose(); o.geometry = g; } };
-}
-const BEDTIME = { royal: 22, yangban: 22, jungin: 22, commoner: 21 };
+const BEDTIME = { royal: 22, yangban: 22, jungin: 22, commoner: 21, yangban_m: 19 };
 function p_outside(p, a) { return p.x < a.x0 || p.x > a.x1 || p.z < a.z0 || p.z > a.z1; }
 
 // 清紗灯籠の材質（夜に明るくする）
@@ -395,6 +373,7 @@ class Game {
     scene.add(floor);
     this.selChars = CLASSES.map((cls, i) => {
       const ch = buildCharacter(lookFor(cls, genders[cls]));
+      ch.userData.smallHat = true;   // 両班男性の笠は、この画面では小さめに見せる
       ch.position.set(-3.3 + i * 2.2, 0, (i % 2) * -0.3);
       ch.userData.cls = cls;
       scene.add(ch);
@@ -432,6 +411,7 @@ class Game {
     if (i < 0) return;
     const old = this.selChars[i];
     const ch = buildCharacter(lookFor(cls, g));
+    ch.userData.smallHat = true;
     ch.position.copy(old.position);
     ch.rotation.copy(old.rotation);
     ch.userData.cls = cls;
@@ -460,6 +440,11 @@ class Game {
       this.sun = this.lights(scene, 26);
       this.hemi = sun_hemi;
       this.world = new World().build();
+      // 両班男性の外の仕事の道具（祭壇・報告を聞く机）
+      const M = placeManSets(false);
+      scene.add(M.group);
+      this.manSets = M.sets;
+      for (const [x0, x1, z0, z1] of M.cols) this.world.collide((x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0, 0.6, 0, 'furniture');
       scene.add(this.world.group);
       this.npcs = NPCS.map((d) => new Npc(d, this.world));
       this.npcs.forEach((n) => scene.add(n.model));
@@ -562,7 +547,10 @@ class Game {
   // ---------- 建物の中へ ----------
   enterBuilding(b) {
     const g = buildInterior(b.interior, !!b.home);
-    const morning = b.home ? addMorning(g, b.interior, this.cls, buildMeal(this.cls), lookFor(this.cls, this.gender)) : null;
+    // 舎廊채には、いつも布団と衣桁がある。男性の家なら、そこで寝起きする
+    const sets = g.userData.sets, spots = sets ? addMorning(g, b.interior, 'yangban', null, lookFor('yangban', 'm')) : null;
+    const morning = !b.home ? null : spots || addMorning(g, b.interior, this.cls, buildMeal(this.cls), lookFor(this.cls, this.gender));
+    if (sets && !(b.home && !b.night) && this.role === 'yangban_m') for (const c of g.userData.rackClothes) c.visible = false;
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0xfff8e6);
     const iSun = this.lights(scene, 10);
@@ -580,7 +568,10 @@ class Game {
     scene.add(iPlayer);
     // 王女と両班男性の部屋の布団は、寝る動作に合わせたものに替える
     let ownBed = null;
-    if (modelOf(iPlayer) && morning && g.userData.bed) {
+    if (sets && this.role === 'yangban_m') {
+      ownBed = sets.bed;
+      ownBed.visible = !b.home || !!b.night;
+    } else if (modelOf(iPlayer) && morning && g.userData.bed) {
       g.userData.bed.visible = false;
       ownBed = modelOf(iPlayer).bed(lookFor(this.cls, this.gender));
       ownBed.position.copy(morning.bed);
@@ -591,7 +582,7 @@ class Game {
     const collision = new CollisionSystem();
     for (const c of g.userData.colliders) collision.box((c.x0 + c.x1) / 2, (c.z0 + c.z1) / 2, c.x1 - c.x0, c.z1 - c.z0, 3, 0, 'furniture');
     collision.circle(g.userData.host.x, g.userData.host.z, 0.35, 2, 'npc');
-    this.interior = { b, scene, room: g, host, player: iPlayer, colliders: g.userData.colliders, collision, iSun, iHemi, lamp, ownBed };
+    this.interior = { b, scene, room: g, host, player: iPlayer, colliders: g.userData.colliders, collision, iSun, iHemi, lamp, ownBed, spots };
     // 部屋の中の仕事の場所（床の輪）
     const iring = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.72, 40), new THREE.MeshBasicMaterial({ color: 0xf6a96b, transparent: true, opacity: 0.85, depthWrite: false }));
     iring.rotation.x = -Math.PI / 2; iring.visible = false; scene.add(iring);
@@ -653,7 +644,7 @@ class Game {
   sleepNight() {
     // 寝ると1日がおわる。アナウンスして人物を選ぶ画面へ
     if (this.ui.fade) this.ui.fade(true);
-    const tasks = (this.dailyState().done || []).length + ' / ' + (TASKS[this.cls] || []).length;
+    const tasks = (this.dailyState().done || []).length + ' / ' + (TASKS[this.role] || []).length;
     setTimeout(() => {
       if (this.save) this.save.day = (this.save.day || 0) + 1;
       if (this.ui.onNewDay) this.ui.onNewDay();
@@ -670,24 +661,42 @@ class Game {
   }
   // 仕事や体験が終わったら、次の仕事の時間まで時間を早める
   advanceTime() {
-    const list = TASKS[this.cls] || [];
+    const list = TASKS[this.role] || [];
     const done = this.dailyState().done;
     let target = null;
     for (let i = 0; i < list.length; i++) {
       if (done.includes(i)) continue;
-      const [a] = taskHours(this.cls, i);
+      const [a] = taskHours(this.role, i);
       if (a > this.hour + 0.05 && (target === null || a < target)) target = a;
     }
     if (target === null) {
       // 仕事がすべてすんだら、寝る時間まで進める
-      const bt = BEDTIME[this.cls] || 22;
+      const bt = this.role === 'yangban_m' ? 18 : BEDTIME[this.role] || 22;
       if (this.hour < bt) { this.timeWarp = bt + 0.05; if (this.ui.onTimeSkip) this.ui.onTimeSkip(bt); }
       return;
     }
     this.timeWarp = target + 0.05;
     if (this.ui.onTimeSkip) this.ui.onTimeSkip(target);
   }
-  isNight() { const h = this.hour, bt = BEDTIME[this.cls] || 22; return h >= bt || h < 3; }
+  // 予定表の種類：両班の男性は、女性とちがう1日をすごす
+  get role() { return roleOf(this.cls, this.gender); }
+  isNight() {
+    const h = this.hour, bt = BEDTIME[this.role] || 22;
+    // 両班男性は、夕食がすんだら寝る（17〜19時：夕食・就寝）
+    if (this.role === 'yangban_m' && h >= 17 && this.dailyState().done.includes(TASKS.yangban_m.length - 1)) return true;
+    return h >= bt || h < 3;
+  }
+  // 両班男性の場面の道具（いつも置いてある）。客人・小作人は、その仕事の時間だけ来ている
+  updateSets() {
+    const sets = this.mode === 'interior' ? this.interior.room.userData.sets : this.mode === 'world' ? this.manSets : null;
+    if (!sets) return;
+    const man = this.role === 'yangban_m', done = man ? this.dailyState().done : [];
+    for (const [name, g] of Object.entries(sets)) {
+      const i = TASKS.yangban_m.findIndex((k) => YANGBAN_MAN.acts[k.act][0] === name);
+      const here = man && i >= 0 && inHours(taskHours('yangban_m', i), this.hour) && !done.includes(i);
+      for (const o of g.userData.people) o.visible = here;
+    }
+  }
   // 朝ご飯を本当に食べる：お椀とさじを持ち、口へ運んでもぐもぐ
   eatBreakfast(table, done) {
     const it = this.interior, pl = it.player;
@@ -757,9 +766,9 @@ class Game {
     const m = it && it.morning;
     // 建物の中でする仕事（舎廊채で勉強する など）
     if (it && (!m || m.step === 3)) {
-      const ti = currentTask(this.cls, this.hour);
+      const ti = currentTask(this.role, this.hour);
       if (ti >= 0 && !this.dailyState().done.includes(ti)) {
-        const ta = taskAction(this.cls, ti, this.gender);
+        const ta = taskAction(this.role, ti, this.gender);
         if (ta.inside === it.b.id && ta.inAt) return { kind: 'task', idx: ti, x: ta.inAt[0], z: ta.inAt[1], inner: true };
       }
     }
@@ -1058,7 +1067,7 @@ class Game {
       if (act === 'read' && this.mode === 'world') pl.rotation.y += Math.PI;
       // 祭壇やむしろが場面に入っているとき、立ったままのときは敷かない
       let rugOn = () => {};
-      if (this.mode === 'world' && scene !== 'rite') rugOn = () => {
+      if (this.mode === 'world' && scene !== 'rite' && M !== YANGBAN_MAN) rugOn = () => {
         const far = ['guest', 'report'].includes(scenes[part]) ? 1.0 : 0;   // 向かいに人が座るときは、長いむしろ
         const rug = mesh(roundBox(1.5 + far * 0.3, 0.03, 1.9 + far, 0.01), mat(0xd9c48f, { roughness: 0.95 }));
         const edge = mesh(roundBox(1.62 + far * 0.3, 0.02, 2.02 + far, 0.01), mat(0x8c2f35, { roughness: 0.9 }));
@@ -1120,8 +1129,13 @@ class Game {
     // 手伝いの人や、動く道具（その動作で何をしているかがわかるように）
     const fxv = Math.sin(pl.rotation.y), fzv = Math.cos(pl.rotation.y);
     if (scene && M === YANGBAN_MAN) {
-      // 客人や小作人は、場面の中にいる。部屋では、場面の机と重なる家具をしまう
-      if (this.mode === 'interior') { const back = clearFloor(this.interior.room, pl.position, pl.rotation.y); extras.push({ obj: { parent: null }, end: back }); }
+      // 置いてある道具は、場面のあいだ、動く道具（同じ所にある）と入れかわる
+      const set = (this.mode === 'interior' ? this.interior.room.userData.sets || {} : this.manSets)[scene];
+      if (set) {
+        pl.position.y = set.position.y;
+        set.visible = false;
+        extras.push({ obj: { parent: null }, end: () => { set.visible = true; } });
+      }
     } else if (act === 'direct') {
       // 안채で使用人に指図する：使用人がおじぎをして、かごを運んでいく
       const sv = buildCharacter(NPC_LOOKS.villager);
@@ -1478,7 +1492,11 @@ class Game {
       for (const o of a.props) o.parent && o.parent.remove(o);
       for (const e of a.extras || []) { if (e.end) e.end(); e.obj.parent && e.obj.parent.remove(e.obj); }
       pl.traverse((o) => { if (o.userData.hiddenForAction) { o.visible = true; o.userData.hiddenForAction = false; } });
-      if (pl.userData.seated) { pl.userData.seated = false; pl.position.y = 0; pl.position.z += 0.5; }
+      if (pl.userData.seated) { pl.userData.seated = false; pl.position.y = 0;
+        // 両班男性は、机にぶつからないように後ろへ立つ
+        if (pl.userData.yangban) { pl.position.x -= Math.sin(pl.rotation.y) * 0.4; pl.position.z -= Math.cos(pl.rotation.y) * 0.4; this.interior.collision.resolve(pl.position, 0.45); }
+        else pl.position.z += 0.5;
+      }
       for (const n of this.npcs) if (n.hiddenByAction) { n.model.visible = true; n.hiddenByAction = false; }
       if (a.fp) a.fp.g.parent && a.fp.g.parent.remove(a.fp.g);
       pl.visible = true;
@@ -1556,9 +1574,9 @@ class Game {
     let nh = this.hour + dt * HOURS_PER_SEC;
     // 今の時間の仕事をすませるまでは、その時間帯から先へ進まない
     if (this.timeWarp == null && this.cls && (this.mode === 'world' || this.mode === 'interior') && this.save) {
-      const ti = currentTask(this.cls, this.hour);
+      const ti = currentTask(this.role, this.hour);
       if (ti >= 0 && !this.dailyState().done.includes(ti)) {
-        const [, end] = taskHours(this.cls, ti);
+        const [, end] = taskHours(this.role, ti);
         const lim = end - 0.02;
         if (this.hour <= lim) nh = Math.min(nh, lim);
       }
@@ -1590,6 +1608,7 @@ class Game {
   updateWorld(dt, t) {
     const p = this.player.position;
     this.tickTime(dt);
+    this.updateSets();
     if (this.entering) {
       const en = this.entering;
       en.t -= dt;
@@ -1676,13 +1695,13 @@ class Game {
   dailyState() {
     const s = this.save;
     if (!s) return { done: [] };
-    if (!s.daily || s.daily.day !== (s.day || 0) || s.daily.cls !== this.cls) s.daily = { day: s.day || 0, cls: this.cls, done: [] };
+    if (!s.daily || s.daily.day !== (s.day || 0) || s.daily.cls !== this.role) s.daily = { day: s.day || 0, cls: this.role, done: [] };
     return s.daily;
   }
   // 今の行き先：今の時間の仕事（まだなら）→ まだの体験場所のうち近いもの
   updateGoal(dt, t) {
     const p = this.player.position;
-    const ti = currentTask(this.cls, this.hour);
+    const ti = currentTask(this.role, this.hour);
     const daily = this.dailyState();
     let goal = null;
     if (this.isNight()) {
@@ -1692,8 +1711,8 @@ class Game {
       const [x, z] = hb.exit ? [hb.exit.x, hb.exit.z] : r ? r[r.length - 1] : [hb.x, hb.z + hb.r * 0.7];
       goal = { kind: 'home', b: hb, x, z };
     } else if (ti >= 0 && !daily.done.includes(ti)) {
-      const [x, z] = taskSpot(this.cls, ti, this.gender);
-      const ta = taskAction(this.cls, ti, this.gender);
+      const [x, z] = taskSpot(this.role, ti, this.gender);
+      const ta = taskAction(this.role, ti, this.gender);
       goal = { kind: 'task', idx: ti, x, z, inside: ta.inside || null };
     } else if (this.todo && this.todo.length) {
       let bd = Infinity;
@@ -1706,14 +1725,14 @@ class Game {
     }
     if (!goal) {
       // 矢印を切らさない：次の仕事の場所へ（その時間になったらできる）
-      const list = TASKS[this.cls] || [];
+      const list = TASKS[this.role] || [];
       let best = null;
       for (let i = 0; i < list.length; i++) {
         if (daily.done.includes(i)) continue;
-        const [a] = taskHours(this.cls, i);
+        const [a] = taskHours(this.role, i);
         if (a > this.hour && (!best || a < best.a)) best = { i, a };
       }
-      if (best) { const [x, z] = taskSpot(this.cls, best.i, this.gender); goal = { kind: 'next', idx: best.i, at: best.a, x, z }; }
+      if (best) { const [x, z] = taskSpot(this.role, best.i, this.gender); goal = { kind: 'next', idx: best.i, at: best.a, x, z }; }
       else { const hb = this.homeBuilding(); goal = { kind: 'home', b: hb, x: hb.exit ? hb.exit.x : hb.x, z: hb.exit ? hb.exit.z : hb.z + hb.r * 0.7 }; }
     }
     this.goal = goal;
@@ -1804,7 +1823,7 @@ class Game {
       setTimeout(() => { if (this.interior) this.interior.player.userData.anim.bow = 0; }, 500);
       const show = () => this.ui.onMorning(near.step, this.cls, () => {
         if (!this.interior || this.interior.morning !== mo) return;
-        mo.step = near.step === 'dress' ? 2 : 3;
+        mo.step = near.step === 'dress' && this.role !== 'yangban_m' ? 2 : 3;   // 両班男性の食事は夕食だけ
         this.ui.onMorningStep && this.ui.onMorningStep(mo.step);
       });
       if (near.step === 'dress') { this.focusPoint = null; this.changeClothes(show); }
@@ -1818,12 +1837,13 @@ class Game {
     } else if (near.type === 'task') {
       if (this.action) return;
       // 本当にその仕事をする（動作のあとで説明が出る）
-      const ta = taskAction(this.cls, near.idx, this.gender);
+      const ta = taskAction(this.role, near.idx, this.gender);
       const inner = this.mode === 'interior';
       const { act } = ta;
       // 部屋の中の机では、座布団に座って本を読む
       if (inner && ta.inAt) { this.interior.player.position.set(ta.inAt[0], modelOf(this.interior.player) || act === 'munan' ? 0 : -0.22, ta.inAt[1]); this.interior.player.userData.seated = true; }
       const face = inner ? ta.inFace : ta.face;
+      if (!inner && this.role === 'yangban_m') { const [x, z] = taskSpot(this.role, near.idx); this.player.position.x = x; this.player.position.z = z; }
       this.startAction(act, face, () => {
         const daily = this.dailyState();
         if (!daily.done.includes(near.idx)) daily.done.push(near.idx);
@@ -1854,6 +1874,9 @@ class Game {
       this.ui.onFrame(this);
       return;
     }
+    // 夕食がすんで夜になったら、そのまま布団で寝られる
+    if (it.spots && it.ownBed && (!it.morning || it.morning.step === 3) && this.isNight()) it.morning = { step: 'sleep', spots: it.spots, stand: 1 };
+    this.updateSets();
     const mo = it.morning;
     if (mo && mo.step === 0) {
       // まだ寝ている：自分の目線で、屋根裏（天井）を見上げる

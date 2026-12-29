@@ -33,6 +33,9 @@ GitHub Pages でも公開できますが、サーバーが動かないため1人
 | 王女の3Dデータ | `src/js/princess-data.js`（Blender から自動で作ったファイル。直接編集しない） |
 | 両班男性（両班・男の子）の動き・歩く速さ・表情 | `src/js/yangban-man.js`（`WALK_CYCLE` `RUN_CYCLE` が2歩にかかる秒数。祖先への礼・勉強・詩文・客人・土地・報告・食事・就寝は Blender の動作を場面として再生する） |
 | 両班男性の3Dデータ | `src/js/yangban-man-data.js`（Blender から自動で作ったファイル。直接編集しない） |
+| 両班男性の仕事の道具（机・お膳・茶器・布団など）の置き場所 | `src/js/yangban-sets.js`（場所と時間は `src/js/daily.js` の `yangban_m`） |
+| 農民（小作人）の動き | `src/js/yangban-man.js` の `buildFarmer` / `poseFarmer` |
+| 身分を選ぶ画面での笠の大きさ | `src/js/yangban-man.js` の `HAT_SMALL` |
 | 王宮と木 | `src/js/palace.js`（外観・部屋・当たり判定） |
 | 王宮の3Dデータ | `src/js/palace-data.js`（Blender から自動で作ったファイル。直接編集しない） |
 | 体験ミッションとクイズ | `src/js/missions.js`, `src/js/missions-text.js` |

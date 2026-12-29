@@ -6,7 +6,7 @@ import { MissionRunner, MISSION_IDS, badgeSVG, missionId, missionCls } from './m
 import { mt, colon } from './missions-text.js';
 import { hl } from './terms.js';
 import { lt, clockText, scheduleIndex, SCHEDULE_HOURS, shichenOf } from './life-text.js';
-import { TASK_COINS, TASK_POINTS, MISSION_COINS, START_COINS, MARKET_OPEN, ITEMS, inHours, dt as dtx, taskText, itemText, currentTask, TASKS } from './daily.js';
+import { TASK_COINS, TASK_POINTS, MISSION_COINS, START_COINS, MARKET_OPEN, ITEMS, inHours, dt as dtx, taskText, itemText, currentTask, TASKS, roleOf } from './daily.js';
 import { itemSVG } from './illust.js';
 import { cleanNick, cleanRoom, newRoomCode, detectServer, hasClaudeRoom } from './multiplayer.js';
 import { xt } from './extra-text.js';
@@ -408,7 +408,7 @@ const ui = {
     persist(); updateCoins(); updateScore();
     const reward = `<p class="task-reward"><span class="coin-ico"></span>${esc(dtx('ui.reward', { c: TASK_COINS, p: TASK_POINTS }))}</p>`;
     openDialog(`${dtx('ui.taskNow')} · ${name}`, '', `<p class="task-text">${hl(text)}</p>${reward}`);
-    const left = (TASKS[cls] || []).length - ((game.save.daily && game.save.daily.done.length) || 0);
+    const left = (TASKS[roleOf(cls, gender)] || []).length - ((game.save.daily && game.save.daily.done.length) || 0);
     if (left <= 0) setTimeout(() => toast(dtx('ui.dailyAll')), 400);
   },
   onStall(stall, hour) { openShop(stall, hour); },
@@ -575,12 +575,12 @@ document.querySelectorAll('#emote-bar .emote-btn').forEach((b) => b.addEventList
 function updateClock(g) {
   if (!g || g.hour === undefined) return;
   const h = g.hour;
-  const key = `${Math.floor(h * 6)}|${g.cls}|${document.documentElement.lang}`; // 10分ごとに書き換える
+  const key = `${Math.floor(h * 6)}|${roleOf(g.cls, g.gender)}|${document.documentElement.lang}`; // 10分ごとに書き換える
   if (key === lastClock) return;
   lastClock = key;
   $('clock-text').textContent = clockText(h);
-  const i = scheduleIndex(g.cls, h);
-  const act = i >= 0 ? lt(`sched.${g.cls}.${i}`) : lt('ui.sleep');
+  const i = scheduleIndex(roleOf(g.cls, g.gender), h);
+  const act = i >= 0 ? lt(`sched.${roleOf(g.cls, g.gender)}.${i}`) : lt('ui.sleep');
   $('clock-now').textContent = `${lt('ui.nowDoing').replace('{cls}', t('cls_' + g.cls))} ${act}`;
   // 昼は太陽、夕方は夕日、夜は月の印
   const ico = h >= 5 && h < 17 ? 'sun' : h >= 17 && h < 19.5 ? 'dusk' : 'moon';
@@ -606,11 +606,12 @@ function renderLife() {
     tabs.appendChild(b);
   }
   const h = game && game.hour !== undefined ? game.hour : -1;
-  const nowIdx = h >= 0 ? scheduleIndex(cur, h) : -1;
-  const rows = SCHEDULE_HOURS[cur].map(([a, b], i) => `
+  const key = roleOf(cur, genderOf(cur));   // 両班は、男性と女性で予定がちがう
+  const nowIdx = h >= 0 ? scheduleIndex(key, h) : -1;
+  const rows = SCHEDULE_HOURS[key].map(([a, b], i) => `
     <li class="sch-row ${i === nowIdx ? 'now' : ''}">
       <div class="sch-time"><b>${esc(hourRange(a, b))}</b><span>${esc(shichenOf(a))}</span>${i === nowIdx ? `<em>${esc(lt('ui.now'))}</em>` : ''}</div>
-      <p class="sch-act">${hl(lt(`sched.${cur}.${i}`))}</p>
+      <p class="sch-act">${hl(lt(`sched.${key}.${i}`))}</p>
       ${game && game.hour !== undefined ? `<button type="button" class="sch-go" data-h="${a}">${esc(lt('ui.goTime'))}</button>` : ''}
     </li>`).join('');
   $('life-body').innerHTML = `

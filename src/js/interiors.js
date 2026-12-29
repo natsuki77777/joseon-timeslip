@@ -5,6 +5,7 @@ import { buildCharacter } from './character.js';
 import { NPC_LOOKS } from './data.js';
 import { palaceRoom } from './palace.js';
 import { yangbanRoom } from './yangban.js';
+import { placeManSets } from './yangban-sets.js';
 
 const W = 12, D = 9, H = 3.4;
 
@@ -497,7 +498,7 @@ function gardenView(w) {
 // 両班の屋敷の部屋：同じく Blender で作った部屋（yangban.js）
 // door=出入口の x, spawnZ=入った所の z, frontZ=前の壁の z（縁側のある棟）, wide=横に長い棟
 const YANGBAN_ROOMS = {
-  yangban: { host: [0, -2.1], lamps: [[-5.25, 0], [0, 0.28], [5.25, 0]], extra: [], spawnZ: 0.77, frontZ: 1.68 },
+  yangban: { host: [-1.2, -2.2], lamps: [[-5.25, 0], [0, 0.28], [5.25, 0]], extra: [], spawnZ: 0.77, frontZ: 1.68 },
   anchae: { host: [2.94, -2.45], lamps: [[-8.4, 0], [-3.08, 0], [2.94, 0], [8.82, 0]], extra: [], door: 2.94, spawnZ: 1.33, frontZ: 1.96 },
   ykitchen: { host: [3.29, 0.28], lamps: [[-2.1, 0], [2.24, 0]], extra: [], door: -0.84, spawnZ: 1.26 },
   sadang: { host: [3.36, 1.26], lamps: [[-1.82, -0.14], [1.82, -0.14]], extra: [], spawnZ: 1.05, exitZ: 1.89 },
@@ -507,6 +508,7 @@ const YANGBAN_ROOMS = {
   haengnang: { host: [1.68, -0.14], lamps: [[-6.86, 0], [-2.24, 0], [2.24, 0], [6.86, 0]], extra: [], door: -2.31, spawnZ: 0.84, exitZ: 1.89 },
 };
 function buildPalaceRoom(type, home) {
+  if (type === 'yangban') home = false;   // 舎廊채は、朝も昼も同じ家具
   const def = PALACE_ROOMS[type] || YANGBAN_ROOMS[type], R = PALACE_ROOMS[type] ? palaceRoom(type) : yangbanRoom(type, home), g = R.group, { w, d, h } = R;
   const doorX = def.door || 0, exitZ = def.exitZ ?? d / 2 - 0.75;
   g.userData.frontZ = def.frontZ;
@@ -551,6 +553,13 @@ function buildPalaceRoom(type, home) {
   const box = ([x, z, bw, bd]) => ({ x0: x - bw / 2, x1: x + bw / 2, z0: z - bd / 2, z1: z + bd / 2, h: 0 });
   g.userData.colliders = [[0, -d / 2, w, 0.6], [-w / 2, 0, 0.5, d], [w / 2, 0, 0.5, d], [0, d / 2 + 0.3, w, 0.6], ...def.extra].map(box)
     .concat(R.cols.map(([x0, x1, z0, z1]) => ({ x0, x1, z0, z1, h: 0 })));
+  if (type === 'yangban') {
+    // 両班男性の場面の道具（書案・茶のお膳・夕食のお膳・布団）を、はじめから置いておく
+    const M = placeManSets(true);
+    g.add(M.group);
+    g.userData.sets = M.sets;
+    g.userData.colliders.push(...M.cols.map(([x0, x1, z0, z1]) => ({ x0, x1, z0, z1, h: 0 })));
+  }
   g.userData.host = new THREE.Vector3(def.host[0], 0, def.host[1]);
   g.userData.spawn = new THREE.Vector3(doorX, 0, def.spawnZ ?? d / 2 - 1.9);
   return g;
@@ -577,7 +586,7 @@ const ROOM = { w: W, d: D };
 // 朝のはじまり用の家具：寝ている布団、着がえる衣桁（횃대）、朝ご飯のお膳
 const MORNING = {
   chimjeon: { bed: [0, -3.7, 0.34], bedBuilt: true, rack: [-2.4, -1.9], meal: [2.2, -0.9] },
-  yangban: { bed: [4.6, -0.75, 0], rack: [7.15, -0.5], meal: [0, -0.5] },
+  yangban: { bed: [3.95, -0.75, 0], bedBuilt: true, rack: [7.15, 0.7], meal: [6.0, -0.9] },
   anchae: { bed: [-8.7, -0.6, 0], rack: [-10.9, 1.2], meal: [2.94, -0.8] },
   jhome: { bed: [-2.6, -2.2, 0], rack: [-5.3, 1.2], meal: [2.4, 0.6] },
   house: { bed: [3.6, 1.0, 0], rack: [1.4, -3.9], meal: [-2.8, 0.8] },
