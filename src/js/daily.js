@@ -15,13 +15,12 @@ const TASKS = {
   ],
   // 両班の男性（女性は下の yangban）
   yangban_m: [
-    { block: 0, at: [-55.3, -12.4], act: 'keunjeol', face: [-55.3, -20.7] },
+    { block: 0, at: [-55.3, -16], act: 'keunjeol', face: [-55.3, -20.7], inside: 'sadang', inAt: [0, 1.93], inFace: [0, -2], inCam: [-0.15, 1] },
     { block: 1, at: [-57.1, 11.5], act: 'read', face: [-57.1, 6.8], inside: 'yangban', inAt: [-6.3, 0.3], inFace: [-6.3, -3] },
     { block: 2, at: [-57.1, 11.5], act: 'poem', face: [-57.1, 6.8], inside: 'yangban', inAt: [-4.25, 0.3], inFace: [-4.25, -3] },
     { block: 3, at: [-57.1, 11.5], act: 'greet', face: [-57.1, 6.8], inside: 'yangban', inAt: [1.55, -0.95], inFace: [-3, -0.95] },
     { block: 4, at: [-1.3, 41], act: 'inspect', face: [-7, 41] },
-    { block: 5, at: [-46.5, 11.4], act: 'report', face: [-46.5, 20] },
-    { block: 6, at: [-57.1, 11.5], act: 'eat', face: [-57.1, 6.8], inside: 'yangban', inAt: [6.0, -1.55], inFace: [6.0, 3] },
+    { block: 5, at: [-57.1, 11.5], act: 'eat', face: [-57.1, 6.8], inside: 'yangban', inAt: [6.0, -1.55], inFace: [6.0, 3] },
   ],
   yangban: [
     { block: 0, at: [-55.3, -12.4], act: 'keunjeol', face: [-55.3, -20.7] },
@@ -99,12 +98,11 @@ const ja = {
       ['夕方の問安', 'もう一度大妃殿へ行き、大妃に夕方の「問安」をしました。そのあと部屋で読書をします。'],
     ],
     yangban_m: [
-      ["祖先への礼", "祠堂の前で、祖先の位牌に深く頭を下げて礼をしました。儒教では祖先をまつることがとても大切でした。"],
+      ["祖先への礼", "祠堂の中で、祖先の位牌に深く頭を下げて礼をしました。儒教では祖先をまつることがとても大切でした。"],
       ["儒学の勉強", "舎廊채で儒学の本『論語』を読みました。科挙（官僚になる試験）では、儒学の知識が問われました。"],
       ["詩文の練習", "筆に墨をつけて、漢詩を書きました。詩や文章を上手に書くことは、両班の大切な教養でした。"],
       ["客人の接待", "舎廊채に客を迎え、お茶をすすめながら学問や政治を語り合いました。"],
-      ["土地の管理", "小作人「旦那様、今年の稲はよく育っています。」――帳面を手に村の田畑を見回りました。両班の多くは土地を持つ地主でした。"],
-      ["小作人や使用人の報告", "屋敷の庭で、小作人から作物のでき具合の報告を受け、書きつけを確かめました。"],
+      ["土地の管理", "帳面を手に村の田畑を見回りました。両班の多くは土地を持つ地主でした。"],
       ["夕食・就寝", "お膳いっぱいの夕食を食べました。このあとは布団で休みます。"],
     ],
     yangban: [
@@ -153,12 +151,11 @@ const ko = {
       ['저녁 문안', '다시 대비전으로 가서 대비께 저녁 「문안」을 드렸어요. 그 뒤 방에서 책을 읽어요.'],
     ],
     yangban_m: [
-      ["조상께 드리는 예", "사당 앞에서 조상의 신주에 깊이 절을 올렸어요. 유교에서는 조상을 모시는 일이 매우 중요했어요."],
+      ["조상께 드리는 예", "사당 안에서 조상의 신주에 깊이 절을 올렸어요. 유교에서는 조상을 모시는 일이 매우 중요했어요."],
       ["유학 공부", "사랑채에서 유학 책 『논어』를 읽었어요. 과거(관리가 되는 시험)에서는 유학 지식을 물었어요."],
       ["시문 연습", "붓에 먹을 묻혀 한시를 썼어요. 시와 글을 잘 짓는 것은 양반의 중요한 교양이었어요."],
       ["손님 접대", "사랑채에 손님을 맞아 차를 권하며 학문과 정치를 이야기했어요."],
-      ["토지 관리", "소작인 「나으리, 올해 벼가 잘 자라고 있습니다.」――장부를 들고 마을 논밭을 둘러보았어요. 많은 양반은 땅을 가진 지주였어요."],
-      ["소작인과 하인의 보고", "집 마당에서 소작인에게 농사 상황을 보고받고 문서를 확인했어요."],
+      ["토지 관리", "장부를 들고 마을 논밭을 둘러보았어요. 많은 양반은 땅을 가진 지주였어요."],
       ["저녁 식사·취침", "상 가득 차린 저녁을 먹었어요. 이제 이불에서 쉬어요."],
     ],
     yangban: [
@@ -207,12 +204,11 @@ const en = {
       ['Evening greeting', 'You went back to the Queen Dowager’s Hall for the evening munan. After that you read books in your room.'],
     ],
     yangban_m: [
-      ["Honoring the ancestors", "In front of the sadang shrine you bowed deeply to the ancestral tablets. Honoring ancestors was central to Confucianism."],
+      ["Honoring the ancestors", "Inside the sadang shrine you bowed deeply to the ancestral tablets. Honoring ancestors was central to Confucianism."],
       ["Confucian study", "In the sarangchae you read the Analects. The gwageo civil service exam tested knowledge of the Confucian classics."],
       ["Writing poetry", "You dipped the brush in ink and wrote a Chinese-style poem. Writing fine poems and prose was an important skill for yangban."],
       ["Receiving a guest", "You welcomed a guest to the sarangchae, served tea, and talked about learning and politics."],
-      ["Managing the land", "Tenant farmer: “Master, the rice is growing well this year.” — Ledger in hand, you looked over the village fields. Many yangban were landowners."],
-      ["Reports from tenants and servants", "In the yard of the house you heard a tenant farmer’s report on the crops and checked the written record."],
+      ["Managing the land", "Ledger in hand, you looked over the village fields. Many yangban were landowners."],
       ["Dinner and sleep", "You ate dinner from a table full of dishes. Now it is time to rest."],
     ],
     yangban: [
@@ -261,12 +257,11 @@ const zh = {
       ['傍晚问安', '再次前往大妃殿，向大妃行傍晚的“问安”，然后回房读书。'],
     ],
     yangban_m: [
-      ["祭拜祖先", "在祠堂前向祖先的牌位深深行礼。儒教非常重视祭祀祖先。"],
+      ["祭拜祖先", "在祠堂里向祖先的牌位深深行礼。儒教非常重视祭祀祖先。"],
       ["学习儒学", "在舍廊채读了儒学书籍《论语》。科举（成为官员的考试）会考儒学知识。"],
       ["练习诗文", "用毛笔蘸墨写了汉诗。写好诗文是两班重要的教养。"],
       ["接待客人", "在舍廊채迎接客人，一边请客人喝茶，一边谈论学问和政治。"],
-      ["管理土地", "佃农：“老爷，今年的稻子长得很好。”——拿着账本查看了村里的田地。许多两班是拥有土地的地主。"],
-      ["听取佃农和仆人的报告", "在宅院里听佃农报告庄稼的情况，并查看了文书。"],
+      ["管理土地", "拿着账本查看了村里的田地。许多两班是拥有土地的地主。"],
       ["晚餐·就寝", "吃了满满一桌的晚餐。接下来就在被褥里休息。"],
     ],
     yangban: [
@@ -315,12 +310,11 @@ const vi = {
       ['Vấn an buổi chiều', 'Bạn lại đến điện Đại phi để vấn an buổi chiều, rồi về phòng đọc sách.'],
     ],
     yangban_m: [
-      ["Lễ tổ tiên", "Trước từ đường, bạn cúi lạy bài vị tổ tiên. Thờ cúng tổ tiên rất quan trọng trong Nho giáo."],
+      ["Lễ tổ tiên", "Trong từ đường, bạn cúi lạy bài vị tổ tiên. Thờ cúng tổ tiên rất quan trọng trong Nho giáo."],
       ["Học Nho học", "Ở sarangchae, bạn đọc sách Luận ngữ. Khoa cử (kỳ thi làm quan) hỏi về kiến thức Nho học."],
       ["Luyện thơ văn", "Bạn chấm mực và viết một bài thơ chữ Hán. Viết thơ văn hay là học vấn quan trọng của yangban."],
       ["Tiếp khách", "Bạn đón khách ở sarangchae, mời trà và bàn về học vấn, chính sự."],
-      ["Quản lý ruộng đất", "Tá điền: “Thưa ông, năm nay lúa lên tốt lắm ạ.” — Bạn cầm sổ đi xem ruộng làng. Nhiều yangban là địa chủ."],
-      ["Nghe tá điền và người hầu báo cáo", "Ở sân nhà, bạn nghe tá điền báo cáo về mùa màng và xem lại giấy tờ."],
+      ["Quản lý ruộng đất", "Bạn cầm sổ đi xem ruộng làng. Nhiều yangban là địa chủ."],
       ["Bữa tối và đi ngủ", "Bạn ăn bữa tối với mâm cơm đầy món. Giờ là lúc nghỉ ngơi."],
     ],
     yangban: [

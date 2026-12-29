@@ -17,6 +17,9 @@ const FIELD_X = -42, FIELD_Z = 3.8;
 // 入れる建物（id は data.js の BUILDINGS と同じ）→ 書き出した名前
 const HOUSES = { yangban: 'sarang', anchae: 'an', ykitchen: 'puok', sadang: 'sadang', ystore: 'store', haengnang: 'haeng', gwang: 'gwang', bakkat: 'bak' };
 
+// 置かない木：西の庭（舎廊채の西がわ）の松と欅
+const NO_TREES = ['松2', '欅2'];
+
 // ---------------- 外観 ----------------
 function buildYangban(world) {
   const root = new THREE.Group();
@@ -52,6 +55,7 @@ function buildYangban(world) {
     world.doors[id] = { group: g, leaves, open: 0, target: 0, closeAt: 0 };
   }
   for (const [key, x, y, rz, s] of META.inst) {
+    if (NO_TREES.includes(key)) continue;
     const r = world.grove.add(key, OX + x, 0, OZ - y, rz, s);
     world.collideCircle(OX + x, OZ - y, r, 3, 'tree');
   }
@@ -146,6 +150,25 @@ function clear(g, areas) {
     o.geometry.setIndex(keep);
   });
 }
+// 物を少し動かす：部屋の [x0, x1, z0, z1] にまるごと入っている形を、z の向きに dz だけ
+// 祠堂：前の小さな台は、両班男性が礼をするときに頭が当たらないよう、供え物の台に寄せる
+const SHIFT = { sadang: { area: [-0.45, 0.45, 0.7, 1.2], dz: -0.24 } };
+function shift(g, { area: [x0, x1, z0, z1], dz }) {
+  g.updateMatrixWorld(true);
+  const v = new THREE.Vector3(), inside = () => v.x > x0 && v.x < x1 && v.z > z0 && v.z < z1 && v.y < 1.2;
+  g.traverse((o) => {
+    if (!o.isMesh || !o.geometry.index) return;
+    const ix = o.geometry.index, pos = o.geometry.attributes.position, move = new Set();
+    for (let i = 0; i < ix.count; i += 3) {
+      const t = [0, 1, 2].map((k) => ix.getX(i + k));
+      if (t.every((j) => { v.fromBufferAttribute(pos, j).applyMatrix4(o.matrixWorld); return inside(); })) t.forEach((j) => move.add(j));
+    }
+    if (!move.size) return;
+    o.geometry = o.geometry.clone();
+    const to = o.geometry.attributes.position, inv = o.matrixWorld.clone().invert();
+    for (const j of move) { v.fromBufferAttribute(pos, j).applyMatrix4(o.matrixWorld); v.z += dz; v.applyMatrix4(inv); to.setXYZ(j, v.x, v.y, v.z); }
+  });
+}
 const WALK_OVER = ['米の籠', '硯', '針箱', '針山', '本', '桶'];
 // rooms: 原点は部屋の真ん中の床、奥が -z。morning=true のときは、朝の布団とお膳を置く所の家具をしまう
 function yangbanRoom(id, morning) {
@@ -157,9 +180,12 @@ function yangbanRoom(id, morning) {
   g.add(...parts);
   const areas = CLEAR[id] || [];
   if (areas.length) clear(g, areas);
+  const S = SHIFT[id];
+  if (S) shift(g, S);
   const front = group('front_' + key, { cast: false }), ceil = group('ceil_' + key, { cast: false });
   g.add(front, ceil);
-  const cols = META.cols[key].filter(([n, m]) => !(m && morning) && !WALK_OVER.includes(n)).map((c) => c.slice(2)).filter(([x0, x1, z0, z1]) => !areas.some((a) => (x0 + x1) / 2 > a[0] && (x0 + x1) / 2 < a[1] && (z0 + z1) / 2 > a[2] && (z0 + z1) / 2 < a[3])).concat(WALLS[id] || []);
+  const cols = META.cols[key].filter(([n, m]) => !(m && morning) && !WALK_OVER.includes(n)).map((c) => c.slice(2)).filter(([x0, x1, z0, z1]) => !areas.some((a) => (x0 + x1) / 2 > a[0] && (x0 + x1) / 2 < a[1] && (z0 + z1) / 2 > a[2] && (z0 + z1) / 2 < a[3])).concat(WALLS[id] || [])
+    .map((c) => (S && c[0] > S.area[0] && c[1] < S.area[1] && c[2] > S.area[2] && c[3] < S.area[3] ? [c[0], c[1], c[2] + S.dz, c[3] + S.dz] : c));
   return { group: g, front, ceil, w: info.w, d: info.d, h: info.hc, cols };
 }
 

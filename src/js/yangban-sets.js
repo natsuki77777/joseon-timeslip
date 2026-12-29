@@ -1,27 +1,17 @@
-// 両班男性の仕事の道具（机・茶器・お膳とご飯・布団・祭壇など）を、はじめから部屋や庭に置いておく
+// 両班男性の仕事の道具（机・茶器・お膳とご飯・布団など）を、はじめから部屋に置いておく
 import * as THREE from '../lib/three.module.min.js';
 import { manProps } from './yangban-man.js';
 import { TASKS } from './daily.js';
 import { lookFor } from './data.js';
 
-const SCENE = { keunjeol: 'rite', read: 'read', poem: 'poem', greet: 'guest', inspect: 'land', report: 'report', eat: 'meal' };
-// 外で座る場面のむしろ
-function rug() {
-  const g = new THREE.Group();
-  const top = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.03, 3.1), new THREE.MeshStandardMaterial({ color: 0xd9c48f, roughness: 0.95 }));
-  const edge = new THREE.Mesh(new THREE.BoxGeometry(2.22, 0.02, 3.22), new THREE.MeshStandardMaterial({ color: 0x8c2f35, roughness: 0.9 }));
-  top.position.set(0, -0.015, 0.75); edge.position.set(0, -0.025, 0.75);
-  top.receiveShadow = edge.receiveShadow = true;
-  g.add(top, edge);
-  return g;
-}
+// 祖先への礼は祠堂の中の祭壇に向かって行うので、ここでは何も置かない
+const SCENE = { read: 'read', poem: 'poem', greet: 'guest', inspect: 'land', eat: 'meal' };
 // indoor=true なら舎廊채の部屋、false なら外。場面が始まる位置・向き（daily.js）に合わせて置く
 function placeManSets(indoor) {
   const group = new THREE.Group(), sets = {}, cols = [], look = lookFor('yangban', 'm');
   for (const k of TASKS.yangban_m) {
-    if (!!k.inside !== indoor) continue;
+    if (!SCENE[k.act] || !!k.inside !== indoor) continue;
     const name = SCENE[k.act], g = manProps(name, look), at = indoor ? k.inAt : k.at, to = indoor ? k.inFace : k.face;
-    if (name === 'report') { g.add(rug()); g.position.y = 0.05; }
     g.position.x = at[0]; g.position.z = at[1];
     g.rotation.y = Math.atan2(to[0] - at[0], to[1] - at[1]);
     for (const o of g.userData.people) o.visible = false;

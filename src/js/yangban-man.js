@@ -370,7 +370,7 @@ function apply(ch, pose) {
 }
 
 // ---------------- 場面（Blender で作った動作をそのまま再生する） ----------------
-// rite=祖先への礼, read=儒学の勉強, poem=詩文の練習, guest=客人の接待, land=土地の管理, report=小作人の報告, meal=食事, bed=就寝
+// rite=祖先への礼, read=儒学の勉強, poem=詩文の練習, guest=客人の接待, land=土地の管理, meal=食事, bed=就寝
 // 場面を始める。長さ（秒）を返す。speed を負にすると逆に動く
 function startScene(ch, name, { at = 0, speed = 1 } = {}) {
   const P = ch.userData.yangban, from = P.out;
@@ -418,11 +418,11 @@ function poseScene(ch, dt) {
   P.blob.visible = S.name !== 'bed';
   return pose;
 }
-// 場面の道具（机・お膳とご飯・茶器・本・祭壇・布団など）を、はじめから置いておく。場面が始まる所と同じ位置になる
-// 本・筆・報告書は、机の上に寝かせておく。まわりの人（客人・小作人）は userData.people で出し入れする
+// 場面の道具（机・お膳とご飯・茶器・本・布団など）を、はじめから置いておく。場面が始まる所と同じ位置になる
+// 本・筆は、机の上に寝かせておく。まわりの人（客人・小作人）は userData.people で出し入れする
 // 手に持つ道具 → [上へ向ける向き（体から見て）, 机の上での位置 x, z]
-const LAY = { read: 'pages', poem: 'brush', report: 'pages', meal: 'sticks', guest: null };
-const LAY_AT = { read: [0, 0.72], poem: [0.3, 0.7], report: [0, 0.72], meal: [-0.1, 0.53] };
+const LAY = { read: 'pages', poem: 'brush', meal: 'sticks', guest: null };
+const LAY_AT = { read: [0, 0.72], poem: [0.3, 0.7], meal: [-0.1, 0.53] };
 const DESK_Y = 0.425;
 function manProps(name, look) {
   const g = new THREE.Group(), frame = new THREE.Group(), held = name in LAY, s = look.height * SIZE;
@@ -445,7 +445,7 @@ function manProps(name, look) {
     lay.updateMatrixWorld(true);
     // 紙の面（いちばん多くの面が向いている向き）を上へ。筆は横に寝かせる
     if (LAY[name] === 'pages') {
-      const leaf = set.parts.find(({ p }) => /Book_Pages|Report_Paper/.test(p.name) && !p.node.startsWith('Scene')).m, no = leaf.geometry.attributes.normal, M = new THREE.Matrix4().multiplyMatrices(inv, leaf.matrixWorld);
+      const leaf = set.parts.find(({ p }) => /Book_Pages/.test(p.name) && !p.node.startsWith('Scene')).m, no = leaf.geometry.attributes.normal, M = new THREE.Matrix4().multiplyMatrices(inv, leaf.matrixWorld);
       for (let i = 0; i < no.count; i++) { v.fromBufferAttribute(no, i).transformDirection(M); n.sub(v); }
       q.setFromUnitVectors(n.normalize(), new THREE.Vector3(0, 1, 0));
     } else if (LAY[name] === 'brush') q.setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2);
