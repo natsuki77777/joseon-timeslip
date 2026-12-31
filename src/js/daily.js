@@ -22,6 +22,14 @@ const TASKS = {
     { block: 4, at: [-1.3, 41], act: 'inspect', face: [-7, 41] },
     { block: 5, at: [-57.1, 11.5], act: 'eat', face: [-57.1, 6.8], inside: 'yangban', inAt: [6.0, -1.55], inFace: [6.0, 3] },
   ],
+  // 中人の男性（通訳官。女性は下の jungin）
+  jungin_m: [
+    { block: 1, at: [31, 3.6], act: 'docs', face: [31, 0], inside: 'interp', inAt: [0.2, -3.35], inFace: [0.2, 3], inCam: [0.95, 0.5] },
+    { block: 2, at: [31, 3.6], act: 'envoy', face: [31, 0], inside: 'interp', inAt: [3.65, -3.2], inFace: [3.65, 3], inCam: [1, 0.12] },
+    { block: 4, at: [20.2, 26.9], act: 'trade', face: [20.2, 20], inCam: [0.9, 0.6] },
+    { block: 5, at: [31, 3.6], act: 'brief', face: [31, 0], inside: 'interp', inAt: [2.5, 1.5], inFace: [5, 1.5], inCam: [0.3, 1] },
+    { block: 6, at: [31, 3.6], act: 'eat', face: [31, 0], inside: 'interp', inAt: [-3.7, 0.3], inFace: [-3.7, 3] },
+  ],
   yangban: [
     { block: 0, at: [-55.3, -16], act: 'keunjeol', face: [-55.3, -20.7], inside: 'sadang', inAt: [0, 2.05], inFace: [0, -2], inCam: [-0.15, 1] },
     { block: 1, at: [-57.1, 11.5], f: [-32.8, -10.2], act: 'read', fAct: 'direct', face: [-57.1, 6.8], fFace: [-32.8, -3.2], inside: 'yangban', inAt: [-5.25, 0.1], inFace: [-5.25, -0.63], inCam: [0.3, -1] },
@@ -48,8 +56,8 @@ const MISSION_COINS = 10;
 const START_COINS = 30;
 const MARKET_OPEN = [6, 19];
 
-// 予定表の種類：両班の男性だけ、女性とちがう予定がある
-function roleOf(cls, gender) { return cls === 'yangban' && gender !== 'f' ? 'yangban_m' : cls; }
+// 予定表の種類：両班と中人の男性は、女性とちがう予定がある
+function roleOf(cls, gender) { return (cls === 'yangban' || cls === 'jungin') && gender !== 'f' ? cls + '_m' : cls; }
 function taskHours(cls, i) { return SCHEDULE_HOURS[cls][TASKS[cls][i].block]; }
 function inHours([a, b], h) { return a < b ? h >= a && h < b : h >= a || h < b; }
 function taskSpot(cls, i, gender) { const t = TASKS[cls][i]; return (gender === 'f' && t.f) || t.at; }
@@ -96,6 +104,13 @@ const ja = {
       ['政務', '品階石の並ぶ庭で、官僚の報告を聞きました。官僚は位（品階）の順に並びました。'],
       ['昼の水剌', '厨房で、王の食事「水剌床」の支度を確かめました。全国から届いた食材が使われました。'],
       ['夕方の問安', 'もう一度大妃殿へ行き、大妃に夕方の「問安」をしました。そのあと部屋で読書をします。'],
+    ],
+    jungin_m: [
+      ["外交文書の整理", "外国から届いた文書を読み、筆で書き写して整理しました。訳官は外国語と漢文の知識を使う専門職でした。"],
+      ["外国使節の接待", "清から来た使節と朝鮮の役人のあいだに座り、お茶を囲んで話を通訳しました。訳官は両国の言葉をつなぐ大切な役目でした。"],
+      ["外国産品の取引", "市場で品物の目録を見ながら、清から来た商人と値段を交渉しました。訳官の中には、貿易で豊かになる人もいました。"],
+      ["外交情報の報告", "使節や商人から聞いた外国の様子を文書にまとめ、上役の前で読み上げて報告しました。"],
+      ["夕食・就寝", "部屋で夕食を食べました。このあとは布団で休みます。"],
     ],
     yangban_m: [
       ["祖先への礼", "祠堂の中で、祖先の位牌に深く頭を下げて礼をしました。儒教では祖先をまつることがとても大切でした。"],
@@ -150,6 +165,13 @@ const ko = {
       ['점심 수라', '수라간에서 왕의 식사 「수라상」 준비를 살폈어요. 전국에서 올라온 식재료를 썼어요.'],
       ['저녁 문안', '다시 대비전으로 가서 대비께 저녁 「문안」을 드렸어요. 그 뒤 방에서 책을 읽어요.'],
     ],
+    jungin_m: [
+      ["외교 문서 정리", "외국에서 온 문서를 읽고 붓으로 옮겨 적으며 정리했어요. 역관은 외국어와 한문 지식을 쓰는 전문직이었어요."],
+      ["외국 사신 접대", "청나라 사신과 조선 관리 사이에 앉아 차를 마시며 이야기를 통역했어요. 역관은 두 나라의 말을 이어 주는 중요한 역할을 했어요."],
+      ["외국 물품 거래", "시장에서 물품 목록을 보며 청나라 상인과 값을 흥정했어요. 역관 가운데는 무역으로 부유해진 사람도 있었어요."],
+      ["외교 정보 보고", "사신과 상인에게 들은 외국 소식을 문서로 정리해 윗사람 앞에서 읽으며 보고했어요."],
+      ["저녁 식사·취침", "방에서 저녁을 먹었어요. 이제 이불에서 쉬어요."],
+    ],
     yangban_m: [
       ["조상께 드리는 예", "사당 안에서 조상의 신주에 깊이 절을 올렸어요. 유교에서는 조상을 모시는 일이 매우 중요했어요."],
       ["유학 공부", "사랑채에서 유학 책 『논어』를 읽었어요. 과거(관리가 되는 시험)에서는 유학 지식을 물었어요."],
@@ -202,6 +224,13 @@ const en = {
       ['State affairs', 'In the courtyard lined with pumgyeseok rank stones you heard officials’ reports. Officials lined up by rank.'],
       ['Midday sura', 'In the royal kitchen you checked the preparation of the king’s meal, surasang, made from food sent from all over the country.'],
       ['Evening greeting', 'You went back to the Queen Dowager’s Hall for the evening munan. After that you read books in your room.'],
+    ],
+    jungin_m: [
+      ["Sorting diplomatic papers", "You read documents from abroad and copied them out with a brush. Interpreters were specialists in foreign languages and classical Chinese."],
+      ["Receiving foreign envoys", "Seated between an envoy from Qing China and a Joseon official, you interpreted their talk over tea. Interpreters linked the two countries’ languages."],
+      ["Trading foreign goods", "At the market you checked a list of goods and bargained with a merchant from Qing China. Some interpreters grew rich through trade."],
+      ["Reporting diplomatic news", "You wrote up what you had heard from envoys and merchants about other countries, and read the report aloud to your superior."],
+      ["Dinner and sleep", "You ate dinner in your room. Now it is time to rest."],
     ],
     yangban_m: [
       ["Honoring the ancestors", "Inside the sadang shrine you bowed deeply to the ancestral tablets. Honoring ancestors was central to Confucianism."],
@@ -256,6 +285,13 @@ const zh = {
       ['午间水剌', '在厨房查看王的膳食“水剌床”的准备。使用全国送来的食材。'],
       ['傍晚问安', '再次前往大妃殿，向大妃行傍晚的“问安”，然后回房读书。'],
     ],
+    jungin_m: [
+      ["整理外交文书", "阅读外国送来的文书，并用毛笔抄写整理。译官是运用外语和汉文知识的专门职业。"],
+      ["接待外国使节", "坐在清朝使节和朝鲜官员之间，一边喝茶一边为他们翻译。译官担负着沟通两国语言的重要职责。"],
+      ["交易外国商品", "在市场看着货物目录，与清朝商人商谈价格。译官中也有人靠贸易致富。"],
+      ["报告外交信息", "把从使节和商人那里听到的外国情况整理成文书，在上级面前宣读报告。"],
+      ["晚餐·就寝", "在房间里吃了晚餐。接下来就在被褥里休息。"],
+    ],
     yangban_m: [
       ["祭拜祖先", "在祠堂里向祖先的牌位深深行礼。儒教非常重视祭祀祖先。"],
       ["学习儒学", "在舍廊채读了儒学书籍《论语》。科举（成为官员的考试）会考儒学知识。"],
@@ -308,6 +344,13 @@ const vi = {
       ['Chính sự', 'Ở sân có hàng phẩm giai thạch, bạn nghe quan lại báo cáo. Quan lại đứng theo thứ bậc.'],
       ['Sura buổi trưa', 'Ở nhà bếp, bạn xem chuẩn bị bữa ăn của vua — surasang, làm từ thực phẩm gửi về từ khắp nước.'],
       ['Vấn an buổi chiều', 'Bạn lại đến điện Đại phi để vấn an buổi chiều, rồi về phòng đọc sách.'],
+    ],
+    jungin_m: [
+      ["Sắp xếp văn thư ngoại giao", "Bạn đọc văn thư từ nước ngoài và dùng bút lông chép lại. Dịch quan là nghề chuyên môn, cần giỏi ngoại ngữ và Hán văn."],
+      ["Tiếp sứ thần nước ngoài", "Ngồi giữa sứ thần nhà Thanh và quan Joseon, bạn phiên dịch câu chuyện bên bàn trà. Dịch quan là cầu nối ngôn ngữ giữa hai nước."],
+      ["Buôn bán hàng ngoại quốc", "Ở chợ, bạn xem danh mục hàng và thương lượng giá với thương nhân nhà Thanh. Có dịch quan trở nên giàu có nhờ buôn bán."],
+      ["Báo cáo tin tức ngoại giao", "Bạn ghi lại những điều nghe được từ sứ thần và thương nhân về nước ngoài, rồi đọc báo cáo trước cấp trên."],
+      ["Bữa tối và đi ngủ", "Bạn ăn bữa tối trong phòng. Giờ là lúc nghỉ ngơi."],
     ],
     yangban_m: [
       ["Lễ tổ tiên", "Trong từ đường, bạn cúi lạy bài vị tổ tiên. Thờ cúng tổ tiên rất quan trọng trong Nho giáo."],

@@ -5,7 +5,7 @@ import { buildCharacter } from './character.js';
 import { NPC_LOOKS } from './data.js';
 import { palaceRoom } from './palace.js';
 import { yangbanRoom } from './yangban.js';
-import { placeManSets } from './yangban-sets.js';
+import { placeManSets } from './man-sets.js';
 
 const W = 12, D = 9, H = 3.4;
 
@@ -375,16 +375,21 @@ const BUILDERS = {
     const bk = books(2); bk.position.set(1.0, 0.5, -2.0); g.add(bk);
     col.push([-2.4, -D / 2 + 0.6, 3.4, 1], [1.6, -2, 1.8, 1.1]);
   },
+  // 訳官の家：中人男性の仕事部屋と寝室。書案・お茶のお膳・上役の机・夕食のお膳・布団は man-sets.js が置く
   interp(g, col) {
-    room(g, TEX.maru);
-    const t = lowTable(2, 0.9, 0.45); t.position.set(0, 0, -2.6); g.add(t);
-    const bk = books(4); bk.position.set(-0.5, 0.5, -2.6); g.add(bk);
-    // 巻物
-    const scroll = mesh(cylinder(0.06, 0.06, 1, 16), mat(0xf6ecd9));
-    scroll.rotation.z = Math.PI / 2; scroll.position.set(0.5, 0.56, -2.5); g.add(scroll);
-    const globeStand = mesh(roundBox(1.6, 1.8, 0.6, 0.08), mat(0x8a5a3a));
-    globeStand.position.set(4.4, 0.9, -3.4); g.add(globeStand);
-    col.push([0, -2.6, 2.2, 1.1], [4.4, -3.4, 1.8, 0.8]);
+    room(g, TEX.maru, 0xfbf3e6);
+    folding(g, 'plum', 4, 0.2, -D / 2 + 0.4, 0.6, 1.6, 0x5a4a3a);
+    const sc = hangingScroll(1); sc.position.set(3.65, 2.1, -D / 2 + 0.17); g.add(sc);
+    // 本と巻物をのせた低い棚
+    const chest = mesh(roundBox(1.3, 0.8, 0.5, 0.05), mat(0x8a5a3a)); chest.position.set(-1.9, 0.4, -3.95); g.add(chest);
+    const bk = books(4); bk.position.set(-2.2, 0.8, -3.95); g.add(bk);
+    for (let i = 0; i < 3; i++) { const r = mesh(cylinder(0.05, 0.05, 0.42, 16), mat(0xf6ecd9)); r.rotation.x = Math.PI / 2; r.position.set(-1.72 + i * 0.12, 0.85, -3.95); g.add(r); }
+    col.push([-1.9, -3.95, 1.4, 0.6], [0.2, -D / 2 + 0.4, 2.6, 0.4]);
+    // 仕事の道具を、はじめから置いておく
+    const M = placeManSets('jungin_m', true);
+    g.add(M.group);
+    g.userData.sets = M.sets;
+    for (const [x0, x1, z0, z1] of M.cols) col.push([(x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0]);
   },
   shop(g, col) {
     room(g, TEX.wood, 0xf1e2c8);
@@ -555,7 +560,7 @@ function buildPalaceRoom(type, home) {
     .concat(R.cols.map(([x0, x1, z0, z1]) => ({ x0, x1, z0, z1, h: 0 })));
   if (type === 'yangban') {
     // 両班男性の場面の道具（書案・茶のお膳・夕食のお膳・布団）を、はじめから置いておく
-    const M = placeManSets(true);
+    const M = placeManSets('yangban_m', true);
     g.add(M.group);
     g.userData.sets = M.sets;
     g.userData.colliders.push(...M.cols.map(([x0, x1, z0, z1]) => ({ x0, x1, z0, z1, h: 0 })));
@@ -574,7 +579,7 @@ function buildInterior(type, home = false) {
   const walls = [[0, -D / 2, W, 0.6], [-W / 2, 0, 0.6, D], [W / 2, 0, 0.6, D], [0, D / 2 + 0.3, W, 0.6]];
   const colliders = [...walls, ...cols].map(([x, z, w, d]) => ({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2, h: 0 }));
   g.userData.colliders = colliders;
-  const hostAt = { seodang: [0, -2.3], house: [0.6, 0.4], shop: [2.5, -1.0] };
+  const hostAt = { interp: [-1.4, -0.3], seodang: [0, -2.3], house: [0.6, 0.4], shop: [2.5, -1.0] };
   const hp = hostAt[type] || [0, -1.3];
   g.userData.host = new THREE.Vector3(hp[0], 0, hp[1]);
   g.userData.hostAtDesk = type === 'seodang';
@@ -588,6 +593,7 @@ const MORNING = {
   chimjeon: { bed: [0, -3.7, 0.34], bedBuilt: true, rack: [-2.4, -1.9], meal: [2.2, -0.9] },
   yangban: { bed: [3.95, -0.75, 0], bedBuilt: true, rack: [7.15, 0.7], meal: [6.0, -0.9] },
   anchae: { bed: [-8.7, -0.6, 0], rack: [-10.9, 1.2], meal: [2.94, -0.8] },
+  interp: { bed: [-4.0, -2.9, 0], bedBuilt: true, rack: [-5.35, 2.4], meal: [-3.7, 1.2] },
   jhome: { bed: [-2.6, -2.2, 0], rack: [-5.3, 1.2], meal: [2.4, 0.6] },
   house: { bed: [3.6, 1.0, 0], rack: [1.4, -3.9], meal: [-2.8, 0.8] },
 };

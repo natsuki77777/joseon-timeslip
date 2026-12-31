@@ -6,6 +6,7 @@ import { getLang, addTextSource } from './i18n.js';
 const SCHEDULE_HOURS = {
   royal: [[5, 7], [7, 9], [9, 11], [11, 15], [15, 19], [19, 23]],
   yangban_m: [[5, 7], [7, 9], [9, 11], [11, 13], [13, 17], [17, 19]],   // 両班の男性
+  jungin_m: [[5, 7], [7, 9], [9, 12], [12, 13], [13, 15], [15, 17], [17, 19]],   // 中人の男性（通訳官）
   yangban: [[5, 7], [7, 11], [11, 15], [15, 19], [19, 23]],
   jungin: [[5, 7], [7, 9], [9, 15], [15, 19], [19, 23]],
   commoner: [[3, 5], [5, 11], [11, 13], [13, 18], [18, 21], [21, 3]],
@@ -27,6 +28,15 @@ const ja = {
       '政務や臣下との面会、昼の経筵。王子・王女は学問と礼儀作法を学ぶ。',
       '夕方の経筵や読書。夕方の水剌のあと、再び目上の王族へ問安。',
       '各地から届いた報告書に目を通し、「寝殿」で休む。',
+    ],
+    jungin_m: [
+      "身支度・朝の準備：起きて服を着がえ、一日の用意をする。",
+      "外交文書の整理：外国の文書を読み、書き写して整理する。",
+      "外国使節の接待：使節と役人のあいだで通訳をする。",
+      "昼の休み。",
+      "外国産品の取引：「市場」で外国の商人と品物の値段を交渉する。",
+      "外交情報の報告：集めた外国の情報を上役に報告する。",
+      "夕食・就寝：夕食をとり、布団で休む。",
     ],
     yangban_m: [
       "祖先への礼：身なりを整え、「祠堂」で祖先に礼をする。",
@@ -99,6 +109,15 @@ const ko = {
       '저녁 경연이나 독서. 저녁 수라 뒤에 다시 웃어른께 문안을 드려요.',
       '여러 곳에서 올라온 보고서를 읽고 「침전」에서 쉬어요.',
     ],
+    jungin_m: [
+      "몸단장·아침 준비: 일어나 옷을 갈아입고 하루를 준비한다.",
+      "외교 문서 정리: 외국 문서를 읽고 옮겨 적으며 정리한다.",
+      "외국 사신 접대: 사신과 관리 사이에서 통역한다.",
+      "낮 휴식.",
+      "외국 물품 거래: 「시장」에서 외국 상인과 값을 흥정한다.",
+      "외교 정보 보고: 모은 외국 정보를 윗사람에게 보고한다.",
+      "저녁 식사·취침: 저녁을 먹고 이불에서 쉰다.",
+    ],
     yangban_m: [
       "조상께 드리는 예: 몸가짐을 바르게 하고 「사당」에서 조상께 절한다.",
       "유학 공부: 「사랑채」에서 유학 책을 읽으며 과거를 준비한다.",
@@ -169,6 +188,15 @@ const en = {
       'State affairs, audiences and the midday gyeongyeon. Princes and princesses study and learn etiquette.',
       'The evening gyeongyeon or reading. After the evening sura, another munan to senior royals.',
       'Reading reports sent from across the country, then resting in the royal sleeping hall.',
+    ],
+    jungin_m: [
+      "Getting ready: wake up, change clothes and prepare for the day.",
+      "Sorting diplomatic papers: read and copy documents from abroad.",
+      "Receiving foreign envoys: interpret between the envoy and the officials.",
+      "Midday rest.",
+      "Trading foreign goods: bargain with foreign merchants at the market.",
+      "Reporting diplomatic news: report what you learned to your superior.",
+      "Dinner and sleep: eat dinner, then rest.",
     ],
     yangban_m: [
       "Honoring the ancestors: dress neatly and bow at the sadang shrine.",
@@ -241,6 +269,15 @@ const zh = {
       '傍晚的经筵或读书。用过晚上的水剌后，再次向长辈问安。',
       '阅读各地送来的报告，然后在“寝殿”休息。',
     ],
+    jungin_m: [
+      "梳洗·早晨准备：起床更衣，准备一天的工作。",
+      "整理外交文书：阅读并抄写外国文书。",
+      "接待外国使节：在使节和官员之间担任翻译。",
+      "午间休息。",
+      "交易外国商品：在市场与外国商人商谈价格。",
+      "报告外交信息：向上级报告收集到的外国信息。",
+      "晚餐·就寝：吃完晚餐后休息。",
+    ],
     yangban_m: [
       "祭拜祖先：整理衣冠，在祠堂向祖先行礼。",
       "学习儒学：在舍廊채读儒学书籍，准备科举。",
@@ -311,6 +348,15 @@ const vi = {
       'Chính sự, tiếp kiến bề tôi và kinh diên buổi trưa. Hoàng tử, công chúa học chữ và lễ nghi.',
       'Kinh diên buổi chiều hoặc đọc sách. Sau bữa sura buổi tối lại vấn an bề trên.',
       'Đọc báo cáo gửi về từ các nơi rồi nghỉ ở “tẩm điện”.',
+    ],
+    jungin_m: [
+      "Chuẩn bị buổi sáng: thức dậy, thay y phục và chuẩn bị cho một ngày.",
+      "Sắp xếp văn thư ngoại giao: đọc và chép lại văn thư nước ngoài.",
+      "Tiếp sứ thần nước ngoài: phiên dịch giữa sứ thần và quan lại.",
+      "Nghỉ trưa.",
+      "Buôn bán hàng ngoại quốc: thương lượng giá với thương nhân nước ngoài ở chợ.",
+      "Báo cáo tin tức ngoại giao: báo cáo thông tin thu thập được với cấp trên.",
+      "Bữa tối và đi ngủ: ăn tối rồi nghỉ ngơi.",
     ],
     yangban_m: [
       "Lễ tổ tiên: chỉnh trang rồi lạy tổ tiên ở từ đường.",

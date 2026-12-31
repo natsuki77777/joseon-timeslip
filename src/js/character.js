@@ -3,7 +3,8 @@
 import * as THREE from '../lib/three.module.min.js';
 import { mat, sphere, smoothLathe, mesh, cylinder, roundBox, blobSphere, torus, capsule } from './geo.js';
 import { buildPrincess, posePrincess, finishArms, princessBow } from './princess.js';
-import { buildYangbanMan, poseYangbanMan, buildFarmer, poseFarmer } from './yangban-man.js';
+import { YANGBAN, buildFarmer, poseFarmer } from './yangban-man.js';
+import { CHUNGIN } from './chungin-man.js';
 
 const BLACK = 0x2a2220;
 
@@ -239,7 +240,8 @@ function addHat(head, r, look) {
 // 1人分のキャラクターを作る
 function buildCharacter(look) {
   if (look.model === 'princess') return buildPrincess(look, reachTo);
-  if (look.model === 'yangbanMan') return buildYangbanMan(look);
+  if (look.model === 'yangbanMan') return YANGBAN.build(look);
+  if (look.model === 'chunginMan') return CHUNGIN.build(look);
   if (look.model === 'farmer') return buildFarmer(look);
   const root = new THREE.Group();
   const body = new THREE.Group(); // 歩くときに上下・傾きを付ける部分
@@ -641,8 +643,9 @@ function animateCharacter(ch, dt, speed) {
   }
   // 王女は、体・顔・衣装の動きを Blender で作ったモデルに合わせる
   if (ch.userData.princess) posePrincess(ch, dt, sp);
-  // 両班男性は、すべての動きを Blender の記録から作る（ジャンプも記録に入っている）
-  if (ch.userData.yangban) { poseYangbanMan(ch, dt, sp); return; }
+  // 両班男性・中人男性は、すべての動きを Blender の記録から作る（ジャンプも記録に入っている）
+  if (ch.userData.yangban) { YANGBAN.pose(ch, dt, sp); return; }
+  if (ch.userData.chungin) { CHUNGIN.pose(ch, dt, sp); return; }
   // 農民（小作人）も同じ
   if (ch.userData.farmer) { poseFarmer(ch, dt, sp); return; }
   // 喜びのジャンプ

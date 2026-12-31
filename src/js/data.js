@@ -26,8 +26,9 @@ const LOOKS8 = {
     top: 0xc4dca2, topTrim: 0x7c5aa6, bottom: 0x8d6fbd, hem: 0x6f529a, hat: null, accessory: 'binyeo', height: 0.94,
   },
   jungin_m: {
+    model: 'chunginMan', // 中人男性（通訳官）の3Dモデル（chungin-man.js）
     gender: 'm', skin: 0xf1c9a8, hair: 0x2a1f1a, hairStyle: 'topknot',
-    top: 0x2f6b55, topTrim: 0x24503f, bottom: 0x2f6b55, hem: 0x24503f, hat: 'samo', accessory: 'medbag', badge: 'crane', belt: true, height: 0.98,
+    top: 0x2b4468, topTrim: 0xf4f1ea, bottom: 0x2b4468, hem: 0x223757, hat: 'samo', accessory: 'medbag', badge: 'crane', belt: true, height: 0.98,
   },
   jungin_f: {
     gender: 'f', skin: 0xf3cdb0, hair: 0x2b201c, hairStyle: 'bun',
