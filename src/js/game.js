@@ -247,7 +247,7 @@ const PRINCESS = {
   sit: 0.55, side: [0, 2.0], bedAt: [0, -0.22], state: (ch) => ch.userData.princess,
 };
 const YANGBAN_MAN = {
-  acts: { keunjeol: ['rite'], read: ['read'], poem: ['poem'], greet: ['guest'], inspect: ['land'], report: ['report'], eat: ['meal'] },
+  acts: { keunjeol: ['rite'], read: ['read'], poem: ['poem'], greet: ['guest'], inspect: ['land'], eat: ['meal'] },
   start: startManScene, stop: stopManScene, length: manSceneLength, bed: yangbanBed, sleep: MAN_SLEEP, sleepScene: 'bed', wake: 0.9,
   sit: 0.62, side: [1.25, 0.3], bedAt: [0, 0], state: (ch) => ch.userData.yangban,
 };
@@ -440,7 +440,7 @@ class Game {
       this.sun = this.lights(scene, 26);
       this.hemi = sun_hemi;
       this.world = new World().build();
-      // 両班男性の外の仕事の道具（祭壇・報告を聞く机）
+      // 両班男性の外の仕事の道具（田畑で待つ小作人）
       const M = placeManSets(false);
       scene.add(M.group);
       this.manSets = M.sets;
@@ -1494,8 +1494,9 @@ class Game {
       pl.traverse((o) => { if (o.userData.hiddenForAction) { o.visible = true; o.userData.hiddenForAction = false; } });
       if (pl.userData.seated) { pl.userData.seated = false; pl.position.y = 0;
         // 両班男性は、机にぶつからないように後ろへ立つ
-        if (pl.userData.yangban) { pl.position.x -= Math.sin(pl.rotation.y) * 0.4; pl.position.z -= Math.cos(pl.rotation.y) * 0.4; this.interior.collision.resolve(pl.position, 0.45); }
+        if (pl.userData.yangban) { pl.position.x -= Math.sin(pl.rotation.y) * 0.4; pl.position.z -= Math.cos(pl.rotation.y) * 0.4; }
         else pl.position.z += 0.5;
+        this.freeSpot(pl.position);
       }
       for (const n of this.npcs) if (n.hiddenByAction) { n.model.visible = true; n.hiddenByAction = false; }
       if (a.fp) a.fp.g.parent && a.fp.g.parent.remove(a.fp.g);
@@ -1504,6 +1505,25 @@ class Game {
       this.camPos = null;
       a.done && a.done();
     }
+  }
+  // 部屋の中で、出口まで歩いて行ける場所のうち、いちばん近い所へ動かす（家具と壁のあいだに閉じこめられないように）
+  freeSpot(p) {
+    const it = this.interior, S = 0.1, R = 0.45;
+    if (!it) return;
+    const { w, d } = roomSize(it.room), e = it.room.userData.exit, nx = Math.ceil(w / 2 / S), nz = Math.ceil(d / 2 / S);
+    const free = (i, k) => Math.abs(i) <= nx && Math.abs(k) <= nz && !it.collision.overlaps(i * S, k * S, R);
+    // 出口の近くの、立てる所から広げていく
+    const list = [], seen = new Set(), add = (i, k) => { const id = i * 10007 + k; if (!seen.has(id) && free(i, k)) { seen.add(id); list.push([i, k]); } };
+    const ei = Math.round(e.x / S), ek = Math.round(e.z / S);
+    for (let r = 0; r < 12 && !list.length; r++) for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) if (!list.length) add(ei + a, ek + b);
+    let best = null, bd = Infinity;
+    for (let n = 0; n < list.length; n++) {
+      const [i, k] = list[n], q = Math.hypot(i * S - p.x, k * S - p.z);
+      if (q < bd) { bd = q; best = list[n]; }
+      add(i + 1, k); add(i - 1, k); add(i, k + 1); add(i, k - 1);
+    }
+    // もとの場所のままで歩けるなら動かさない
+    if (best && (bd > S || it.collision.overlaps(p.x, p.z, R))) { p.x = best[0] * S; p.z = best[1] * S; }
   }
   actionCamera(dt) {
     const a = this.action, pl = this.activePlayer(), p = pl.position;
@@ -1527,7 +1547,7 @@ class Game {
       const SIDE = ['keunjeol', 'munan', 'herbs', 'pulse', 'fire', 'goods', 'sell', 'report'];
       const cands = SIDE.includes(a.act) ? [[0.25, 1], [0.25, -1], [0.7, 1], [0.7, -1], [-0.4, 1]] : a.act === 'jar' || a.act === 'grind' || a.act === 'greet' || a.act === 'weave' ? [[-0.5, 1], [-0.5, -1], [0.3, 1], [0.3, -1]] : [[1, 1], [1, -1], [-0.6, 1], [-0.6, -1]];
       // 両班男性：顔と相手が見えるように、左の前から
-      for (const [fr, side] of man ? [[0.55, 1], [0.15, 1], [0.9, 1], [0.55, -1], [-0.4, 1]] : a.cam ? [a.cam] : cands) {
+      for (const [fr, side] of a.cam ? [a.cam] : man ? [[0.55, 1], [0.15, 1], [0.9, 1], [0.55, -1], [-0.4, 1]] : cands) {
         const R = man || ['jar', 'grind', 'pulse', 'direct', 'greet', 'inspect', 'hoe', 'report', 'munan', 'keunjeol', 'herbs', 'goods', 'fire', 'sell', 'weave'].includes(a.act) ? (man ? 3.9 : 3.4) : 2.6;
         const dir = new THREE.Vector3(fx * 1.1 * fr + sx * side * 1.25, R > 3 ? 0.65 : 0.4, fz * 1.1 * fr + sz * side * 1.25).normalize();
         const far = look.clone().addScaledVector(dir, R);
@@ -1541,6 +1561,9 @@ class Game {
     this.camPos.lerp(want, Math.min(1, dt * (a.act === 'draw' ? 8 : 4)));
     this.camera.position.copy(this.camPos);
     this.camera.lookAt(look);
+    // カメラが部屋の中にあるときは、前の壁も見せる
+    const room = this.mode === 'interior' && this.interior.room;
+    if (room && room.userData.frontWall) room.userData.frontWall.visible = this.camPos.z < (room.userData.frontZ ?? roomSize(room).d / 2) - 0.2;
   }
   // 体験を終えたときなどに、飛びはねて喜ぶ
   celebrate(sec = 2.2) {
@@ -1841,7 +1864,7 @@ class Game {
       const inner = this.mode === 'interior';
       const { act } = ta;
       // 部屋の中の机では、座布団に座って本を読む
-      if (inner && ta.inAt) { this.interior.player.position.set(ta.inAt[0], modelOf(this.interior.player) || act === 'munan' ? 0 : -0.22, ta.inAt[1]); this.interior.player.userData.seated = true; }
+      if (inner && ta.inAt) { this.interior.player.position.set(ta.inAt[0], modelOf(this.interior.player) || act === 'munan' || act === 'keunjeol' ? 0 : -0.22, ta.inAt[1]); this.interior.player.userData.seated = true; }
       const face = inner ? ta.inFace : ta.face;
       if (!inner && this.role === 'yangban_m') { const [x, z] = taskSpot(this.role, near.idx); this.player.position.x = x; this.player.position.z = z; }
       this.startAction(act, face, () => {

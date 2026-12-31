@@ -31,7 +31,7 @@ GitHub Pages でも公開できますが、サーバーが動かないため1人
 | 人物の見た目と動き | `src/js/character.js` |
 | 王女（王族・女の子）の動き・歩く速さ | `src/js/princess.js`（`WALK_CYCLE` が2歩にかかる秒数。問安・読書・食事・就寝・礼は Blender の動作を場面として再生する） |
 | 王女の3Dデータ | `src/js/princess-data.js`（Blender から自動で作ったファイル。直接編集しない） |
-| 両班男性（両班・男の子）の動き・歩く速さ・表情 | `src/js/yangban-man.js`（`WALK_CYCLE` `RUN_CYCLE` が2歩にかかる秒数。祖先への礼・勉強・詩文・客人・土地・報告・食事・就寝は Blender の動作を場面として再生する） |
+| 両班男性（両班・男の子）の動き・歩く速さ・表情 | `src/js/yangban-man.js`（`WALK_CYCLE` `RUN_CYCLE` が2歩にかかる秒数。祖先への礼・勉強・詩文・客人・土地・食事・就寝は Blender の動作を場面として再生する） |
 | 両班男性の3Dデータ | `src/js/yangban-man-data.js`（Blender から自動で作ったファイル。直接編集しない） |
 | 両班男性の仕事の道具（机・お膳・茶器・布団など）の置き場所 | `src/js/yangban-sets.js`（場所と時間は `src/js/daily.js` の `yangban_m`） |
 | 農民（小作人）の動き | `src/js/yangban-man.js` の `buildFarmer` / `poseFarmer` |
