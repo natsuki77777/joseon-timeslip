@@ -511,6 +511,8 @@ class Game {
     return { ...byId('house'), exp: null, home: true };
   }
   startMorning() {
+    // 朝から始めるときは、その日の仕事も最初から（とちゅうでやめて始め直しても、朝の礼などがなくならないように）
+    this.dailyState().done = [];
     this.hour = this.cls === 'commoner' ? 4.6 : 5.4;
     this.tickTime(0);
     this.enterBuilding(this.homeBuilding());
@@ -656,6 +658,9 @@ class Game {
     if (this.mode === 'interior') this.exitBuilding();
     this.hour = h;
     this.timeWarp = null;
+    // えらんだ時間の仕事は、もうすんでいても、もう一度できる
+    const ti = currentTask(this.role, h), daily = this.dailyState();
+    daily.done = daily.done.filter((i) => i !== ti);
     this.tickTime(0);
     this.camPos = null;
   }
