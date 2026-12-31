@@ -18,12 +18,13 @@ function placeManSets(indoor) {
     group.add(g);
     g.updateMatrixWorld(true);
     // 机やお膳は、通りぬけられないようにする
-    const all = new THREE.Box3(), b = new THREE.Box3();
+    // （床の敷物は数えない。机と同じ形にまとまっていることがあるので、高さ 0.2m より上の点だけを見る）
+    const all = new THREE.Box3(), v = new THREE.Vector3();
     g.traverse((o) => {
       if (!o.isMesh) return;
       for (let p = o; p; p = p.parent) if (g.userData.people.includes(p)) return;
-      b.setFromObject(o);
-      if (b.max.y > 0.2) all.union(b);
+      const pos = o.geometry.attributes.position;
+      for (let i = 0; i < pos.count; i++) if (v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld).y > 0.2) all.expandByPoint(v);
     });
     if (!all.isEmpty()) cols.push([all.min.x, all.max.x, all.min.z, all.max.z]);
     sets[name] = g;

@@ -23,7 +23,7 @@ const TASKS = {
     { block: 5, at: [-57.1, 11.5], act: 'eat', face: [-57.1, 6.8], inside: 'yangban', inAt: [6.0, -1.55], inFace: [6.0, 3] },
   ],
   yangban: [
-    { block: 0, at: [-55.3, -12.4], act: 'keunjeol', face: [-55.3, -20.7] },
+    { block: 0, at: [-55.3, -16], act: 'keunjeol', face: [-55.3, -20.7], inside: 'sadang', inAt: [0, 2.05], inFace: [0, -2], inCam: [-0.15, 1] },
     { block: 1, at: [-57.1, 11.5], f: [-32.8, -10.2], act: 'read', fAct: 'direct', face: [-57.1, 6.8], fFace: [-32.8, -3.2], inside: 'yangban', inAt: [-5.25, 0.1], inFace: [-5.25, -0.63], inCam: [0.3, -1] },
     { block: 2, at: [-57.1, 11.5], f: [-16.8, 0.5], act: 'greet', fAct: 'jar', face: [-38.9, 18.8], fFace: [-16.8, 2.3], inside: 'yangban', inAt: [0, 0.1], inFace: [0, 3] },
     { block: 3, at: [-1.3, 41], act: 'inspect', face: [-7, 41] },
