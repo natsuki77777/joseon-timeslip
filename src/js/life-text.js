@@ -54,7 +54,7 @@ const ja = {
       '夕食のあと、灯りの下で読書。祖先の儀式（祭祀）の日にはその準備をする。',
     ],
     jungin: [
-      '書物を読む・文字を書く：アンチェ（안채）で本を読み、筆で文字を書く。',
+      '文字を書く：アンチェ（안채）の文机で、筆で文字を書く。',
       '朝食の準備・台所の整理：かまどで朝ご飯を作り、器を片づける。',
       '裁縫・刺繍：布に花の模様を刺しゅうする。',
       '昼食。',
@@ -136,7 +136,7 @@ const ko = {
       '저녁을 먹은 뒤 등불 아래서 책을 읽어요. 제사가 있는 날에는 그 준비를 해요.',
     ],
     jungin: [
-      '책 읽기·글쓰기: 안채에서 책을 읽고 붓으로 글을 써요.',
+      '글쓰기: 안채의 책상에서 붓으로 글을 써요.',
       '아침 준비·부엌 정리: 아궁이에서 아침밥을 짓고 그릇을 정리해요.',
       '바느질·자수: 천에 꽃무늬를 수놓아요.',
       '점심 식사.',
@@ -218,7 +218,7 @@ const en = {
       'Read by lamplight after dinner, and prepare on days of ancestral rites (jesa).',
     ],
     jungin: [
-      'Reading and writing: read a book and write with a brush in the anchae.',
+      'Writing: write with a brush at the desk in the anchae.',
       'Making breakfast and tidying the kitchen: cook at the hearth and put the bowls in order.',
       'Sewing and embroidery: embroider flowers on cloth.',
       'Lunch.',
@@ -300,7 +300,7 @@ const zh = {
       '晚饭后在灯下读书。有祭祀的日子要做准备。',
     ],
     jungin: [
-      '读书、写字：在内宅（안채）读书，用毛笔写字。',
+      '写字：在内宅（안채）的书桌前用毛笔写字。',
       '准备早饭、整理厨房：在灶上做早饭，收拾碗具。',
       '缝纫、刺绣：在布上绣花。',
       '午饭。',
@@ -382,7 +382,7 @@ const vi = {
       'Sau bữa tối đọc sách dưới đèn. Ngày có lễ cúng tổ tiên thì chuẩn bị lễ.',
     ],
     jungin: [
-      'Đọc sách, viết chữ: đọc sách và viết chữ bằng bút lông ở anchae.',
+      'Viết chữ: viết chữ bằng bút lông ở bàn viết trong anchae.',
       'Nấu bữa sáng, dọn bếp: nấu ăn ở bếp lò và xếp bát đĩa.',
       'May vá, thêu thùa: thêu hoa trên vải.',
       'Bữa trưa.',

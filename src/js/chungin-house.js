@@ -103,11 +103,16 @@ function chunginRoom(id) {
   g.userData.partitions = WALLS[id] || [];
   const front = group('front_' + key, { cast: false }), ceil = group('ceil_' + key, { cast: false });
   g.add(group('room_' + key), front, ceil);
+  // 動作のあいだだけ動かす家具：釜のふた（lidoff=取ったふた）、裁縫台の布、たたんだふとん
+  const own = {};
+  for (const n of ['lid', 'lidoff', 'cloth', 'futon']) if (META.groups[n + '_' + key]) g.add(own[n] = group(n + '_' + key));
+  if (own.lidoff) own.lidoff.visible = false;
+  g.userData.own = own;
   const cols = (META.cols[key] || []).filter(([n]) => !WALK_OVER.includes(n)).map((c) => c.slice(1)).concat(WALLS[id] || []);
   return { group: g, front, ceil, w, d, h: hc, cols };
 }
 
-// 書斎の文机（本・硯・筆立て）と、机の上の開いた本。中人の女性が読み書きに使う。原点は机のまん中の床と、本のまん中の底
-const houseDesk = () => group('desk'), houseBook = () => group('desk_book');
+// 家の文机と、その上の本・硯・筆立て（中人の女性が書き物・家計・昼食に使う。原点は机のまん中の床）
+const houseDesk = (part = '') => group('desk' + part);
 
-export { buildChunginHouse, chunginRoom, houseDesk, houseBook };
+export { buildChunginHouse, chunginRoom, houseDesk };

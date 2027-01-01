@@ -727,6 +727,16 @@ class Game {
       }
     }
   }
+  // 中人の女性の部屋：寝る時だけ、たたんである家のふとんを敷く。釜のふたは、料理のあいだだけ取る
+  updateOwnRoom() {
+    const it = this.interior, u = it.room.userData, own = u.own;
+    if (!own || !MEN[u.owner] || !MEN[u.owner].own || this.role !== u.owner) return;
+    if (own.futon && it.ownBed) {
+      const S = modelOf(it.player).state(it.player).scene, mo = it.morning, bed = !!S && S.name === 'bed', out = bed || (!!mo && mo.step !== 3);
+      it.ownBed.visible = out && !bed; own.futon.visible = !out;
+    }
+    if (own.lidoff) own.lidoff.visible = !own.lid.visible;
+  }
   // 朝ご飯を本当に食べる：お椀とさじを持ち、口へ運んでもぐもぐ
   eatBreakfast(table, done) {
     const it = this.interior, pl = it.player;
@@ -1132,10 +1142,6 @@ class Game {
           pl.rotation.y = walk.yaw; walk = null; this.action.walk = 0;
           showSet(scenes[part], false); this.action.cam = then.inCam;
           M.start(pl, scenes[part]); until += M.length(scenes[part]);
-        } else if (then && then.note && t >= until && part === 0) {
-          // 同じ机で続ける：読書の解説を見せて、閉じたら書き物を始める
-          part = 1; this.action.paused = true;
-          this.ui.onTaskPart(() => { if (!this.action) return; this.action.paused = false; M.start(pl, scenes[1]); until = this.action.t + M.length(scenes[1]); this.action.dur = until; });
         } else if (then && then.inAt && t >= until && part === 0) {
           part = 1; M.stop(pl); showSet(scenes[0], true);
           walk = { t0: t, v: WALK_V, pts: [[pl.position.x, pl.position.z], ...(then.via || []), then.inAt], yaw: Math.atan2(then.inFace[0] - then.inAt[0], then.inFace[1] - then.inAt[1]) };
@@ -1533,7 +1539,6 @@ class Game {
   }
   updateAction(dt) {
     const a = this.action, pl = this.activePlayer();
-    if (a.paused) { animateCharacter(pl, dt, 0); return; }
     a.t += dt;
     if (a.act === 'bow' && a.t > 1.5 && a.t - dt <= 1.5) startEmote(pl, 'bow');
     if (a.fp) {
@@ -1950,6 +1955,7 @@ class Game {
     this.tickTime(dt);
     if (!it.collider) it.collider = new DynamicCollider(0.45, 'player');
     if (this.action) {
+      this.updateOwnRoom();
       if (it.ring) it.ring.visible = false;
       if (it.guide) it.guide.setTarget(null), it.guide.update(dt, t, it.player.position);
       this.updateAction(dt);
@@ -1962,6 +1968,7 @@ class Game {
     // 夕食がすんで夜になったら、そのまま布団で寝られる
     if (it.spots && it.ownBed && (!it.morning || it.morning.step === 3) && this.isNight()) it.morning = { step: 'sleep', spots: it.spots, stand: 1 };
     this.updateSets();
+    this.updateOwnRoom();
     const mo = it.morning;
     if (mo && mo.step === 0) {
       // まだ寝ている：自分の目線で、屋根裏（天井）を見上げる
