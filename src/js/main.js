@@ -663,7 +663,7 @@ $('btn-change-char').addEventListener('click', () => {
 document.querySelectorAll('.modal').forEach((m) => m.addEventListener('click', (e) => { if (e.target === m) m.hidden = true; }));
 
 // ---------- 地図 ----------
-const roads = [[-3, 3, -26, 58], [3, 42, 6.5, 10], [-73, -3, 26.6, 30.4], [-12, 42, 30.5, 33]];
+const roads = [[-3, 3, -26, 58], [3, 49, 6.5, 10], [-73, -3, 26.6, 30.4], [-12, 42, 30.5, 33]];
 function mapTransform(w, h, pad = 24) {
   const b = WORLD_BOUNDS;
   const s = Math.min((w - pad * 2) / (b.maxX - b.minX), (h - pad * 2) / (b.maxZ - b.minZ));

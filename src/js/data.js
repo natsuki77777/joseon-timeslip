@@ -84,7 +84,7 @@ const AREAS = [
   { id: 'palace', x0: -44, x1: 44, z0: -93, z1: -29, color: '#f0af3f', spawn: { x: 0, z: -22 } },
   { id: 'yangban', x0: -73, x1: -10, z0: -28, z1: 25.5, color: '#b3dfea', spawn: { x: -38.2, z: 28.5 } },
   { id: 'seodang', x0: -40, x1: -16, z0: 31.3, z1: 49.3, color: '#cfe8c4', spawn: { x: -14, z: 39.3 } },
-  { id: 'jungin', x0: 12, x1: 40, z0: -20, z1: 8, color: '#c9dcd9', spawn: { x: 9, z: -6 } },
+  { id: 'jungin', x0: 5, x1: 49, z0: -23.4, z1: 6, color: '#c9dcd9', spawn: { x: 13.5, z: 3 } },
   { id: 'market', x0: 6, x1: 40, z0: 11, z1: 30, color: '#f6d8a8', spawn: { x: 4, z: 20 } },
   { id: 'village', x0: -12, x1: 42, z0: 33, z1: 56, color: '#e6d3b3', spawn: { x: 2, z: 36 } },
 ];
@@ -108,8 +108,12 @@ const BUILDINGS = [
   { id: 'daebi', name: 'bld_daebi', x: 0, z: -79.2, r: 3, kind: 'enter', interior: 'daebi', host: 'dowager', exit: { x: 0, z: -79.1 } },
   { id: 'study', name: 'bld_study', x: -31.8, z: -47.5, r: 3, kind: 'enter', interior: 'study', host: 'official', exit: { x: -31.8, z: -47.4 } },
   { id: 'seodang', name: 'bld_seodang', x: -28, z: 39.3, r: 5.5, kind: 'enter', interior: 'seodang', host: 'teacher', exp: { cls: 'yangban', n: 1 } },
-  { id: 'clinic', name: 'bld_clinic', x: 24, z: -10, r: 5.5, kind: 'enter', interior: 'clinic', host: 'heojun', exp: { cls: 'jungin', n: 1 } },
-  { id: 'interp', name: 'bld_interp', x: 30, z: 2, r: 5, kind: 'enter', interior: 'interp', host: 'interp', exp: { cls: 'jungin', n: 2 } },
+  { id: 'clinic', name: 'bld_clinic', x: 11, z: -10, r: 5.5, kind: 'enter', interior: 'clinic', host: 'heojun', exp: { cls: 'jungin', n: 1 } },
+  // 中人の家（訳官の家）：サランチェ＝書斎、アンチェ＝寝室と針仕事の部屋、台所、収納
+  { id: 'interp', name: 'bld_interp', x: 24.9, z: 0.6, r: 2.8, kind: 'enter', interior: 'interp', host: 'interp', exp: { cls: 'jungin', n: 2 }, exit: { x: 24.9, z: 2.3 } },
+  { id: 'janchae', name: 'bld_janchae', x: 24.1, z: -14.3, r: 2.8, kind: 'enter', interior: 'janchae', host: 'junginwoman', exit: { x: 24.1, z: -12.8 } },
+  { id: 'jkitchen', name: 'bld_jkitchen', x: 34.7, z: -14.5, r: 2.4, kind: 'enter', interior: 'jkitchen', host: 'villager', exit: { x: 34.7, z: -13.2 } },
+  { id: 'jstore', name: 'bld_jstore', x: 43.4, z: -0.9, r: 2.4, kind: 'enter', interior: 'jstore', host: 'villager', exit: { x: 43.4, z: 0.6 } },
   { id: 'shop', name: 'bld_shop', x: 22, z: 20, r: 4.5, kind: 'enter', interior: 'shop', host: 'merchant', exp: { cls: 'commoner', n: 1 } },
   { id: 'house', name: 'bld_house', x: 24, z: 44, r: 5, kind: 'enter', interior: 'house', host: 'villager', exp: { cls: 'commoner', n: 2 } },
 ];
@@ -123,6 +127,8 @@ const YARD = { x0: -54.6, x1: -43.4, z0: 12.5, z1: 16 };          // 両班の�
 const INNER_YARD = { x0: -37.1, x1: -28.4, z0: -10, z1: 1.8 };    // 内庭（안마당）
 const WORK_YARD = { x0: -26.5, x1: -13.4, z0: 7.8, z1: 16.1 };    // 井戸と馬小屋のある庭
 const FIELD = { x0: -10.6, x1: -5, z0: 37.5, z1: 46.5 };                // 畑のわき
+const CLINIC_YARD = { x0: 6, x1: 16, z0: -6, z1: 5 };                   // 医院の前
+const HOUSE_YARD = { x0: 24, x1: 37.5, z0: -11.5, z1: -6 };             // 中人の家の中庭
 // 王女の居室の前
 const CHIMJEON = { x0: -34, x1: -20, z0: -68, z1: -62 };
 const COURT = { x0: -20, x1: 20, z0: -51.5, z1: -36 };        // 中庭
@@ -140,9 +146,9 @@ const NPCS = [
   { role: 'teacher', x: -22, z: 43.3, area: 'seodang', fixed: true, yaw: 0.6, plan: [[6, 18, 'seodang']] },
   { role: 'child', x: -24, z: 42.3, area: 'seodang', work: 'read', plan: [[7, 15, 'seodang']] },
   { role: 'child', x: -20, z: 46.3, area: 'seodang', work: 'read', plan: [[7, 15, 'seodang']] },
-  { role: 'doctor', x: 20, z: -4, area: 'jungin', plan: [[6, 19, 'jungin']] },
-  { role: 'interp', x: 32, z: -6, area: 'jungin', plan: [[6, 19, 'jungin']] },
-  { role: 'junginwoman', x: 28, z: 5, area: 'jungin', plan: [[6, 20, 'jungin']] },
+  { role: 'doctor', x: 9, z: -4, wander: CLINIC_YARD, plan: [[6, 19, CLINIC_YARD]] },
+  { role: 'interp', x: 33, z: -6, wander: HOUSE_YARD, plan: [[6, 19, HOUSE_YARD]] },
+  { role: 'junginwoman', x: 30, z: -9, wander: HOUSE_YARD, plan: [[6, 20, HOUSE_YARD]] },
   // 市場の屋台の売り手（屋台の後ろに立って客の方を向く）
   ...[[10, 14.5], [15, 14.5], [29, 14.5], [34, 14.5], [10, 25.8], [15, 25.8], [29, 25.8], [34, 25.8]].map(([x, z], i) => {
     const sz = z < 20 ? z - 1.45 : z + 1.45;

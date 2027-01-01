@@ -4,7 +4,7 @@ import { buildTextures, mat, mesh, smoothLathe, roundBox, cylinder, sphere, with
 import { buildCharacter, animateCharacter, startEmote, attachEating } from './character.js';
 import { startScene, stopScene, sceneLength, princessBed, SLEEP } from './princess.js';
 import { World } from './world.js';
-import { buildInterior, addMorning, softQuilt, ROOM } from './interiors.js';
+import { buildInterior, addMorning, softQuilt, gardenLight, ROOM } from './interiors.js';
 import { palaceLight } from './palace.js';
 import { buildMeal } from './meals.js';
 import { CollisionSystem, DynamicCollider, buildDebugView } from './collision.js';
@@ -515,8 +515,8 @@ class Game {
     if (this.cls === 'royal') return { ...byId('chimjeon'), exp: null, home: true };
     // 両班の男性は舎廊채、女性は안채で寝起きする
     if (this.cls === 'yangban') return this.gender === 'f' ? { ...byId('anchae'), exp: null, home: true, host: 'lady' } : { ...byId('yangban'), exp: null, home: true, host: 'scholar' };
-    // 中人の男性（通訳官）は訳官の家、女性は医院の家で寝起きする
-    if (this.role === 'jungin_m') return { ...byId('interp'), exp: null, home: true, host: 'junginwoman' };
+    // 中人の男性（通訳官）は中人の家のアンチェ、女性は医院の家で寝起きする
+    if (this.role === 'jungin_m') return { ...byId('janchae'), exp: null, home: true, host: 'junginwoman' };
     if (this.cls === 'jungin') return { ...byId('clinic'), interior: 'jhome', exp: null, home: true, host: 'junginwoman', name: 'bld_clinic' };
     return { ...byId('house'), exp: null, home: true };
   }
@@ -559,10 +559,10 @@ class Game {
   // ---------- 建物の中へ ----------
   enterBuilding(b) {
     const g = buildInterior(b.interior, !!b.home);
-    // 舎廊채と訳官の家には、いつも布団と衣桁がある。男性の家なら、そこで寝起きする
+    // 舎廊채と中人の家のアンチェには、いつも布団と衣桁がある。男性の家なら、そこで寝起きする
     const sets = g.userData.sets, owner = sets && manRoomRole(b.interior), spots = sets ? addMorning(g, b.interior, MEN[owner].cls, null, lookFor(MEN[owner].cls, 'm')) : null;
     const morning = !b.home ? null : spots || addMorning(g, b.interior, this.cls, buildMeal(this.cls), lookFor(this.cls, this.gender));
-    if (sets && !(b.home && !b.night) && this.role === owner) for (const c of g.userData.rackClothes) c.visible = false;
+    if (sets && !(b.home && !b.night) && this.role === owner) for (const c of g.userData.rackClothes || []) c.visible = false;
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0xfff8e6);
     const iSun = this.lights(scene, 10);
@@ -581,8 +581,8 @@ class Game {
     // 王女と両班男性・中人男性の部屋の布団は、寝る動作に合わせたものに替える
     let ownBed = null;
     if (sets && this.role === owner) {
-      ownBed = sets.bed;
-      ownBed.visible = !b.home || !!b.night;
+      ownBed = sets.bed || null;
+      if (ownBed) ownBed.visible = !b.home || !!b.night;
     } else if (modelOf(iPlayer) && morning && g.userData.bed) {
       g.userData.bed.visible = false;
       ownBed = modelOf(iPlayer).bed(lookFor(this.cls, this.gender));
@@ -808,6 +808,7 @@ class Game {
   interiorLight(it, t) {
     const { up } = daylight(this.hour);
     const night = 1 - up;
+    gardenLight(up);
     if (it.iSun) it.iSun.intensity = 0.25 + 1.85 * up;
     if (it.iHemi) it.iHemi.intensity = 0.25 + 1.0 * up;
     if (it.lamp) it.lamp.intensity = 18 * up;
@@ -2107,7 +2108,7 @@ class Game {
       const spot = mo.step === 1 ? mo.spots.rack : mo.spots.meal;
       if (Math.hypot(spot.x - p.x, spot.z - p.z) < 1.5) near = { type: 'morning', step: mo.step === 1 ? 'dress' : 'eat', pos: mo.step === 1 ? spot : mo.spots.mealAt, h: 1.9 };
     }
-    // 訳官の家の席は机や屏風にかこまれているので、少し離れた所からでも座れる
+    // 書斎の席は机や屏風にかこまれているので、少し離れた所からでも座れる
     if (!near && this.goal && this.goal.kind === 'task' && this.goal.inner && Math.hypot(this.goal.x - p.x, this.goal.z - p.z) < (this.role === 'jungin_m' ? 1.7 : 1.2)) near = { type: 'task', idx: this.goal.idx, pos: p, h: 1.9 };
     if (near) { /* 朝の準備・仕事を優先 */ }
     else if (Math.hypot(hp.x - p.x, hp.z - p.z) < 2.2) near = { type: 'host', npc: it.host, pos: hp, h: 2.2 };
