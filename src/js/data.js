@@ -31,8 +31,9 @@ const LOOKS8 = {
     top: 0x2b4468, topTrim: 0xf4f1ea, bottom: 0x2b4468, hem: 0x223757, hat: 'samo', accessory: 'medbag', badge: 'crane', belt: true, height: 0.98,
   },
   jungin_f: {
+    model: 'chunginWoman', // 中人の女性の3Dモデル（chungin-woman.js）
     gender: 'f', skin: 0xf3cdb0, hair: 0x2b201c, hairStyle: 'bun',
-    top: 0xd1c3ea, topTrim: 0x7f61b3, bottom: 0x9e8bcc, hem: 0x8270b3, hat: null, accessory: null, height: 0.93,
+    top: 0xa8505c, topTrim: 0xf1e6d2, bottom: 0x5a6238, hem: 0x4b5230, hat: null, accessory: null, height: 0.93,
   },
   commoner_m: {
     gender: 'm', skin: 0xecc39f, hair: 0x2f231d, hairStyle: 'topknot', pants: true,

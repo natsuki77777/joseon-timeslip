@@ -502,10 +502,10 @@ const YANGBAN_ROOMS = {
 const CHUNGIN_ROOMS = {
   interp: { host: [-2.7, 0.9], lamps: [[-3.5, -2.3], [2.4, 0.4]], extra: [] },
   janchae: { host: [2.1, 2.3], lamps: [[-7.4, 1.9], [0.95, 1.4], [5, -1]], extra: [], door: -4.13 },
-  jkitchen: { host: [0.5, -0.9], lamps: [[-1.8, -1], [1.4, 0]], extra: [], door: -0.84 },
-  jstore: { host: [0.5, -0.9], lamps: [[-1.5, -0.5], [1.5, -0.5]], extra: [] },
+  jkitchen: { host: [0.5, -0.9], hostF: [2.5, 1.2], lamps: [[-1.8, -1], [1.4, 0]], extra: [], door: -0.84 },
+  jstore: { host: [0.5, -0.9], hostF: [0, -1.15], lamps: [[-1.5, -0.5], [1.5, -0.5]], extra: [] },
 };
-function buildPalaceRoom(type, home) {
+function buildPalaceRoom(type, home, role) {
   if (type === 'yangban') home = false;   // 舎廊채は、朝も昼も同じ家具
   const def = PALACE_ROOMS[type] || YANGBAN_ROOMS[type] || CHUNGIN_ROOMS[type], R = PALACE_ROOMS[type] ? palaceRoom(type) : YANGBAN_ROOMS[type] ? yangbanRoom(type, home) : chunginRoom(type), g = R.group, { w, d, h } = R;
   const doorX = def.door || 0, exitZ = def.exitZ ?? d / 2 - 0.75;
@@ -557,21 +557,23 @@ function buildPalaceRoom(type, home) {
   const box = ([x, z, bw, bd]) => ({ x0: x - bw / 2, x1: x + bw / 2, z0: z - bd / 2, z1: z + bd / 2, h: 0 });
   g.userData.colliders = [[0, -d / 2, w, 0.6], [-w / 2, 0, 0.5, d], [w / 2, 0, 0.5, d], [0, d / 2 + 0.3, w, 0.6], ...def.extra].map(box)
     .concat(R.cols.map(([x0, x1, z0, z1]) => ({ x0, x1, z0, z1, h: 0 })));
-  const owner = manRoomRole(type);
+  const owner = manRoomRole(type, role);
   if (owner) {
-    // 両班男性・中人男性の場面の道具（書案・茶のお膳・夕食のお膳・布団など）を、はじめから置いておく
+    // 両班男性・中人の男性と女性の場面の道具（書案・茶のお膳・夕食のお膳・布団など）を、はじめから置いておく
     const M = placeManSets(owner, type);
     g.add(M.group);
     g.userData.sets = M.sets;
+    g.userData.owner = owner;
     g.userData.colliders.push(...M.cols.map(([x0, x1, z0, z1]) => ({ x0, x1, z0, z1, h: 0 })));
   }
-  g.userData.host = new THREE.Vector3(def.host[0], 0, def.host[1]);
+  const [hx, hz] = (owner === 'jungin' && def.hostF) || def.host;
+  g.userData.host = new THREE.Vector3(hx, 0, hz);
   g.userData.spawn = new THREE.Vector3(doorX, 0, def.spawnZ ?? d / 2 - 1.9);
   return g;
 }
 
-function buildInterior(type, home = false) {
-  if (PALACE_ROOMS[type] || YANGBAN_ROOMS[type] || CHUNGIN_ROOMS[type]) return buildPalaceRoom(type, home);
+function buildInterior(type, home = false, role = '') {
+  if (PALACE_ROOMS[type] || YANGBAN_ROOMS[type] || CHUNGIN_ROOMS[type]) return buildPalaceRoom(type, home, role);
   const g = new THREE.Group();
   const cols = [];
   (BUILDERS[type] || BUILDERS.house)(g, cols);

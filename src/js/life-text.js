@@ -8,7 +8,7 @@ const SCHEDULE_HOURS = {
   yangban_m: [[5, 7], [7, 9], [9, 11], [11, 13], [13, 17], [17, 19]],   // 両班の男性
   jungin_m: [[5, 7], [7, 9], [9, 12], [12, 13], [13, 15], [15, 17], [17, 19]],   // 中人の男性（通訳官）
   yangban: [[5, 7], [7, 11], [11, 15], [15, 19], [19, 23]],
-  jungin: [[5, 7], [7, 9], [9, 15], [15, 19], [19, 23]],
+  jungin: [[5, 7], [7, 9], [9, 11], [11, 13], [13, 15], [15, 17], [17, 19]],   // 中人の女性
   commoner: [[3, 5], [5, 11], [11, 13], [13, 18], [18, 21], [21, 3]],
 };
 
@@ -54,11 +54,13 @@ const ja = {
       '夕食のあと、灯りの下で読書。祖先の儀式（祭祀）の日にはその準備をする。',
     ],
     jungin: [
-      '起床して身支度をする。',
-      '役所（医学の典医監・恵民署、外国語の司訳院など）へ出勤する。',
-      '専門の仕事：医官は病人を診て薬を調合し、訳官は外国の文書を訳す。',
-      '仕事のあと、専門書で勉強して雑科の試験に備える。',
-      '家族と夕食。朝鮮後期には、仲間と詩を作る集まり（詩社）を開く中人もいた。',
+      '書物を読む・文字を書く：アンチェ（안채）で本を読み、筆で文字を書く。',
+      '朝食の準備・台所の整理：かまどで朝ご飯を作り、器を片づける。',
+      '裁縫・刺繍：布に花の模様を刺しゅうする。',
+      '昼食。',
+      '「市場」で買い物・品物の値段を比較：野菜を見くらべ、値段を聞いてから買う。',
+      '家計管理・生活用品の整理：帳面とそろばんで家のお金を計算し、布や道具を整理する。',
+      '就寝：寝巻きに着がえ、布団で休む。',
     ],
     commoner: [
       '夜明け前に起き、女性はかまどに火をおこして食事を作る。かまどの火はオンドルの床も温める。',
@@ -134,11 +136,13 @@ const ko = {
       '저녁을 먹은 뒤 등불 아래서 책을 읽어요. 제사가 있는 날에는 그 준비를 해요.',
     ],
     jungin: [
-      '일어나 몸단장을 해요.',
-      '관청(의학의 전의감·혜민서, 외국어의 사역원 등)으로 출근해요.',
-      '전문 일: 의관은 환자를 보고 약을 짓고, 역관은 외국 문서를 번역해요.',
-      '일을 마친 뒤 전문 서적으로 공부하며 잡과 시험을 준비해요.',
-      '가족과 저녁 식사. 조선 후기에는 동료들과 시를 짓는 모임(시사)을 여는 중인도 있었어요.',
+      '책 읽기·글쓰기: 안채에서 책을 읽고 붓으로 글을 써요.',
+      '아침 준비·부엌 정리: 아궁이에서 아침밥을 짓고 그릇을 정리해요.',
+      '바느질·자수: 천에 꽃무늬를 수놓아요.',
+      '점심 식사.',
+      '「시장」에서 장보기·물건값 비교: 채소를 견주어 보고 값을 물어본 뒤 사요.',
+      '살림 돈 관리·생활용품 정리: 장부와 주판으로 집안 돈을 계산하고 천과 도구를 정리해요.',
+      '잠자리: 잠옷으로 갈아입고 이불에서 쉬어요.',
     ],
     commoner: [
       '날이 밝기 전에 일어나, 여성은 아궁이에 불을 지펴 밥을 지어요. 아궁이 불은 온돌 방바닥도 데워요.',
@@ -214,11 +218,13 @@ const en = {
       'Read by lamplight after dinner, and prepare on days of ancestral rites (jesa).',
     ],
     jungin: [
-      'Get up and get ready.',
-      'Go to a government office, such as the medical Jeonuigam or Hyeminseo, or the Sayeogwon for languages.',
-      'Specialist work: doctors examine patients and make medicine; interpreters translate foreign documents.',
-      'After work, study specialist books to prepare for the japgwa exams.',
-      'Dinner with family. In late Joseon, some jungin held poetry circles (sisa) with friends.',
+      'Reading and writing: read a book and write with a brush in the anchae.',
+      'Making breakfast and tidying the kitchen: cook at the hearth and put the bowls in order.',
+      'Sewing and embroidery: embroider flowers on cloth.',
+      'Lunch.',
+      'Shopping and comparing prices at the market: compare vegetables, ask the price, then buy.',
+      'Managing the household money and tidying: do the accounts with a ledger and abacus, then put cloth and tools in order.',
+      'Bedtime: change into nightclothes and rest in bed.',
     ],
     commoner: [
       'Up before dawn: women light the agungi (fire hole) to cook. The same fire also warms the ondol floor.',
@@ -294,11 +300,13 @@ const zh = {
       '晚饭后在灯下读书。有祭祀的日子要做准备。',
     ],
     jungin: [
-      '起床梳洗。',
-      '到官署（医学的典医监、惠民署，外语的司译院等）上班。',
-      '专业工作：医官为病人看病配药，译官翻译外国文书。',
-      '下班后读专业书籍，准备杂科考试。',
-      '和家人吃晚饭。朝鲜后期，有些中人还和朋友组织作诗的聚会（诗社）。',
+      '读书、写字：在内宅（안채）读书，用毛笔写字。',
+      '准备早饭、整理厨房：在灶上做早饭，收拾碗具。',
+      '缝纫、刺绣：在布上绣花。',
+      '午饭。',
+      '在「市场」买东西、比较价钱：比较蔬菜，问清价钱后再买。',
+      '管理家计、整理生活用品：用账本和算盘计算家用，整理布料和工具。',
+      '就寝：换上睡衣，在被褥里休息。',
     ],
     commoner: [
       '天亮前起床，女性在灶口生火做饭。灶火同时也温暖“温突”地板。',
@@ -374,11 +382,13 @@ const vi = {
       'Sau bữa tối đọc sách dưới đèn. Ngày có lễ cúng tổ tiên thì chuẩn bị lễ.',
     ],
     jungin: [
-      'Thức dậy, sửa soạn.',
-      'Đến nha môn (cơ quan y tế Điển y giám, Huệ dân thự, hay Tư dịch viện về ngoại ngữ).',
-      'Công việc chuyên môn: y quan khám bệnh và bốc thuốc, dịch quan dịch văn thư nước ngoài.',
-      'Sau giờ làm, đọc sách chuyên môn để chuẩn bị thi tạp khoa.',
-      'Ăn tối cùng gia đình. Cuối thời Joseon, một số trung nhân lập hội làm thơ (thi xã) với bạn bè.',
+      'Đọc sách, viết chữ: đọc sách và viết chữ bằng bút lông ở anchae.',
+      'Nấu bữa sáng, dọn bếp: nấu ăn ở bếp lò và xếp bát đĩa.',
+      'May vá, thêu thùa: thêu hoa trên vải.',
+      'Bữa trưa.',
+      'Mua sắm và so sánh giá ở chợ: so sánh rau, hỏi giá rồi mới mua.',
+      'Quản lý chi tiêu, sắp xếp đồ dùng: tính tiền nhà bằng sổ và bàn tính, rồi xếp vải và dụng cụ.',
+      'Đi ngủ: thay đồ ngủ và nghỉ trong chăn đệm.',
     ],
     commoner: [
       'Dậy trước khi trời sáng, phụ nữ nhóm lửa ở bếp lò (agungi) để nấu cơm. Lửa bếp cũng sưởi ấm sàn “ondol”.',
