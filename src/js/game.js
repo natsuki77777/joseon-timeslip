@@ -262,6 +262,7 @@ const CHUNGIN_WOMAN = {
 };
 const modelOf = (ch) => (!ch ? null : ch.userData.princess ? PRINCESS : ch.userData.yangban ? YANGBAN_MAN : ch.userData.chungin ? CHUNGIN_MAN : ch.userData.chunginF ? CHUNGIN_WOMAN : null);
 const isMan = (ch) => !!ch && !!(ch.userData.yangban || ch.userData.chungin || ch.userData.chunginF);   // 両班男性・中人の男性と女性（同じしくみで動く人）
+const _sway = new THREE.Quaternion(), _up = new THREE.Vector3(0, 1, 0);
 const WALK_V = 1.7;   // 仕事の場面のあいだに歩く速さ（1秒に何m）
 const BEDTIME = { royal: 22, yangban: 22, jungin: 17, commoner: 21, yangban_m: 19, jungin_m: 19 };
 function p_outside(p, a) { return p.x < a.x0 || p.x > a.x1 || p.z < a.z0 || p.z > a.z1; }
@@ -715,7 +716,14 @@ class Game {
       for (const [name, g] of Object.entries(sets)) {
         const i = TASKS[role].findIndex((k) => [].concat(MEN[role].scenes[k.act] || []).includes(name));
         const here = mine && i >= 0 && inHours(taskHours(role, i), this.hour) && !done.includes(i);
-        for (const o of g.userData.people) o.visible = here;
+        // 市場の商人は、仕事の前もあとも、いつも屋台に立っている（立っているあいだは、少し体を動かす）
+        const seller = !room && MEN[role].scenes.trade && [].concat(MEN[role].scenes.trade).includes(name);
+        g.userData.people.forEach((o, n) => {
+          o.visible = here || !!seller;
+          if (!seller) return;
+          const q = o.userData.still || (o.userData.still = o.quaternion.clone());
+          o.quaternion.copy(q).multiply(_sway.setFromAxisAngle(_up, 0.05 * Math.sin(performance.now() / 1300 + n)));
+        });
       }
     }
   }
@@ -1124,7 +1132,11 @@ class Game {
           pl.rotation.y = walk.yaw; walk = null; this.action.walk = 0;
           showSet(scenes[part], false); this.action.cam = then.inCam;
           M.start(pl, scenes[part]); until += M.length(scenes[part]);
-        } else if (then && t >= until && part === 0) {
+        } else if (then && then.note && t >= until && part === 0) {
+          // 同じ机で続ける：読書の解説を見せて、閉じたら書き物を始める
+          part = 1; this.action.paused = true;
+          this.ui.onTaskPart(() => { if (!this.action) return; this.action.paused = false; M.start(pl, scenes[1]); until = this.action.t + M.length(scenes[1]); this.action.dur = until; });
+        } else if (then && then.inAt && t >= until && part === 0) {
           part = 1; M.stop(pl); showSet(scenes[0], true);
           walk = { t0: t, v: WALK_V, pts: [[pl.position.x, pl.position.z], ...(then.via || []), then.inAt], yaw: Math.atan2(then.inFace[0] - then.inAt[0], then.inFace[1] - then.inAt[1]) };
           walk.seg = walk.pts.slice(1).map((q, i) => Math.hypot(q[0] - walk.pts[i][0], q[1] - walk.pts[i][1]));
@@ -1512,7 +1524,7 @@ class Game {
     }
     const DUR = { draw: 3.6, read: 3.2, direct: 3.4, eat: 7.0, greet: 7.2, inspect: 4.2, hoe: 4.0, keunjeol: 11.0, munan: 7.5, report: 7.5, herbs: 9.2, pulse: 9.0, goods: 10.5, fire: 9.0, sell: 11.2, weave: 6.0 };
     // 続けて行う場面の場所が変わるときは、歩く時間も数える
-    const path = scene && then ? [[pl.position.x, pl.position.z], ...(then.via || []), then.inAt] : [];
+    const path = scene && then && then.inAt ? [[pl.position.x, pl.position.z], ...(then.via || []), then.inAt] : [];
     const walking = path.slice(1).reduce((a, q, i) => a + Math.hypot(q[0] - path[i][0], q[1] - path[i][1]), 0) / WALK_V;
     this.action = { act, scene, t: 0, dur: scene ? scenes.reduce((a, n) => a + M.length(n), walking) : DUR[act] || 2.8, props, done, fp, face, extras };
     const NOPOSE = ['bow', 'greet', 'inspect', 'keunjeol', 'munan', 'report', 'herbs', 'pulse', 'goods', 'fire', 'sell', 'weave'];
@@ -1521,6 +1533,7 @@ class Game {
   }
   updateAction(dt) {
     const a = this.action, pl = this.activePlayer();
+    if (a.paused) { animateCharacter(pl, dt, 0); return; }
     a.t += dt;
     if (a.act === 'bow' && a.t > 1.5 && a.t - dt <= 1.5) startEmote(pl, 'bow');
     if (a.fp) {

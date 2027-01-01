@@ -39,7 +39,7 @@ const TASKS = {
   ],
   // 中人の女性
   jungin: [
-    { block: 0, at: [24.1, -12.8], act: 'study', face: [24.1, -18], inside: 'janchae', inAt: [-1.5, -0.7], inFace: [-1.5, 3], inCam: [0.9, -1], then: { inAt: [-1.9, 1.1], inFace: [-1.9, 4], inCam: [1, 0.3] } },
+    { block: 0, at: [24.1, -12.8], act: 'study', face: [24.1, -18], inside: 'janchae', inAt: [-1.9, 0.6], inFace: [-1.9, 4], inCam: [1, 0.3], then: { note: true } },
     { block: 1, at: [34.7, -13.2], act: 'cook', face: [34.7, -18], inside: 'jkitchen', inAt: [0.55, -0.9], inFace: [0.55, 3], inCam: [0.9, 0.4], then: { inAt: [0.75, 1.0], inFace: [0.75, 4], inCam: [1, 0.3], via: [[-0.55, -0.8], [-0.55, 0.9]] } },
     { block: 2, at: [24.1, -12.8], act: 'sew', face: [24.1, -18], inside: 'janchae', inAt: [4.2, -1.0], inFace: [4.2, 3], inCam: [1, 0.3] },
     { block: 3, at: [24.1, -12.8], act: 'lunch', face: [24.1, -18], inside: 'janchae', inAt: [-6.0, 0.4], inFace: [-6.0, 3], inCam: [1, 0.3] },
@@ -94,7 +94,7 @@ const ITEMS = [
 const ja = {
   ui: {
     welcome: 'いらっしゃい！何にしますか？',
-    taskNow: 'いまの仕事', taskDone: 'すんだ', taskNone: 'いまは休む時間', go: '行く', doTask: '仕事をする',
+    taskNow: 'いまの仕事', readName: '書物を読む', readText: '文机の前に座って、机の上の本を読みました。中人の家では、医学・外国語・法律などの専門の仕事のために、本を読んで学ぶことを大切にしました。', taskDone: 'すんだ', taskNone: 'いまは休む時間', go: '行く', doTask: '仕事をする',
     reward: '+{c}文 · +{p}点', coins: '{n}文', wallet: 'お金', bag: '持ち物', bagEmpty: 'まだ何も持っていません。市場の屋台で買ってみよう。',
     shop: '市場の屋台', buy: '買う', closed: '市場が閉まっている時間です（6時〜19時に開いています）。', notEnough: 'お金が足りません',
     bought: '{item}を買いました', price: '{n}文', shopNote: 'お金は「常平通宝」（1枚＝1文）。仕事をしたり体験をクリアしたりするともらえます。',
@@ -131,7 +131,7 @@ const ja = {
       ['小作人の田畑', '小作人「旦那様、今年の稲はよく育っています。」――村の田畑へ行き、小作人の働きぶりと作物の育ち方を見回りました。両班の多くは土地を持つ地主でした。'],
     ],
     jungin: [
-      ['書物を読む・文字を書く', 'アンチェ（안채）で本を読み、帳面に筆で文字を書きました。中人の家では、専門の仕事に役立つ読み書きを大切にしました。'],
+      ['書物を読む・文字を書く', '本を読んだあと、同じ机で帳面に筆で文字を書きました。紙・筆・墨・硯は「文房四友」とよばれ、大切にされました。'],
       ['朝食の準備・台所の整理', 'かまどの釜で汁を煮て朝ご飯を用意し、洗った器を重ねて台所を片づけました。'],
       ['裁縫・刺繍', '布を枠に張り、針と糸で花の模様を刺しゅうしました。服や寝具を縫うことは、女性の大切な仕事でした。'],
       ['昼食', 'お膳の前に座って、ご飯とおかずを食べました。'],
@@ -156,7 +156,7 @@ const ja = {
 const ko = {
   ui: {
     welcome: '어서 오세요! 뭘 드릴까요?',
-    taskNow: '지금 할 일', taskDone: '완료', taskNone: '지금은 쉬는 시간', go: '가기', doTask: '일하기',
+    taskNow: '지금 할 일', readName: '책 읽기', readText: '책상 앞에 앉아 책상 위의 책을 읽었어요. 중인 집안은 의학·외국어·법률 같은 전문 일을 위해 책을 읽고 배우는 것을 소중히 여겼어요.', taskDone: '완료', taskNone: '지금은 쉬는 시간', go: '가기', doTask: '일하기',
     reward: '+{c}푼 · +{p}점', coins: '{n}푼', wallet: '돈', bag: '소지품', bagEmpty: '아직 가진 것이 없어요. 시장 가게에서 사 보세요.',
     shop: '시장 가게', buy: '사기', closed: '시장이 문을 닫은 시간이에요(6시~19시에 열려요).', notEnough: '돈이 부족해요',
     bought: '{item}을(를) 샀어요', price: '{n}푼', shopNote: '돈은 「상평통보」(1개 = 1푼). 일을 하거나 체험을 마치면 받을 수 있어요.',
@@ -193,7 +193,7 @@ const ko = {
       ['소작인의 논밭', '소작인 「나으리, 올해 벼가 잘 자라고 있습니다.」――마을 논밭에 가서 소작인이 일하는 모습과 곡식이 자라는 모습을 둘러보았어요. 많은 양반은 땅을 가진 지주였어요.'],
     ],
     jungin: [
-      ['책 읽기·글쓰기', '안채에서 책을 읽고 공책에 붓으로 글을 썼어요. 중인 집안은 전문 일에 도움이 되는 읽고 쓰기를 소중히 여겼어요.'],
+      ['책 읽기·글쓰기', '책을 읽은 뒤 같은 책상에서 공책에 붓으로 글을 썼어요. 종이·붓·먹·벼루는 \'문방사우\'라고 불리며 소중히 여겨졌어요.'],
       ['아침 준비·부엌 정리', '아궁이 솥에 국을 끓여 아침을 준비하고, 씻은 그릇을 포개어 부엌을 정리했어요.'],
       ['바느질·자수', '천을 틀에 끼우고 바늘과 실로 꽃무늬를 수놓았어요. 옷과 이부자리를 짓는 일은 여성의 중요한 일이었어요.'],
       ['점심 식사', '밥상 앞에 앉아 밥과 반찬을 먹었어요.'],
@@ -218,7 +218,7 @@ const ko = {
 const en = {
   ui: {
     welcome: 'Welcome! What would you like?',
-    taskNow: 'Task now', taskDone: 'done', taskNone: 'Rest time now', go: 'Go', doTask: 'Do task',
+    taskNow: 'Task now', readName: 'Reading a book', readText: 'You sat at the writing desk and read the book on it. Jungin families valued study, because their specialist work in medicine, foreign languages and law depended on it.', taskDone: 'done', taskNone: 'Rest time now', go: 'Go', doTask: 'Do task',
     reward: '+{c} pun · +{p} pts', coins: '{n} pun', wallet: 'Money', bag: 'Bag', bagEmpty: 'Nothing yet. Try buying something at a market stall.',
     shop: 'Market stall', buy: 'Buy', closed: 'The market is closed now (open 6:00–19:00).', notEnough: 'Not enough money',
     bought: 'You bought: {item}', price: '{n} pun', shopNote: 'Money is Sangpyeong Tongbo coins (1 coin = 1 pun). Earn it by doing tasks and clearing experiences.',
@@ -255,7 +255,7 @@ const en = {
       ['Tenant fields', 'Tenant farmer: “Master, the rice is growing well this year.” — You visited the village fields to check the tenant farmers and the crops. Many yangban were landowners.'],
     ],
     jungin: [
-      ['Reading and writing', 'You read a book in the anchae and wrote in a notebook with a brush. Jungin families valued reading and writing, which helped in their specialist work.'],
+      ['Reading and writing', 'After reading, you wrote in a notebook with a brush at the same desk. Paper, brush, ink stick and inkstone were treasured as the "four friends of the study".'],
       ['Breakfast and the kitchen', 'You cooked soup in the cauldron for breakfast, then stacked the clean bowls and tidied the kitchen.'],
       ['Sewing and embroidery', 'You stretched cloth on a frame and embroidered flowers with needle and thread. Sewing clothes and bedding was important work for women.'],
       ['Lunch', 'You sat down at the low table and ate rice and side dishes.'],
@@ -280,7 +280,7 @@ const en = {
 const zh = {
   ui: {
     welcome: '欢迎光临！要买什么？',
-    taskNow: '现在的工作', taskDone: '完成', taskNone: '现在是休息时间', go: '前往', doTask: '做工作',
+    taskNow: '现在的工作', readName: '读书', readText: '坐在书桌前，读了桌上的书。中人家庭从事医学、外语、法律等专业工作，所以很重视读书学习。', taskDone: '完成', taskNone: '现在是休息时间', go: '前往', doTask: '做工作',
     reward: '+{c}文 · +{p}分', coins: '{n}文', wallet: '钱', bag: '随身物品', bagEmpty: '还没有东西。去市场的摊位买买看吧。',
     shop: '市场摊位', buy: '买', closed: '现在市场关门了（6点～19点开放）。', notEnough: '钱不够',
     bought: '买了{item}', price: '{n}文', shopNote: '钱是“常平通宝”（1枚＝1文）。做工作或完成体验就能得到。',
@@ -317,7 +317,7 @@ const zh = {
       ['佃农的田地', '佃农：“老爷，今年的稻子长得很好。”——到村里的田地查看佃农的劳作和庄稼的生长。许多两班是拥有土地的地主。'],
     ],
     jungin: [
-      ['读书、写字', '在内宅（안채）读书，并用毛笔在本子上写字。中人家庭很重视对专业工作有用的读写能力。'],
+      ['读书、写字', '读完书后，在同一张书桌上用毛笔在本子上写字。纸、笔、墨、砚被称为“文房四友”，很受珍视。'],
       ['准备早饭、整理厨房', '在灶上的锅里煮汤准备早饭，再把洗好的碗叠起来，收拾好厨房。'],
       ['缝纫、刺绣', '把布绷在架子上，用针线绣出花纹。缝制衣服和被褥是女性的重要工作。'],
       ['午饭', '坐在小桌前吃了米饭和小菜。'],
@@ -342,7 +342,7 @@ const zh = {
 const vi = {
   ui: {
     welcome: 'Mời vào! Bạn muốn mua gì?',
-    taskNow: 'Việc bây giờ', taskDone: 'xong', taskNone: 'Bây giờ là giờ nghỉ', go: 'Đi', doTask: 'Làm việc',
+    taskNow: 'Việc bây giờ', readName: 'Đọc sách', readText: 'Bạn ngồi trước bàn viết và đọc cuốn sách trên bàn. Nhà trung nhân làm các nghề chuyên môn như y học, ngoại ngữ, luật pháp nên rất coi trọng việc đọc sách.', taskDone: 'xong', taskNone: 'Bây giờ là giờ nghỉ', go: 'Đi', doTask: 'Làm việc',
     reward: '+{c} xu · +{p} điểm', coins: '{n} xu', wallet: 'Tiền', bag: 'Đồ mang theo', bagEmpty: 'Chưa có gì. Hãy thử mua ở sạp chợ.',
     shop: 'Sạp chợ', buy: 'Mua', closed: 'Chợ đang đóng cửa (mở 6:00–19:00).', notEnough: 'Không đủ tiền',
     bought: 'Đã mua: {item}', price: '{n} xu', shopNote: 'Tiền là đồng Thường Bình Thông Bảo (1 đồng = 1 xu). Nhận được khi làm việc và hoàn thành trải nghiệm.',
@@ -379,7 +379,7 @@ const vi = {
       ['Ruộng tá điền', 'Tá điền: “Thưa ông, năm nay lúa lên tốt lắm ạ.” — Bạn ra ruộng làng xem tá điền làm việc và lúa lớn. Nhiều yangban là địa chủ.'],
     ],
     jungin: [
-      ['Đọc sách, viết chữ', 'Bạn đọc sách ở anchae và viết chữ vào sổ bằng bút lông. Nhà trung nhân coi trọng việc đọc viết vì giúp ích cho nghề chuyên môn.'],
+      ['Đọc sách, viết chữ', 'Đọc sách xong, bạn viết chữ vào sổ bằng bút lông ở chính chiếc bàn đó. Giấy, bút, mực và nghiên được quý trọng, gọi là "bốn người bạn của phòng văn".'],
       ['Bữa sáng và dọn bếp', 'Bạn nấu canh trong nồi trên bếp lò cho bữa sáng, rồi xếp chồng bát đã rửa và dọn bếp.'],
       ['May vá, thêu thùa', 'Bạn căng vải lên khung và thêu hoa bằng kim chỉ. May quần áo và chăn đệm là công việc quan trọng của phụ nữ.'],
       ['Bữa trưa', 'Bạn ngồi trước mâm và ăn cơm với các món phụ.'],
