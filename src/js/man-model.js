@@ -1,5 +1,5 @@
-// Blender で作った人物（両班男性・中人男性）を動かす共通のしくみ
-// 形と動きのデータと、人物ごとの設定を渡すと、その人物の関数一式を返す（yangban-man.js, chungin-man.js）。
+// Blender で作った人物（両班男性・中人男性・中人の女性）を動かす共通のしくみ
+// 形と動きのデータと、人物ごとの設定を渡すと、その人物の関数一式を返す（yangban-man.js, chungin-man.js, chungin-woman.js）。
 import * as THREE from '../lib/three.module.min.js';
 
 const FPS = 24;               // 動きの記録は1秒に24こま。あいだはなめらかにつなぐ
@@ -192,7 +192,7 @@ function applyKeys(mesh, p, w = {}) {
 
 // ---------------- 組み立て ----------------
 function build(look) {
-  const night = !look.hat;      // 寝間着のときは、笠と快子をぬぐ
+  const night = C.bare ? !!look.asleep : !look.hat;      // 寝間着のときは、笠と快子をぬぐ
   const root = new THREE.Group(), body = new THREE.Group(), frame = new THREE.Group();
   const s = look.height * C.size;
   root.add(body);
@@ -231,6 +231,7 @@ function build(look) {
 }
 
 // 場面の道具と、まわりの人（客人・小作人）
+const onBody = (n) => { for (; n; n = META.nodes[n] && META.nodes[n].parent) if (n === 'Body_Pivot') return true; return false; };
 function buildProps(name, frame, bodyNode, only = null) {
   buffer();
   const clip = META.clips[name], nodes = {}, parts = [], tops = [];
@@ -246,12 +247,14 @@ function buildProps(name, frame, bodyNode, only = null) {
   for (const p of META.parts) {
     if (!p.scene || !clip.show.includes(p.scene) || (only && !only(p))) continue;
     if (p.node === 'Body_Pivot' && !bodyNode) continue;
-    if ((C.leaf && p.node.startsWith(C.leaf)) && !bodyNode) continue;
+    if (!bodyNode && onBody(p.node)) continue;      // 体に付いている道具
     const m = partMesh(p, false), to = group(p.node);
     to.add(m);
     if (to === bodyNode) tops.push(m);
     parts.push({ p, m });
   }
+  // ほかの人物から借りる道具（昼食のお膳など）
+  if (!only && C.borrow && C.borrow[name]) { const o = C.borrow[name](); frame.add(o); tops.push(o); }
   return { nodes, parts, dispose() { for (const o of tops) o.removeFromParent(); } };
 }
 function poseProps(name, props, t, k) {
@@ -275,12 +278,12 @@ function poseMan(ch, dt, sp) {
   else {
     const walk = Math.min(1, sp), run = clamp((sp - 1) / 0.7, 0, 1);
     P.phase += sp > 0.02 ? (dt / (C.walk + (C.run - C.walk) * run)) * Math.max(0.5, walk) : 0;
-    const loop = C.stride / FPS;
+    const loop = C.stride / FPS, runLoop = (C.strideRun || C.stride) / FPS;
     pose = clipPose('basic', anim.t / 2, sceneLength('basic'));
     pose = actPose(ch, dt, sp, pose);
     if (walk > 0.01) {
       let go = clipPose('walk', P.phase * loop, loop);
-      if (run > 0) go = mixPose(go, clipPose('run', P.phase * loop, loop), run);
+      if (run > 0) go = mixPose(go, clipPose('run', P.phase * runLoop, runLoop), run);
       const r = go.n[C.root]; r[3] = r[4] = r[5] = 0; r[6] = 1; r[0] = r[2] = 0;
       go.k.face = pose.k.face;
       pose = mixPose(pose, go, walk);
@@ -343,7 +346,7 @@ function actPose(ch, dt, sp, base) {
   if (!want && P.react) { if (sp > 0.05) P.react = null; else want = P.react; }
   if (!want && P.idle) { if (busy) P.idle = null; else want = P.idle; }
   if (!want && !P.idle && P.still > C.idleWait && !ch.userData.quiet) {
-    P.idle = want = ch.userData.sleepy ? 'doze' : C.idle[P.turn++ % C.idle.length];
+    P.idle = want = ch.userData.sleepy ? C.sleepy || 'doze' : C.idle[P.turn++ % C.idle.length];
   }
   let A = P.act;
   if (A && A.name !== want) { A.w = dt > 0 ? A.w - dt * 4 : 0; if (A.w <= 0) { endAct(P); A = null; } }
@@ -425,7 +428,9 @@ function stopScene(ch) {
 function poseScene(ch, dt) {
   const P = ch.userData[C.key], S = P.scene;
   S.t += dt * S.speed;
-  if (S.name === 'bed' && S.speed > 0 && S.t > C.sleep.to) S.t = C.sleep.from + (S.t - C.sleep.to) % (C.sleep.to - C.sleep.from);
+  if (S.name === 'bed' && S.speed > 0 && S.t > C.sleep.to && C.sleep.swing) { S.t = C.sleep.to; S.speed = -S.speed; S.swing = true; }
+  else if (S.swing && S.speed < 0 && S.t < C.sleep.from) { S.t = C.sleep.from; S.speed = -S.speed; }
+  else if (S.name === 'bed' && S.speed > 0 && S.t > C.sleep.to) S.t = C.sleep.from + (S.t - C.sleep.to) % (C.sleep.to - C.sleep.from);
   const t = clamp(S.t, 0, sceneLength(S.name)), pose = clipPose(S.name, t);
   poseProps(S.name, S.props, t, pose.k);
   P.blob.visible = S.name !== 'bed';

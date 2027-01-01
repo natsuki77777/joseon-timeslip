@@ -1,7 +1,8 @@
-// 両班男性・中人男性の仕事の道具（机・茶器・お膳とご飯・布団など）を、はじめから部屋や外に置いておく
+// 両班男性・中人の男性と女性の仕事の道具（机・茶器・お膳とご飯・布団など）を、はじめから部屋や外に置いておく
 import * as THREE from '../lib/three.module.min.js';
 import { YANGBAN } from './yangban-man.js';
 import { CHUNGIN } from './chungin-man.js';
+import { WOMAN } from './chungin-woman.js';
 import { TASKS } from './daily.js';
 import { lookFor } from './data.js';
 
@@ -10,15 +11,25 @@ import { lookFor } from './data.js';
 const MEN = {
   yangban_m: { man: YANGBAN, cls: 'yangban', room: 'yangban', home: 'yangban', bed: [3.95, -0.75], scenes: { read: 'read', poem: 'poem', greet: 'guest', inspect: 'land', eat: 'meal' } },
   jungin_m: { man: CHUNGIN, cls: 'jungin', room: 'interp', home: 'janchae', bed: [-3.7, -1.9], scenes: { docs: 'docs', envoy: 'envoy', trade: 'market', brief: 'report', eat: 'meal' } },
+  // 中人の女性。仕事が2つの場面に分かれるときは、続けて行う（場所が変わるときは daily.js の then）
+  jungin: { man: WOMAN, cls: 'jungin', sex: 'f', own: true, room: ['jkitchen', 'jstore'], home: 'janchae', bed: [-3.7, -1.9], scenes: { study: ['read', 'desk'], cook: ['cook', 'tidk'], sew: ['emb', 'emb'], lunch: ['meal'], trade: ['price', 'buy'], house: ['account', 'tids'] } },
 };
-const manRoomRole = (type) => Object.keys(MEN).find((r) => MEN[r].room === type || MEN[r].home === type);   // 部屋の種類 → その部屋を使う人の予定表
+// 部屋の種類 → その部屋の道具を使う人の予定表。中人の女性の道具は、本人のときだけ置く（アンチェは中人の男性と同じ部屋なので）
+const usesRoom = (r, type) => [MEN[r].home].concat(MEN[r].room).includes(type);
+const manRoomRole = (type, role) => (MEN[role] && usesRoom(role, type) ? role : Object.keys(MEN).find((r) => !MEN[r].own && usesRoom(r, type)));
+const sexOf = (role) => MEN[role].sex || 'm';
 // room に部屋の種類を渡すと部屋の中、省くと外。場面が始まる位置・向き（daily.js）に合わせて置く
 function placeManSets(role, room) {
   const { man, cls, home, bed: bedAt, scenes } = MEN[role], indoor = !!room;
-  const group = new THREE.Group(), sets = {}, cols = [], look = lookFor(cls, 'm');
+  const group = new THREE.Group(), sets = {}, cols = [], look = lookFor(cls, sexOf(role)), list = [];
   for (const k of TASKS[role]) {
     if (!scenes[k.act] || (k.inside || null) !== (room || null)) continue;
-    const name = scenes[k.act], g = man.props(name, look), at = indoor ? k.inAt : k.at, to = indoor ? k.inFace : k.face;
+    const names = [].concat(scenes[k.act]);
+    list.push([names[0], indoor ? k.inAt : k.at, indoor ? k.inFace : k.face]);
+    if (k.then) list.push([names[1], k.then.inAt, k.then.inFace]);
+  }
+  for (const [name, at, to] of list) {
+    const g = man.props(name, look);
     g.position.x = at[0]; g.position.z = at[1];
     g.rotation.y = Math.atan2(to[0] - at[0], to[1] - at[1]);
     for (const o of g.userData.people) o.visible = false;
@@ -26,6 +37,7 @@ function placeManSets(role, room) {
     g.updateMatrixWorld(true);
     // 机やお膳は、通りぬけられないようにする
     // （床の敷物は数えない。机と同じ形にまとまっていることがあるので、高さ 0.2m より上、屋台の日よけより下の点だけを見る）
+    if (MEN[role].own) { cols.push(...footprint(g)); sets[name] = g; continue; }
     const all = new THREE.Box3(), v = new THREE.Vector3();
     g.traverse((o) => {
       if (!o.isMesh) return;
@@ -45,4 +57,30 @@ function placeManSets(role, room) {
   return { group, sets, cols };
 }
 
-export { MEN, manRoomRole, placeManSets };
+// 道具が床をふさいでいる所（高さ 0.2〜1m）を、小さなますに分けて調べ、横に続くますを1つの四角にまとめる。人が囲まれて座る場面でも、まわりを歩けるように
+function footprint(g, S = 0.16) {
+  const cells = new Set(), A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), q = new THREE.Vector3();
+  g.traverse((o) => {
+    if (!o.isMesh) return;
+    for (let p = o; p; p = p.parent) if (g.userData.people.includes(p) || !p.visible) return;
+    const pos = o.geometry.attributes.position, ix = o.geometry.index.array;
+    for (let i = 0; i < ix.length; i += 3) {
+      A.fromBufferAttribute(pos, ix[i]).applyMatrix4(o.matrixWorld); B.fromBufferAttribute(pos, ix[i + 1]).applyMatrix4(o.matrixWorld); C.fromBufferAttribute(pos, ix[i + 2]).applyMatrix4(o.matrixWorld);
+      if (Math.max(A.y, B.y, C.y) < 0.2 || Math.min(A.y, B.y, C.y) > 1) continue;
+      const n = Math.ceil(Math.max(A.distanceTo(B), B.distanceTo(C), C.distanceTo(A)) / S) + 1;
+      for (let a = 0; a <= n; a++) for (let b = 0; b <= n - a; b++) {
+        q.set(0, 0, 0).addScaledVector(A, a / n).addScaledVector(B, b / n).addScaledVector(C, 1 - (a + b) / n);
+        if (q.y > 0.2 && q.y < 1) cells.add(Math.floor(q.x / S) + ',' + Math.floor(q.z / S));
+      }
+    }
+  });
+  const rows = new Map(), out = [];
+  for (const c of cells) { const [x, z] = c.split(',').map(Number); if (!rows.has(z)) rows.set(z, []); rows.get(z).push(x); }
+  for (const [z, xs] of rows) {
+    xs.sort((a, b) => a - b);
+    for (let i = 0, from = xs[0]; i < xs.length; i++) if (xs[i + 1] !== xs[i] + 1) { out.push([from * S, (xs[i] + 1) * S, z * S, (z + 1) * S]); from = xs[i + 1]; }
+  }
+  return out;
+}
+
+export { MEN, manRoomRole, sexOf, placeManSets };

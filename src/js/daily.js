@@ -3,6 +3,7 @@
 import { getLang } from './i18n.js';
 import { SCHEDULE_HOURS } from './life-text.js';
 
+// then: 続けて行う2つめの場面の場所（via: そこまで歩く道）
 // 仕事の場所（x, z）。f は女性のときの場所（なければ同じ）
 // block は SCHEDULE_HOURS の何番目の時間帯か
 const TASKS = {
@@ -22,7 +23,7 @@ const TASKS = {
     { block: 4, at: [-1.3, 41], act: 'inspect', face: [-7, 41] },
     { block: 5, at: [-57.1, 11.5], act: 'eat', face: [-57.1, 6.8], inside: 'yangban', inAt: [6.0, -1.55], inFace: [6.0, 3] },
   ],
-  // 中人の男性（通訳官。女性は下の jungin）
+  // 中人の男性（通訳官）
   jungin_m: [
     { block: 1, at: [24.9, 2.3], act: 'docs', face: [24.9, -2], inside: 'interp', inAt: [-0.6, -2.0], inFace: [-0.6, 3], inCam: [0.95, 0.5] },
     { block: 2, at: [24.9, 2.3], act: 'envoy', face: [24.9, -2], inside: 'interp', inAt: [2.6, -2.1], inFace: [2.6, 3], inCam: [1, 0.12] },
@@ -36,11 +37,14 @@ const TASKS = {
     { block: 2, at: [-57.1, 11.5], f: [-16.8, 0.5], act: 'greet', fAct: 'jar', face: [-38.9, 18.8], fFace: [-16.8, 2.3], inside: 'yangban', inAt: [0, 0.1], inFace: [0, 3] },
     { block: 3, at: [-1.3, 41], act: 'inspect', face: [-7, 41] },
   ],
+  // 中人の女性
   jungin: [
-    { block: 0, at: [8.5, -6.5], act: 'herbs', face: [8.5, -7.6] },
-    { block: 1, at: [13.6, -7.9], act: 'grind', face: [13, -12] },
-    { block: 2, at: [13.6, -7.9], act: 'pulse', face: [13, -12], inside: 'clinic', inAt: [-1.95, 0.6], inFace: [-3.15, 0.6] },
-    { block: 3, at: [15, 16.4], act: 'goods', face: [15, 14.5] },
+    { block: 0, at: [24.1, -12.8], act: 'study', face: [24.1, -18], inside: 'janchae', inAt: [-1.5, -0.7], inFace: [-1.5, 3], inCam: [0.9, -1], then: { inAt: [-1.9, 1.1], inFace: [-1.9, 4], inCam: [1, 0.3] } },
+    { block: 1, at: [34.7, -13.2], act: 'cook', face: [34.7, -18], inside: 'jkitchen', inAt: [0.55, -0.9], inFace: [0.55, 3], inCam: [0.9, 0.4], then: { inAt: [0.75, 1.0], inFace: [0.75, 4], inCam: [1, 0.3], via: [[-0.55, -0.8], [-0.55, 0.9]] } },
+    { block: 2, at: [24.1, -12.8], act: 'sew', face: [24.1, -18], inside: 'janchae', inAt: [4.2, -1.0], inFace: [4.2, 3], inCam: [1, 0.3] },
+    { block: 3, at: [24.1, -12.8], act: 'lunch', face: [24.1, -18], inside: 'janchae', inAt: [-6.0, 0.4], inFace: [-6.0, 3], inCam: [1, 0.3] },
+    { block: 4, at: [11.5, 20.6], act: 'trade', face: [11.5, 10], inCam: [0.3, -1] },
+    { block: 5, at: [43.4, 0.6], act: 'house', face: [43.4, -4], inside: 'jstore', inAt: [-1.5, -0.7], inFace: [-1.5, 3], inCam: [1, 0.3], then: { inAt: [1.3, -0.7], inFace: [1.3, 3], inCam: [1, 0.3] } },
   ],
   commoner: [
     { block: 0, at: [21.4, 43.9], act: 'fire', face: [21.4, 41], inside: 'house', inAt: [-2.5, -2.05], inFace: [-2.5, -2.84] },
@@ -65,7 +69,7 @@ function taskSpot(cls, i, gender) { const t = TASKS[cls][i]; return (gender === 
 function taskAction(cls, i, gender) {
   const t = TASKS[cls][i];
   const f = gender === 'f' && t.f;
-  return { act: (f && t.fAct) || t.act || 'hold', face: (f && t.fFace) || t.face || null, inside: !f && t.inside, inAt: t.inAt, inFace: t.inFace, inCam: t.inCam };
+  return { act: (f && t.fAct) || t.act || 'hold', face: (f && t.fFace) || t.face || null, inside: !f && t.inside, inAt: t.inAt, inFace: t.inFace, inCam: t.inCam, then: t.then };
 }
 // いまの時刻の仕事の番号（なければ -1）
 function currentTask(cls, h) {
@@ -127,10 +131,12 @@ const ja = {
       ['小作人の田畑', '小作人「旦那様、今年の稲はよく育っています。」――村の田畑へ行き、小作人の働きぶりと作物の育ち方を見回りました。両班の多くは土地を持つ地主でした。'],
     ],
     jungin: [
-      ['薬草を干す', 'ざるの薬草を裏返して干しました。中人の家では専門の知識を親から子へ伝えました。'],
-      ['恵民署へ出勤', '恵民署に出勤し、薬研（ヤギョン）で薬草をすりつぶして薬を作りました。恵民署は庶民の病気を治す役所でした。', '恵民署へ出勤', '恵民署に出勤し、薬研（ヤギョン）で薬草をすりつぶしました。恵民署は庶民の病気を治す役所でした。'],
-      ['患者を診る', '医官として患者の脈をみました。医官は雑科の医科に合格した中人で、『東医宝鑑』などの医書で学びました。', '医女の仕事', '医女として女性の患者の脈をみました。医女は女性の病人を診るために育てられました。'],
-      ['市場の品物を確かめる', '市場で外国から来た品物や値段を確かめました。中人には商売で豊かになる人もいました。'],
+      ['書物を読む・文字を書く', 'アンチェ（안채）で本を読み、帳面に筆で文字を書きました。中人の家では、専門の仕事に役立つ読み書きを大切にしました。'],
+      ['朝食の準備・台所の整理', 'かまどの釜で汁を煮て朝ご飯を用意し、洗った器を重ねて台所を片づけました。'],
+      ['裁縫・刺繍', '布を枠に張り、針と糸で花の模様を刺しゅうしました。服や寝具を縫うことは、女性の大切な仕事でした。'],
+      ['昼食', 'お膳の前に座って、ご飯とおかずを食べました。'],
+      ['市場で買い物・品物の値段を比較', '野菜を手に取って見くらべ、商人に値段を聞いてから、常平通宝で買いました。'],
+      ['家計管理・生活用品の整理', '帳面に家の出費を書き、そろばんで計算しました。そのあと、収納の布や道具を整理しました。'],
     ],
     commoner: [
       ['かまどの火', '夜明け前にかまどに火をおこしました。かまどの熱はオンドルの床も温めます。'],
@@ -187,10 +193,12 @@ const ko = {
       ['소작인의 논밭', '소작인 「나으리, 올해 벼가 잘 자라고 있습니다.」――마을 논밭에 가서 소작인이 일하는 모습과 곡식이 자라는 모습을 둘러보았어요. 많은 양반은 땅을 가진 지주였어요.'],
     ],
     jungin: [
-      ['약초 말리기', '채반의 약초를 뒤집어 말렸어요. 중인 집안은 전문 지식을 부모에게서 자식에게 전했어요.'],
-      ['혜민서 출근', '혜민서에 출근해 약연으로 약초를 갈아 약을 지었어요. 혜민서는 백성의 병을 고치는 관청이었어요.', '혜민서 출근', '혜민서에 출근해 약연으로 약초를 갈았어요. 혜민서는 백성의 병을 고치는 관청이었어요.'],
-      ['환자 진료', '의관으로서 환자의 맥을 짚었어요. 의관은 잡과의 의과에 합격한 중인으로, 『동의보감』 같은 의서로 공부했어요.', '의녀의 일', '의녀로서 여성 환자의 맥을 짚었어요. 의녀는 여성 환자를 돌보기 위해 길러졌어요.'],
-      ['시장 물건 살피기', '시장에서 외국에서 들어온 물건과 값을 살폈어요. 중인 중에는 장사로 부유해진 사람도 있었어요.'],
+      ['책 읽기·글쓰기', '안채에서 책을 읽고 공책에 붓으로 글을 썼어요. 중인 집안은 전문 일에 도움이 되는 읽고 쓰기를 소중히 여겼어요.'],
+      ['아침 준비·부엌 정리', '아궁이 솥에 국을 끓여 아침을 준비하고, 씻은 그릇을 포개어 부엌을 정리했어요.'],
+      ['바느질·자수', '천을 틀에 끼우고 바늘과 실로 꽃무늬를 수놓았어요. 옷과 이부자리를 짓는 일은 여성의 중요한 일이었어요.'],
+      ['점심 식사', '밥상 앞에 앉아 밥과 반찬을 먹었어요.'],
+      ['장보기·물건값 비교', '채소를 들고 견주어 보고, 상인에게 값을 물어본 뒤 상평통보로 샀어요.'],
+      ['살림 돈 관리·생활용품 정리', '장부에 집안 지출을 적고 주판으로 계산했어요. 그다음 광의 천과 도구를 정리했어요.'],
     ],
     commoner: [
       ['아궁이 불', '해 뜨기 전에 아궁이에 불을 지폈어요. 아궁이의 열은 온돌 바닥도 데워요.'],
@@ -247,10 +255,12 @@ const en = {
       ['Tenant fields', 'Tenant farmer: “Master, the rice is growing well this year.” — You visited the village fields to check the tenant farmers and the crops. Many yangban were landowners.'],
     ],
     jungin: [
-      ['Drying herbs', 'You turned the medicinal herbs on the trays to dry. Jungin families passed on expert knowledge from parent to child.'],
-      ['To the Hyeminseo', 'You went to work at the Hyeminseo and ground herbs into medicine with a yageon grinder. The Hyeminseo treated ordinary people’s illnesses.', 'To the Hyeminseo', 'You went to work at the Hyeminseo and ground herbs with a yageon grinder. The Hyeminseo treated ordinary people’s illnesses.'],
-      ['Seeing patients', 'As a court physician you took a patient’s pulse. Physicians were jungin who passed the medical exam of the japgwa and studied books like the Dongui Bogam.', 'Uinyeo’s work', 'As an uinyeo (female physician) you took a woman patient’s pulse. Uinyeo were trained to treat women.'],
-      ['Checking goods', 'At the market you checked foreign goods and prices. Some jungin grew rich through trade.'],
+      ['Reading and writing', 'You read a book in the anchae and wrote in a notebook with a brush. Jungin families valued reading and writing, which helped in their specialist work.'],
+      ['Breakfast and the kitchen', 'You cooked soup in the cauldron for breakfast, then stacked the clean bowls and tidied the kitchen.'],
+      ['Sewing and embroidery', 'You stretched cloth on a frame and embroidered flowers with needle and thread. Sewing clothes and bedding was important work for women.'],
+      ['Lunch', 'You sat down at the low table and ate rice and side dishes.'],
+      ['Shopping and comparing prices', 'You picked up vegetables to compare them, asked the merchant the price, and paid with Sangpyeong Tongbo coins.'],
+      ['Household money and tidying', 'You wrote the household spending in a ledger and added it up on an abacus. Then you put the cloth and tools in the storeroom in order.'],
     ],
     commoner: [
       ['Lighting the stove', 'Before dawn you lit the kitchen stove. Its heat also warms the ondol floor.'],
@@ -307,10 +317,12 @@ const zh = {
       ['佃农的田地', '佃农：“老爷，今年的稻子长得很好。”——到村里的田地查看佃农的劳作和庄稼的生长。许多两班是拥有土地的地主。'],
     ],
     jungin: [
-      ['晒药草', '把竹匾上的药草翻过来晒干。中人家庭把专业知识从父母传给子女。'],
-      ['去惠民署上班', '去惠民署上班，用药碾把药草碾碎做成药。惠民署是为百姓治病的官署。', '去惠民署上班', '去惠民署上班，用药碾把药草碾碎。惠民署是为百姓治病的官署。'],
-      ['给病人看病', '作为医官为病人诊脉。医官是考中杂科医科的中人，用《东医宝鉴》等医书学习。', '医女的工作', '作为医女为女病人诊脉。医女是为诊治女性病人而培养的。'],
-      ['查看市场货物', '在市场查看外国来的货物和价格。中人中也有靠经商致富的人。'],
+      ['读书、写字', '在内宅（안채）读书，并用毛笔在本子上写字。中人家庭很重视对专业工作有用的读写能力。'],
+      ['准备早饭、整理厨房', '在灶上的锅里煮汤准备早饭，再把洗好的碗叠起来，收拾好厨房。'],
+      ['缝纫、刺绣', '把布绷在架子上，用针线绣出花纹。缝制衣服和被褥是女性的重要工作。'],
+      ['午饭', '坐在小桌前吃了米饭和小菜。'],
+      ['买东西、比较价钱', '拿起蔬菜比较，向商人问过价钱后，用常平通宝买下。'],
+      ['管理家计、整理生活用品', '在账本上记下家里的开支，用算盘计算。然后整理了库房里的布料和工具。'],
     ],
     commoner: [
       ['生灶火', '天亮前在灶里生火。灶的热也会温暖温突的地面。'],
@@ -367,10 +379,12 @@ const vi = {
       ['Ruộng tá điền', 'Tá điền: “Thưa ông, năm nay lúa lên tốt lắm ạ.” — Bạn ra ruộng làng xem tá điền làm việc và lúa lớn. Nhiều yangban là địa chủ.'],
     ],
     jungin: [
-      ['Phơi dược thảo', 'Bạn trở mặt dược thảo trên nia cho khô. Nhà trung nhân truyền kiến thức chuyên môn từ cha mẹ sang con.'],
-      ['Đến Huệ dân thự', 'Bạn đến Huệ dân thự và dùng thuyền tán thuốc nghiền dược thảo làm thuốc. Huệ dân thự là nơi chữa bệnh cho dân thường.', 'Đến Huệ dân thự', 'Bạn đến Huệ dân thự và nghiền dược thảo bằng thuyền tán thuốc. Huệ dân thự là nơi chữa bệnh cho dân thường.'],
-      ['Khám bệnh', 'Là y quan, bạn bắt mạch cho bệnh nhân. Y quan là trung nhân đỗ y khoa trong tạp khoa và học từ sách như Đông y bảo giám.', 'Việc của y nữ', 'Là y nữ, bạn bắt mạch cho bệnh nhân nữ. Y nữ được đào tạo để chữa bệnh cho phụ nữ.'],
-      ['Xem hàng ở chợ', 'Ở chợ, bạn xem hàng ngoại và giá cả. Có trung nhân giàu lên nhờ buôn bán.'],
+      ['Đọc sách, viết chữ', 'Bạn đọc sách ở anchae và viết chữ vào sổ bằng bút lông. Nhà trung nhân coi trọng việc đọc viết vì giúp ích cho nghề chuyên môn.'],
+      ['Bữa sáng và dọn bếp', 'Bạn nấu canh trong nồi trên bếp lò cho bữa sáng, rồi xếp chồng bát đã rửa và dọn bếp.'],
+      ['May vá, thêu thùa', 'Bạn căng vải lên khung và thêu hoa bằng kim chỉ. May quần áo và chăn đệm là công việc quan trọng của phụ nữ.'],
+      ['Bữa trưa', 'Bạn ngồi trước mâm và ăn cơm với các món phụ.'],
+      ['Mua sắm và so sánh giá', 'Bạn cầm rau lên so sánh, hỏi giá người bán rồi trả bằng tiền Sangpyeong Tongbo.'],
+      ['Chi tiêu và sắp xếp đồ dùng', 'Bạn ghi chi tiêu trong nhà vào sổ và tính bằng bàn tính. Sau đó bạn sắp xếp vải và dụng cụ trong kho.'],
     ],
     commoner: [
       ['Nhóm bếp', 'Trước bình minh, bạn nhóm lửa bếp. Hơi nóng của bếp cũng sưởi ấm sàn ondol.'],
