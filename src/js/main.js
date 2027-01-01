@@ -411,6 +411,11 @@ const ui = {
     const left = (TASKS[roleOf(cls, gender)] || []).length - ((game.save.daily && game.save.daily.done.length) || 0);
     if (left <= 0) setTimeout(() => toast(dtx('ui.dailyAll')), 400);
   },
+  // 続けて行う仕事の、前半（読書）がすんだときの解説。閉じると、後半（書き物）を始める
+  onTaskPart(done) {
+    dialogDone = done;
+    openDialog(`${dtx('ui.taskNow')} · ${dtx('ui.readName')}`, '', `<p class="task-text">${hl(dtx('ui.readText'))}</p>`);
+  },
   onStall(stall, hour) { openShop(stall, hour); },
   // 朝の準備（起きる・着がえる・朝ご飯）
   onMorning(kind, cls, done) {

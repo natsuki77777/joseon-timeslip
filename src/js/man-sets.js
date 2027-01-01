@@ -12,7 +12,7 @@ const MEN = {
   yangban_m: { man: YANGBAN, cls: 'yangban', room: 'yangban', home: 'yangban', bed: [3.95, -0.75], scenes: { read: 'read', poem: 'poem', greet: 'guest', inspect: 'land', eat: 'meal' } },
   jungin_m: { man: CHUNGIN, cls: 'jungin', room: 'interp', home: 'janchae', bed: [-3.7, -1.9], scenes: { docs: 'docs', envoy: 'envoy', trade: 'market', brief: 'report', eat: 'meal' } },
   // 中人の女性。仕事が2つの場面に分かれるときは、続けて行う（場所が変わるときは daily.js の then）
-  jungin: { man: WOMAN, cls: 'jungin', sex: 'f', own: true, room: ['jkitchen', 'jstore'], home: 'janchae', bed: [-3.7, -1.9], scenes: { study: ['read', 'desk'], cook: ['cook', 'tidk'], sew: ['emb', 'emb'], lunch: ['meal'], trade: ['price', 'buy'], house: ['account', 'tids'] } },
+  jungin: { man: WOMAN, cls: 'jungin', sex: 'f', own: true, room: ['jkitchen', 'jstore'], home: 'janchae', bed: [-3.7, -1.9], scenes: { study: ['readd', 'desk'], cook: ['cook', 'tidk'], sew: ['emb', 'emb'], lunch: ['meal'], trade: ['price', 'buy'], house: ['account', 'tids'] } },
 };
 // 部屋の種類 → その部屋の道具を使う人の予定表。中人の女性の道具は、本人のときだけ置く（アンチェは中人の男性と同じ部屋なので）
 const usesRoom = (r, type) => [MEN[r].home].concat(MEN[r].room).includes(type);
@@ -26,7 +26,7 @@ function placeManSets(role, room) {
     if (!scenes[k.act] || (k.inside || null) !== (room || null)) continue;
     const names = [].concat(scenes[k.act]);
     list.push([names[0], indoor ? k.inAt : k.at, indoor ? k.inFace : k.face]);
-    if (k.then) list.push([names[1], k.then.inAt, k.then.inFace]);
+    if (k.then && k.then.inAt) list.push([names[1], k.then.inAt, k.then.inFace]);
   }
   for (const [name, at, to] of list) {
     const g = man.props(name, look);

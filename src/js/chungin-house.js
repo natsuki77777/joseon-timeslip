@@ -107,4 +107,7 @@ function chunginRoom(id) {
   return { group: g, front, ceil, w, d, h: hc, cols };
 }
 
-export { buildChunginHouse, chunginRoom };
+// 書斎の文机（本・硯・筆立て）と、机の上の開いた本。中人の女性が読み書きに使う。原点は机のまん中の床と、本のまん中の底
+const houseDesk = () => group('desk'), houseBook = () => group('desk_book');
+
+export { buildChunginHouse, chunginRoom, houseDesk, houseBook };

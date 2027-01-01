@@ -622,6 +622,7 @@ function addMorning(g, type, cls, meal, look = null) {
   const sleeve = mesh(roundBox(1.3, 0.22, 0.12, 0.06), mat(c1, { roughness: 0.7 })); sleeve.position.y = 1.62; rack.add(sleeve);
   const collar = mesh(roundBox(0.3, 0.05, 0.13, 0.02), mat(c2)); collar.position.set(0, 1.68, 0.02); rack.add(collar);
   g.userData.rackClothes = [robe, sleeve, collar];
+  if (type === 'janchae') rack.scale.setScalar(0.72);   // 中人の家の家具は、人物の体に合わせた大きさ
   rack.position.set(m.rack[0], 0, m.rack[1]);
   rack.rotation.y = Math.abs(m.rack[0]) > 5 ? Math.PI / 2 * Math.sign(m.rack[0]) * -1 : 0;
   g.add(rack);
