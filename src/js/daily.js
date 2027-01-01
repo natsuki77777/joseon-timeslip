@@ -24,11 +24,11 @@ const TASKS = {
   ],
   // 中人の男性（通訳官。女性は下の jungin）
   jungin_m: [
-    { block: 1, at: [31, 3.6], act: 'docs', face: [31, 0], inside: 'interp', inAt: [0.2, -3.35], inFace: [0.2, 3], inCam: [0.95, 0.5] },
-    { block: 2, at: [31, 3.6], act: 'envoy', face: [31, 0], inside: 'interp', inAt: [3.65, -3.2], inFace: [3.65, 3], inCam: [1, 0.12] },
+    { block: 1, at: [24.9, 2.3], act: 'docs', face: [24.9, -2], inside: 'interp', inAt: [-0.6, -2.0], inFace: [-0.6, 3], inCam: [0.95, 0.5] },
+    { block: 2, at: [24.9, 2.3], act: 'envoy', face: [24.9, -2], inside: 'interp', inAt: [2.6, -2.1], inFace: [2.6, 3], inCam: [1, 0.12] },
     { block: 4, at: [20.2, 26.9], act: 'trade', face: [20.2, 20], inCam: [0.9, 0.6] },
-    { block: 5, at: [31, 3.6], act: 'brief', face: [31, 0], inside: 'interp', inAt: [2.5, 1.5], inFace: [5, 1.5], inCam: [0.3, 1] },
-    { block: 6, at: [31, 3.6], act: 'eat', face: [31, 0], inside: 'interp', inAt: [-3.7, 0.3], inFace: [-3.7, 3] },
+    { block: 5, at: [24.9, 2.3], act: 'brief', face: [24.9, -2], inside: 'interp', inAt: [0.9, 1.3], inFace: [4, 1.3], inCam: [0.3, 1] },
+    { block: 6, at: [24.1, -12.8], act: 'eat', face: [24.1, -18], inside: 'janchae', inAt: [-6.0, 0.4], inFace: [-6.0, 3] },
   ],
   yangban: [
     { block: 0, at: [-55.3, -16], act: 'keunjeol', face: [-55.3, -20.7], inside: 'sadang', inAt: [0, 2.05], inFace: [0, -2], inCam: [-0.15, 1] },
@@ -37,9 +37,9 @@ const TASKS = {
     { block: 3, at: [-1.3, 41], act: 'inspect', face: [-7, 41] },
   ],
   jungin: [
-    { block: 0, at: [21.5, -6.5], act: 'herbs', face: [21.5, -7.6] },
-    { block: 1, at: [26.6, -7.9], act: 'grind', face: [26, -12] },
-    { block: 2, at: [26.6, -7.9], act: 'pulse', face: [26, -12], inside: 'clinic', inAt: [-1.95, 0.6], inFace: [-3.15, 0.6] },
+    { block: 0, at: [8.5, -6.5], act: 'herbs', face: [8.5, -7.6] },
+    { block: 1, at: [13.6, -7.9], act: 'grind', face: [13, -12] },
+    { block: 2, at: [13.6, -7.9], act: 'pulse', face: [13, -12], inside: 'clinic', inAt: [-1.95, 0.6], inFace: [-3.15, 0.6] },
     { block: 3, at: [15, 16.4], act: 'goods', face: [15, 14.5] },
   ],
   commoner: [

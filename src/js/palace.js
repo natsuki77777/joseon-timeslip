@@ -115,10 +115,20 @@ function library({ META, IMG, BIN }) {
 
   // ---------------- 材質（つやのない粘土の質感） ----------------
   const mats = new Map();
+  function picture(c) {
+    const img = new Image(), tex = new THREE.Texture(img);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.wrapS = tex.wrapT = PICTURES.includes(c) ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
+    tex.anisotropy = 8;
+    img.onload = () => { tex.needsUpdate = true; };
+    img.src = 'data:image/webp;base64,' + IMG[c];
+    return tex;
+  }
   function material(c) {
     if (mats.has(c)) return mats.get(c);
     const m = new THREE.MeshStandardMaterial({ roughness: 0.86, metalness: 0 });
     if (c === 'solid') m.vertexColors = true;
+    else if (c.startsWith('g_')) { m.vertexColors = true; m.color.setScalar(1 / 0.65); m.map = picture(c); }   // 木目や石の質感 × 色
     else if (c === 'metal') { m.vertexColors = true; m.roughness = 0.42; m.metalness = 0.2; }
     else if (c === 'glow') {
       // 障子紙と灯籠：夜は中から光る
@@ -127,13 +137,7 @@ function library({ META, IMG, BIN }) {
       m.emissiveIntensity = 0.3;
       glowMaterials.push(m);
     } else if (c === 'water') { m.color.set(0x4f9fbf); m.roughness = 0.12; } else {
-      const img = new Image(), tex = new THREE.Texture(img);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      tex.wrapS = tex.wrapT = PICTURES.includes(c) ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
-      tex.anisotropy = 8;
-      img.onload = () => { tex.needsUpdate = true; };
-      img.src = 'data:image/webp;base64,' + IMG[c];
-      m.map = tex;
+      const tex = m.map = picture(c);
       // 写真のうち、まわりがすけている物（掛け軸・ほうき・作物など）
       if (c === 'cut') m.alphaTest = 0.5;
       // 格子戸の障子紙：夜は部屋の明かりでほんのり光る

@@ -5,7 +5,8 @@ import { buildCharacter } from './character.js';
 import { NPC_LOOKS } from './data.js';
 import { palaceRoom } from './palace.js';
 import { yangbanRoom } from './yangban.js';
-import { placeManSets } from './man-sets.js';
+import { chunginRoom } from './chungin-house.js';
+import { manRoomRole, placeManSets } from './man-sets.js';
 
 const W = 12, D = 9, H = 3.4;
 
@@ -375,22 +376,6 @@ const BUILDERS = {
     const bk = books(2); bk.position.set(1.0, 0.5, -2.0); g.add(bk);
     col.push([-2.4, -D / 2 + 0.6, 3.4, 1], [1.6, -2, 1.8, 1.1]);
   },
-  // 訳官の家：中人男性の仕事部屋と寝室。書案・お茶のお膳・上役の机・夕食のお膳・布団は man-sets.js が置く
-  interp(g, col) {
-    room(g, TEX.maru, 0xfbf3e6);
-    folding(g, 'plum', 4, 0.2, -D / 2 + 0.4, 0.6, 1.6, 0x5a4a3a);
-    const sc = hangingScroll(1); sc.position.set(3.65, 2.1, -D / 2 + 0.17); g.add(sc);
-    // 本と巻物をのせた低い棚
-    const chest = mesh(roundBox(1.3, 0.8, 0.5, 0.05), mat(0x8a5a3a)); chest.position.set(-1.9, 0.4, -3.95); g.add(chest);
-    const bk = books(4); bk.position.set(-2.2, 0.8, -3.95); g.add(bk);
-    for (let i = 0; i < 3; i++) { const r = mesh(cylinder(0.05, 0.05, 0.42, 16), mat(0xf6ecd9)); r.rotation.x = Math.PI / 2; r.position.set(-1.72 + i * 0.12, 0.85, -3.95); g.add(r); }
-    col.push([-1.9, -3.95, 1.4, 0.6], [0.2, -D / 2 + 0.4, 2.6, 0.4]);
-    // 仕事の道具を、はじめから置いておく
-    const M = placeManSets('jungin_m', true);
-    g.add(M.group);
-    g.userData.sets = M.sets;
-    for (const [x0, x1, z0, z1] of M.cols) col.push([(x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0]);
-  },
   shop(g, col) {
     room(g, TEX.wood, 0xf1e2c8);
     const shelf = mesh(roundBox(6, 2.2, 0.8, 0.1), mat(0x9a6a4a));
@@ -481,6 +466,7 @@ const PALACE_ROOMS = {
 };
 // 開いた窓や戸のすぐ外に見える庭（空・塀・木を1枚の絵で）
 let gardenMaterial = null;
+function gardenLight(up) { if (gardenMaterial) gardenMaterial.color.setScalar(0.22 + 0.78 * up); }   // 夜は窓の外も暗く
 function gardenView(w) {
   if (!gardenMaterial) {
     const c = document.createElement('canvas');
@@ -512,9 +498,16 @@ const YANGBAN_ROOMS = {
   bakkat: { host: [-0.84, 0.56], lamps: [[-2.1, 0], [1.96, 0]], extra: [], door: 1.4, spawnZ: 0.98, exitZ: 1.82 },
   haengnang: { host: [1.68, -0.14], lamps: [[-6.86, 0], [-2.24, 0], [2.24, 0], [6.86, 0]], extra: [], door: -2.31, spawnZ: 0.84, exitZ: 1.89 },
 };
+// 中人の家の部屋（chungin-house.js）
+const CHUNGIN_ROOMS = {
+  interp: { host: [-2.7, 0.9], lamps: [[-3.5, -2.3], [2.4, 0.4]], extra: [] },
+  janchae: { host: [2.1, 2.3], lamps: [[-7.4, 1.9], [0.95, 1.4], [5, -1]], extra: [], door: -4.13 },
+  jkitchen: { host: [0.5, -0.9], lamps: [[-1.8, -1], [1.4, 0]], extra: [], door: -0.84 },
+  jstore: { host: [0.5, -0.9], lamps: [[-1.5, -0.5], [1.5, -0.5]], extra: [] },
+};
 function buildPalaceRoom(type, home) {
   if (type === 'yangban') home = false;   // 舎廊채は、朝も昼も同じ家具
-  const def = PALACE_ROOMS[type] || YANGBAN_ROOMS[type], R = PALACE_ROOMS[type] ? palaceRoom(type) : yangbanRoom(type, home), g = R.group, { w, d, h } = R;
+  const def = PALACE_ROOMS[type] || YANGBAN_ROOMS[type] || CHUNGIN_ROOMS[type], R = PALACE_ROOMS[type] ? palaceRoom(type) : YANGBAN_ROOMS[type] ? yangbanRoom(type, home) : chunginRoom(type), g = R.group, { w, d, h } = R;
   const doorX = def.door || 0, exitZ = def.exitZ ?? d / 2 - 0.75;
   g.userData.frontZ = def.frontZ;
   g.userData.size = { w, d };
@@ -544,9 +537,15 @@ function buildPalaceRoom(type, home) {
     side.position.set(w / 2 + 0.2, 1.5, -0.84); side.rotation.y = -Math.PI / 2;
     g.add(back, side);
   }
+  if (type === 'interp') {
+    // 書斎は奥の窓が開いていて、庭と塀が見える
+    const back = gardenView(5.6);
+    back.position.set(2.5, 2.0, -d / 2 - 0.7);
+    g.add(back);
+  }
   const exitMat = mesh(new THREE.CircleGeometry(0.9, 40), new THREE.MeshBasicMaterial({ color: 0xf0af3f, transparent: true, opacity: 0.55, depthWrite: false }), { cast: false });
   exitMat.rotation.x = -Math.PI / 2; exitMat.position.set(doorX, 0.05, exitZ);
-  if (YANGBAN_ROOMS[type]) exitMat.scale.setScalar(0.8);
+  if (!PALACE_ROOMS[type]) exitMat.scale.setScalar(0.8);
   g.add(exitMat);
   g.userData.exitMat = exitMat;
   g.userData.exit = new THREE.Vector3(doorX, 0, exitZ);
@@ -558,9 +557,10 @@ function buildPalaceRoom(type, home) {
   const box = ([x, z, bw, bd]) => ({ x0: x - bw / 2, x1: x + bw / 2, z0: z - bd / 2, z1: z + bd / 2, h: 0 });
   g.userData.colliders = [[0, -d / 2, w, 0.6], [-w / 2, 0, 0.5, d], [w / 2, 0, 0.5, d], [0, d / 2 + 0.3, w, 0.6], ...def.extra].map(box)
     .concat(R.cols.map(([x0, x1, z0, z1]) => ({ x0, x1, z0, z1, h: 0 })));
-  if (type === 'yangban') {
-    // 両班男性の場面の道具（書案・茶のお膳・夕食のお膳・布団）を、はじめから置いておく
-    const M = placeManSets('yangban_m', true);
+  const owner = manRoomRole(type);
+  if (owner) {
+    // 両班男性・中人男性の場面の道具（書案・茶のお膳・夕食のお膳・布団など）を、はじめから置いておく
+    const M = placeManSets(owner, type);
     g.add(M.group);
     g.userData.sets = M.sets;
     g.userData.colliders.push(...M.cols.map(([x0, x1, z0, z1]) => ({ x0, x1, z0, z1, h: 0 })));
@@ -571,7 +571,7 @@ function buildPalaceRoom(type, home) {
 }
 
 function buildInterior(type, home = false) {
-  if (PALACE_ROOMS[type] || YANGBAN_ROOMS[type]) return buildPalaceRoom(type, home);
+  if (PALACE_ROOMS[type] || YANGBAN_ROOMS[type] || CHUNGIN_ROOMS[type]) return buildPalaceRoom(type, home);
   const g = new THREE.Group();
   const cols = [];
   (BUILDERS[type] || BUILDERS.house)(g, cols);
@@ -579,7 +579,7 @@ function buildInterior(type, home = false) {
   const walls = [[0, -D / 2, W, 0.6], [-W / 2, 0, 0.6, D], [W / 2, 0, 0.6, D], [0, D / 2 + 0.3, W, 0.6]];
   const colliders = [...walls, ...cols].map(([x, z, w, d]) => ({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2, h: 0 }));
   g.userData.colliders = colliders;
-  const hostAt = { interp: [-1.4, -0.3], seodang: [0, -2.3], house: [0.6, 0.4], shop: [2.5, -1.0] };
+  const hostAt = { seodang: [0, -2.3], house: [0.6, 0.4], shop: [2.5, -1.0] };
   const hp = hostAt[type] || [0, -1.3];
   g.userData.host = new THREE.Vector3(hp[0], 0, hp[1]);
   g.userData.hostAtDesk = type === 'seodang';
@@ -593,7 +593,7 @@ const MORNING = {
   chimjeon: { bed: [0, -3.7, 0.34], bedBuilt: true, rack: [-2.4, -1.9], meal: [2.2, -0.9] },
   yangban: { bed: [3.95, -0.75, 0], bedBuilt: true, rack: [7.15, 0.7], meal: [6.0, -0.9] },
   anchae: { bed: [-8.7, -0.6, 0], rack: [-10.9, 1.2], meal: [2.94, -0.8] },
-  interp: { bed: [-4.0, -2.9, 0], bedBuilt: true, rack: [-5.35, 2.4], meal: [-3.7, 1.2] },
+  janchae: { bed: [-3.7, -1.9, 0], bedBuilt: true, rack: [-7.6, -0.5], meal: [-6.0, 1.3] },
   jhome: { bed: [-2.6, -2.2, 0], rack: [-5.3, 1.2], meal: [2.4, 0.6] },
   house: { bed: [3.6, 1.0, 0], rack: [1.4, -3.9], meal: [-2.8, 0.8] },
 };
@@ -643,6 +643,7 @@ function addMorning(g, type, cls, meal, look = null) {
 
 export {
   softQuilt,
+  gardenLight,
   buildInterior,
   ROOM,
   addMorning,

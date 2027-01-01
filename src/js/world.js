@@ -5,6 +5,7 @@ import { mat, roundBox, sphere, cylinder, smoothLathe, curvedRoof, thatchRoof, b
 import { CollisionSystem } from './collision.js';
 import { buildPalace, Grove } from './palace.js';
 import { buildYangban } from './yangban.js';
+import { buildChunginHouse } from './chungin-house.js';
 
 const C = {
   column: 0xa8473b, wood: 0x9a6a4a, darkWood: 0x6e4a33, stone: 0xd8d2c6, stoneDark: 0xbdb5a8,
@@ -87,6 +88,7 @@ class World {
     this.sky();
     this.palace();
     buildYangban(this); // 両班の屋敷（yangban.js）
+    buildChunginHouse(this); // 中人の家（chungin-house.js）
     withDetail(0.5, () => this.town());
     this.nature();
     this.grove.build(this.group);
@@ -108,7 +110,7 @@ class World {
       this.group.add(r);
     };
     road(-3, 3, -1, 58);
-    road(3, 42, 6.5, 10);
+    road(3, 49, 6.5, 10);
     road(-73, -3, 26.6, 30.4); // 両班の屋敷の大門の前を通る道
     road(-12, 42, 30.5, 33);
   }
@@ -520,12 +522,12 @@ class World {
   // ---------------- 中人の街 ----------------
   junginQuarter() {
     const clinic = this.hanok({ w: 7, d: 5, colH: 2.7, roofH: 2.0, base: 0.5, door: 'clinic' });
-    this.add(clinic, 24, 0, -12);
-    this.hanokCollider(24, -12, 7, 5, 5);
+    this.add(clinic, 11, 0, -12);
+    this.hanokCollider(11, -12, 7, 5, 5);
     // 薬草を干すざる
     for (let i = 0; i < 3; i++) {
       const tray = mesh(smoothLathe([[0.001, 0], [0.55, 0.02], [0.6, 0.12], [0.55, 0.13], [0.001, 0.05]], 32, 12, 'tray'), mat(0xd2b07a));
-      this.add(tray, 20 + i * 1.5, 0.6, -7.6);
+      this.add(tray, 7 + i * 1.5, 0.6, -7.6);
       // 干した薬草：根の輪切り、細い枝、葉（いかにも草の薬らしく）
       const herb = new THREE.Group();
       for (let k = 0; k < 14; k++) {
@@ -537,17 +539,11 @@ class World {
         o.position.set(Math.cos(a) * rr, 0.03, Math.sin(a) * rr);
         herb.add(o);
       }
-      this.add(herb, 20 + i * 1.5, 0.72, -7.6);
+      this.add(herb, 7 + i * 1.5, 0.72, -7.6);
       const leg = mesh(cylinder(0.08, 0.1, 0.6, 12), mat(C.wood));
-      this.add(leg, 20 + i * 1.5, 0.3, -7.6);
+      this.add(leg, 7 + i * 1.5, 0.3, -7.6);
     }
-    for (let i = 0; i < 3; i++) this.collideCircle(20 + i * 1.5, -7.6, 0.62, 0.8, 'tray');
-    const interp = this.hanok({ w: 6, d: 4.5, colH: 2.6, roofH: 1.9, base: 0.5, door: 'interp' });
-    this.add(interp, 31, 0, 0);
-    this.hanokCollider(31, 0, 6, 4.5, 5);
-    this.wall(17, -18, 38, -18, 2.2);
-    this.tree(36, -12, 0.8, 6);
-    this.tree(16, 2, 0.7, 7);
+    for (let i = 0; i < 3; i++) this.collideCircle(7 + i * 1.5, -7.6, 0.62, 0.8, 'tray');
   }
 
   // ---------------- 市場 ----------------
@@ -771,7 +767,7 @@ class World {
       this.group.add(m);
     });
     // 外周の木
-    const spots = [[-74, -24], [-75, 0], [-73, 36], [-42, 57], [46, -22], [46, 12], [45, 28], [-14, 56], [-22, 55], [-41, 38], [48, -40], [-48, -44], [-48, -66], [48, -70]];
+    const spots = [[-74, -24], [-75, 0], [-73, 36], [-42, 57], [13.5, -23.5], [46, 12.5], [45, 28], [-14, 56], [-22, 55], [-41, 38], [48, -40], [-48, -44], [-48, -66], [48, -70]];
     spots.forEach(([x, z], i) => (i % 3 === 0 ? this.pine(x, z, 1.2) : this.tree(x, z, 1 + (i % 3) * 0.15, i + 10)));
     // 王宮のうしろの林
     for (let i = 0; i < 15; i++) {
