@@ -658,7 +658,7 @@ class Game {
     this.scene = scene;
     // 室内のカメラ：入口のすぐ内側で、人物の後ろから部屋の奥を見る。上を向くと屋根裏が見える
     this.icam = { yaw: 0, pitch: 0.55, dist: 7, targetDist: 7, minPitch: -0.5, minDist: 0.7, side: 0.3 };
-    if (morning) Object.assign(this.icam, { yaw: 0.6, pitch: 0.55, dist: 4.2, targetDist: 4.2, side: 0 });
+    if (morning) Object.assign(this.icam, { yaw: b.interior === 'house' ? -0.5 : 0.6, pitch: 0.55, dist: 4.2, targetDist: 4.2, side: 0 });
     // 正殿：斜め前から天井を見上げる
     if (g.userData.flatCeil) { Object.assign(this.icam, { yaw: 0.45, pitch: -0.22, dist: 3.2, targetDist: 3.2, lookY: 1.4, side: 0, minPitch: -0.6 }); iPlayer.position.set(0.6, 0, 1.2); }
     this.camPos = null;
@@ -875,8 +875,8 @@ class Game {
   }
   // 室内でカメラが壁や天井の外に出ないようにする（届く距離を返す）
   // 部屋の中の仕切り壁の手前まで（仕事の動作に寄せるカメラが、壁の向こうに出ないように）
-  partitionClamp(look, far) {
-    const walls = (this.interior && this.interior.room && this.interior.room.userData.partitions) || [];
+  partitionClamp(look, far, which = 'partitions') {
+    const walls = (this.interior && this.interior.room && this.interior.room.userData[which]) || [];
     const dx = far.x - look.x, dz = far.z - look.z, L = far.distanceTo(look);
     let t = 1;
     for (const [x0, x1, z0, z1] of walls) {
@@ -888,6 +888,8 @@ class Game {
     return t * L;
   }
 
+  // 後ろから見るカメラ：庶民の家のように部屋が続いている所では、となりの部屋との壁の手前まで
+  orbitClamp(look, far) { return Math.min(this.roomClamp(look, far), this.partitionClamp(look, far, 'sideWalls')); }
   roomClamp(look, far) {
     const room = this.interior && this.interior.room;
     const { w, d: depth } = roomSize(room), W2 = w / 2 - 0.4, D2 = depth / 2 - 0.4;
@@ -2153,7 +2155,7 @@ class Game {
       }
       animateCharacter(it.player, dt, 0);
       if (sp.t > 1.4) { it.player.userData.anim.cheer = 0; const f = sp.done; it.spin = null; if (f) f(); }
-      this.orbit(this.icam, it.player.position, dt, (look, far) => this.roomClamp(look, far), 2, 6.5);
+      this.orbit(this.icam, it.player.position, dt, (look, far) => this.orbitClamp(look, far), 2, 6.5);
       this.ui.onFrame(this);
       return;
     }
@@ -2220,7 +2222,7 @@ class Game {
     if (it.ring) { const gg = this.goal; it.ring.visible = !!gg && gg.kind === 'task' && gg.inner && !this.action; if (it.ring.visible) { it.ring.position.set(gg.x, 0.03, gg.z); const k = 1 + Math.sin(t * 3) * 0.08; it.ring.scale.set(k, k, 1); } }
     // 夜はろうそくに火がともる（電気のない時代）
     this.interiorLight(it, t);
-    const ev = this.orbit(this.icam, it.player.position, dt, (look, far) => this.roomClamp(look, far), 2, 6.5);
+    const ev = this.orbit(this.icam, it.player.position, dt, (look, far) => this.orbitClamp(look, far), 2, 6.5);
     // カメラが前の壁より外にあるときは、前の壁を消して中をのぞけるようにする
     if (it.room.userData.frontWall) it.room.userData.frontWall.visible = this.camera.position.z < (it.room.userData.frontZ ?? rs.d / 2) - 0.2;
     // カメラが頭に近すぎるときは自分の姿を消して、部屋が見えるようにする

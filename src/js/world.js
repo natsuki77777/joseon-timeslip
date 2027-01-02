@@ -7,6 +7,7 @@ import { buildPalace, Grove } from './palace.js';
 import { buildYangban } from './yangban.js';
 import { buildChunginHouse } from './chungin-house.js';
 import { buildMarket } from './market.js';
+import { buildCommonerHouse } from './commoner-house.js';
 import { buildSteam } from './steam.js';
 
 const C = {
@@ -615,15 +616,15 @@ class World {
   }
 
   village() {
-    this.choga(24, 41, 0, 6, 4, 'house');
+    buildCommonerHouse(this); // 庶民の家（commoner-house.js）
     this.well(6, 39.6);
     // 家の前の平床（板の腰かけ台）
     const bench = new THREE.Group();
     const top = mesh(roundBox(1.8, 0.1, 1.1, 0.04), mat(0xc29466));
     top.position.y = 0.48; bench.add(top);
     for (const sx of [-0.8, 0.8]) for (const sz of [-0.45, 0.45]) { const lg = mesh(roundBox(0.1, 0.46, 0.1, 0.02), mat(C.darkWood, { kind: 'wood' })); lg.position.set(sx, 0.23, sz); bench.add(lg); }
-    this.add(bench, 18.6, 0, 42.2);
-    this.collide(18.6, 42.2, 1.9, 1.2, 0.6, 0, 'stall');
+    this.add(bench, 30.2, 0, 45.4);
+    this.collide(30.2, 45.4, 1.9, 1.2, 0.6, 0, 'stall');
     this.choga(10, 47, 0.1, 5, 3.6);
     this.choga(36, 38.5, -0.15, 5, 3.6);
     this.choga(34, 51, 0, 5.5, 3.8);
@@ -636,13 +637,6 @@ class World {
       this.add(r, 14 + i * 1.0, 0.3 + (i % 2) * 0.22, 35.5);
     }
     this.collide(22.5, 35.5, 18.2, 1.05, 1, 0, 'rock'); // 石垣（岩の列）
-    // 甕置き場
-    for (let i = 0; i < 4; i++) {
-      const j = mesh(smoothLathe([[0.001, 0], [0.35, 0.02], [0.55, 0.4], [0.5, 0.75], [0.3, 0.9], [0.32, 0.98], [0.001, 1.0]], 32, 20, 'onggi'), mat(0x7a4b34, { roughness: 0.35 }));
-      j.scale.setScalar(0.8 + (i % 2) * 0.2);
-      this.add(j, 29 + (i % 2) * 1.1, 0, 44 + Math.floor(i / 2) * 1.1);
-    }
-    for (let i = 0; i < 4; i++) this.collideCircle(29 + (i % 2) * 1.1, 44 + Math.floor(i / 2) * 1.1, 0.55 * (0.8 + (i % 2) * 0.2), 1, 'jar');
     // 畑：耕した茶色い土の上に、低いうねと双葉の芽が並ぶ（うねのあいだの溝は歩ける）
     const soil = mesh(roundBox(8.2, 0.08, 11.4, 0.04), mat(0x8a5a36, { roughness: 1 }), { cast: false });
     this.add(soil, -7.75, 0.0, 42);
