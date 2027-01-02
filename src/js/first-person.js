@@ -6,7 +6,7 @@ import { addFace } from './character.js';
 const TURN = 0.0042, KEY_TURN = 2.0;            // ドラッグと ← → キーで向きを変える速さ
 const UP = 1.15, DOWN = -1.2, REST = -0.1;      // 見上げる・見下ろす限界と、ふだんの目の向き
 // 仕事や食事のあいだは、手もとが見えるように少し下を見る。相手がいるときは、顔が見えるように前を見る
-const HANDS = -0.5, FACES = -0.1;
+const HANDS = -0.62, FACES = -0.1;
 const WITH_PEOPLE = /^(munan|report|direct|greet|inspect|pulse|goods|sell|court|gift|guest|land|envoy|trade|brief|keunjeol)$/;
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ');
@@ -112,7 +112,7 @@ class FirstPerson {
       if (to) {
         const k = Math.min(1, dt * 6);
         cam.yaw = wrap(cam.yaw + wrap(Math.atan2(eye.x - to.x, eye.z - to.z) - cam.yaw) * k);
-        this.pitch += (THREE.MathUtils.clamp(Math.atan2(to.y - eye.y, Math.hypot(to.x - eye.x, to.z - eye.z)), -0.75, UP) - this.pitch) * k;
+        this.pitch += (THREE.MathUtils.clamp(Math.atan2(to.y - eye.y, Math.hypot(to.x - eye.x, to.z - eye.z)), -0.6, UP) - this.pitch) * k;
       }
       if (e.h === null || !(pl.userData.anim.speed > 0)) e.h = e.h === null ? eye.y - pl.position.y : e.h + (eye.y - pl.position.y - e.h) * Math.min(1, dt * 3);
       const fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw), A = pl.userData.anim, bow = Math.max(A.bow || 0, A.emBowV || 0);
