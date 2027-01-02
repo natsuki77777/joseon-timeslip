@@ -330,7 +330,7 @@ function poseMan(ch, dt, sp) {
       tilt(pose.n.Head_Pivot, 0, 0, 0.06 * up);
     }
     // 話す：口を動かし、右手をさし出す
-    const talk = anim.talk || 0;
+    const talk = C.clips ? 0 : anim.talk || 0;
     if (talk > 0) {
       const g = 0.5 + 0.5 * Math.sin(anim.t * 1.3), h = 0.5 + 0.5 * Math.sin(anim.t * 2.6);
       mixArm(pose, 'R', { [C.talk[0]]: h, [C.talk[1]]: 1 - h }, talk * smooth(g, 0.25, 0.7) * (1 - up));
@@ -349,7 +349,7 @@ function poseMan(ch, dt, sp) {
     if (wantBook && !P.book) { P.book = buildProps(C.bookScene, P.frame, P.nodes.Body_Pivot, (p) => p.node === 'Body_Pivot' || !!(C.leaf && p.node.startsWith(C.leaf))); poseProps(C.bookScene, P.book, 0, {}); }
     if (!wantBook && P.book) { P.book.dispose(); P.book = null; }
     // 立ったままのお辞儀（手を前で重ねて、腰から前へ）
-    const bow = clamp(Math.max(anim.bow, anim.emBowV || 0), 0, 1);
+    const bow = clamp(Math.max(anim.bow, anim.emBowV || 0), 0, C.clips ? 0 : 1);
     if (bow > 0.001 || anim.bodyX != null || anim.headX != null) {
       if (bow > 0.001) for (const a of ['R', 'L']) mixArm(pose, a, { [C.bow]: 1 }, bow);
       if (bow > 0.001) pose.k.face = mixKeys(pose.k.face, look_('close'), bow * 0.9);
@@ -371,10 +371,13 @@ function poseMan(ch, dt, sp) {
 // 立っているときのしぐさと表情。喜ぶ=満面の笑み、うれしい=笑い、立ち止まって少しすると扇子・考え中など
 function actPose(ch, dt, sp, base) {
   const { anim } = ch.userData, P = ch.userData[C.key];
+  const own = C.clips;      // お辞儀・しゃべるを、記録した場面で行う人物（王宮の使用人）
+  if (own && !P.react && (anim.bow > 0.5 || (ch.userData.emote && ch.userData.emote.kind === 'bow'))) { P.react = own.bow; ch.userData.emote = null; anim.bow = 0; }
   const busy = sp > 0.05 || anim.talk > 0 || anim.pose || ch.userData.emote || anim.bow > 0.05 || ch.userData.ik || ch.rotation.x < -1.2;
   P.still = busy || anim.cheer > 0.02 || P.react ? 0 : P.still + dt;
   let want = anim.cheer > 0.35 ? 'joy' : anim.cheer > 0.1 ? 'smile' : null;
-  if (!want && P.react) { if (sp > 0.05) P.react = null; else want = P.react; }
+  if (!want && P.react) { if (sp > 0.05 && !own) P.react = null; else want = P.react; }
+  if (!want && own && anim.talk > 0) want = own.talk;
   if (!want && P.idle) { if (busy) P.idle = null; else want = P.idle; }
   if (!want && !P.idle && P.still > C.idleWait && !ch.userData.quiet) {
     P.idle = want = ch.userData.sleepy ? C.sleepy || 'doze' : C.idle[P.turn++ % C.idle.length];
@@ -384,8 +387,8 @@ function actPose(ch, dt, sp, base) {
   if (!A && want) A = P.act = { name: want, t: 0, w: 0, props: META.clips[want].show.length ? buildProps(want, P.frame, P.nodes.Body_Pivot) : null };
   if (!A) return base;
   if (A.name === want) A.w = dt > 0 ? Math.min(1, A.w + dt * 5) : 1;
-  A.t += dt;
-  const len = sceneLength(A.name), held = anim.cheer > 0.1 && A.name === want;
+  A.t += dt * ((own && own.rate[A.name]) || 1);
+  const len = sceneLength(A.name), held = (anim.cheer > 0.1 || (own && A.name === own.talk)) && A.name === want;
   if (!held && A.t >= len) {
     if (P.react === A.name) P.react = null;
     if (P.idle === A.name) { P.idle = null; P.still = 0; }
