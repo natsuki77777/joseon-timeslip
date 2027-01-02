@@ -14,6 +14,9 @@ function mealTable() {
   return o;
 }
 
+// 朝議の臣下は、品階の順に整列した官僚たち（officials.js）を部屋に置くので、場面の中の3人は使わない
+META.clips.court.show = [];
+
 // ---- 調整するところ ----
 const ROBE = /^(Robe|Sleeve)/;
 const KING = makeMan({ META, BIN, IMG }, {

@@ -10,7 +10,7 @@ const SCHEDULE_HOURS = {
   jungin_m: [[5, 7], [7, 9], [9, 12], [12, 13], [13, 15], [15, 17], [17, 19]],   // 中人の男性（通訳官）
   yangban: [[5, 7], [7, 11], [11, 13], [13, 15], [15, 17], [17, 19]],   // 両班の女性
   jungin: [[5, 7], [7, 9], [9, 11], [11, 13], [13, 15], [15, 17], [17, 19]],   // 中人の女性
-  commoner: [[3, 5], [5, 11], [11, 13], [13, 18], [18, 21], [21, 3]],
+  commoner: [[5, 7], [7, 9], [9, 11], [11, 13], [13, 15], [15, 17], [17, 19]],   // 庶民の女性
   commoner_m: [[3, 5], [5, 11], [11, 13], [13, 18], [18, 21], [21, 3]],   // 庶民の男性
 };
 
@@ -34,7 +34,7 @@ const ja = {
     royal_m: [
       "起床・朝食・朝の問安：寝殿で起きて着がえ、朝ご飯を食べてから、大妃殿で「問安」をする。",
       "経筵（読書）：学問所で「経筵」に出て、本を読む。",
-      "朝議：正殿の玉座で、臣下の報告を聞いて話し合う。",
+      "朝議：正殿に官僚が品階の順に整列し、玉座の王に礼をする。",
       "昼食：寝殿で「水剌」をとる。",
       "報告書の確認・政務：届いた報告書を読み、筆で返事を書く。",
       "王室儀礼・王族との交流：王室の人たちとあいさつをかわす。",
@@ -75,9 +75,18 @@ const ja = {
       '就寝：寝巻きに着がえ、布団で休む。',
     ],
     commoner: [
+      'かまどの火・朝食の準備：かまどに火をおこし、野菜を切って朝ご飯を用意する。火は「オンドル」の床も温める。',
+      '井戸で水汲み・洗濯：つるべで水をくみ、井戸のわきで洗濯をする。',
+      '織物：機に座って、木綿や麻の布を織る。',
+      '昼食・休息：木のかげで昼ご飯を食べて休む。',
+      '「市場」で農産物や手工芸品を売る：屋台で、家でとれた作物や手作りの品を売る。',
+      '機織り・衣服の補修：布を織り、やぶれた服を針と糸でつくろう。',
+      '就寝：寝巻きに着がえ、布団で休む。',
+    ],
+    commoner_m: [
       '夜明け前に起き、女性はかまどに火をおこして食事を作る。かまどの火はオンドルの床も温める。',
       '男性は田畑を耕し、田植えや草取りをする。女性は機織りや洗濯、子どもも手伝う。',
-      '田畑で食事をとる。家から食事を運んで、みんなで食べる。',
+      '田畑のそばの木のかげで食事をとる。家から食事を運んで、みんなで食べる。',
       '再び農作業。5日ごとの「場市」の日には、市場で作物や手作りの品を売り買いする。',
       '夜なべ仕事：わらじを編み、縄をなう。',
       'オンドルの部屋で家族そろって眠る。',
@@ -128,7 +137,7 @@ const ko = {
     royal_m: [
       "기상·아침 식사·아침 문안: 침전에서 일어나 옷을 갈아입고 아침을 먹은 뒤, 대비전에서 「문안」을 드린다.",
       "경연(독서): 학문소에서 「경연」에 나가 책을 읽는다.",
-      "조회: 정전의 옥좌에서 신하들의 보고를 듣고 의논한다.",
+      "조회: 정전에 신하들이 품계 순서로 줄지어 서서 옥좌의 왕에게 절한다.",
       "점심: 침전에서 「수라」를 든다.",
       "보고서 확인·정무: 올라온 보고서를 읽고 붓으로 답을 쓴다.",
       "왕실 의례·왕족과의 교류: 왕실 사람들과 인사를 나눈다.",
@@ -169,9 +178,18 @@ const ko = {
       '잠자리: 잠옷으로 갈아입고 이불에서 쉬어요.',
     ],
     commoner: [
+      '아궁이 불·아침 준비: 아궁이에 불을 지피고 채소를 썰어 아침밥을 준비해요. 불은 「온돌」 바닥도 데워요.',
+      '우물에서 물 긷기·빨래: 두레박으로 물을 긷고 우물 옆에서 빨래해요.',
+      '베 짜기: 베틀에 앉아 무명과 삼베를 짜요.',
+      '점심·휴식: 나무 그늘에서 점심을 먹고 쉬어요.',
+      '시장에서 농산물과 수공예품 팔기: 가게에서 거둔 작물과 손수 만든 물건을 팔아요.',
+      '베 짜기·옷 수선: 베를 짜고, 해진 옷을 바늘과 실로 기워요.',
+      '취침: 잠옷으로 갈아입고 이불에서 쉬어요.',
+    ],
+    commoner_m: [
       '날이 밝기 전에 일어나, 여성은 아궁이에 불을 지펴 밥을 지어요. 아궁이 불은 온돌 방바닥도 데워요.',
       '남성은 논밭을 갈고 모내기와 김매기를 해요. 여성은 베를 짜고 빨래를 하며, 아이들도 거들어요.',
-      '논밭에서 밥을 먹어요. 집에서 새참을 날라 다 함께 먹어요.',
+      '논밭 가까운 나무 그늘에서 밥을 먹어요. 집에서 새참을 날라 다 함께 먹어요.',
       '다시 농사일. 5일마다 열리는 「장시」 날에는 장터에서 곡식과 손수 만든 물건을 사고팔아요.',
       '밤일: 짚신을 삼고 새끼를 꼬아요.',
       '온돌방에서 온 가족이 함께 잠들어요.',
@@ -222,7 +240,7 @@ const en = {
     royal_m: [
       "Waking, breakfast and morning greeting: get up and dress in the sleeping hall, eat, then greet the queen dowager (munan).",
       "Royal lecture: attend the gyeongyeon in the study hall and read.",
-      "Court meeting: hear the officials’ reports from the throne in the main hall.",
+      "Court assembly: officials line up by rank in the main hall and bow to the king on the throne.",
       "Midday meal: eat sura in the sleeping hall.",
       "Reading reports: read the reports and write replies with a brush.",
       "Royal ceremonies and family: exchange greetings with the royal family.",
@@ -263,9 +281,18 @@ const en = {
       'Bedtime: change into nightclothes and rest in bed.',
     ],
     commoner: [
+      'Stove fire and breakfast: light the agungi (fire hole) and cut vegetables for breakfast. The fire also warms the ondol floor.',
+      'Water and washing at the well: draw water with a bucket and do the laundry.',
+      'Weaving: weave cotton and hemp cloth at the loom.',
+      'Lunch and rest: eat in the shade of a tree.',
+      'Selling crops and handmade goods at the market.',
+      'Weaving and mending: weave cloth and mend torn clothes with needle and thread.',
+      'Sleep: change into nightclothes and rest.',
+    ],
+    commoner_m: [
       'Up before dawn: women light the agungi (fire hole) to cook. The same fire also warms the ondol floor.',
       'Men plough the fields, plant rice and weed. Women weave and wash; children help.',
-      'Eat in the fields: food is carried from home and shared.',
+      'Eat in the shade of a tree by the fields: food is carried from home and shared.',
       'More farm work. On jangsi days, every five days, people buy and sell crops and handmade goods at the market.',
       'Evening work: making straw sandals and twisting rope.',
       'The whole family sleeps together in the ondol room.',
@@ -316,7 +343,7 @@ const zh = {
     royal_m: [
       "起床、早膳、早晨问安：在寝殿起床更衣，吃过早膳后，到大妃殿“问安”。",
       "经筵（读书）：在学问所出席“经筵”，阅读书籍。",
-      "朝议：在正殿的宝座上听取臣子的报告并商议。",
+      "朝议：官员们在正殿按品阶排列，向宝座上的国王行礼。",
       "午膳：在寝殿用“水剌”。",
       "批阅报告·政务：阅读送来的报告，用毛笔写答复。",
       "王室礼仪·与王族交流：与王室成员互相问候。",
@@ -357,9 +384,18 @@ const zh = {
       '就寝：换上睡衣，在被褥里休息。',
     ],
     commoner: [
+      '生灶火・准备早饭：在灶口生火，切菜准备早饭。灶火也温暖“温突”地板。',
+      '在井边打水・洗衣：用吊桶打水，在井旁洗衣。',
+      '织布：坐在织机前织棉布和麻布。',
+      '午饭・休息：在树荫下吃午饭、休息。',
+      '在市场卖农产品和手工艺品。',
+      '织布・缝补衣服：织布，用针线缝补破了的衣服。',
+      '就寝：换上睡衣，在被褥里休息。',
+    ],
+    commoner_m: [
       '天亮前起床，女性在灶口生火做饭。灶火同时也温暖“温突”地板。',
       '男性耕田、插秧、除草。女性织布、洗衣，孩子也来帮忙。',
-      '在田里吃饭，从家里送来饭菜大家一起吃。',
+      '在田边的树荫下吃饭，从家里送来饭菜大家一起吃。',
       '继续农活。每五天一次的“场市”那天，到集市买卖粮食和手工制品。',
       '夜里干活：编草鞋、搓绳子。',
       '一家人一起睡在温突房里。',
@@ -410,7 +446,7 @@ const vi = {
     royal_m: [
       "Thức dậy, ăn sáng, vấn an: dậy và thay áo ở tẩm điện, ăn sáng rồi đến điện Đại phi vấn an.",
       "Kinh diên (đọc sách): dự “kinh diên” ở nhà học và đọc sách.",
-      "Họp triều: ngồi trên ngai ở chính điện, nghe quần thần tâu báo.",
+      "Họp triều: các quan xếp hàng theo phẩm cấp trong chính điện và cúi lạy nhà vua trên ngai.",
       "Bữa trưa: dùng “sura” ở tẩm điện.",
       "Xem tấu chương: đọc báo cáo và viết trả lời bằng bút lông.",
       "Nghi lễ và gặp gỡ hoàng tộc: chào hỏi người trong hoàng tộc.",
@@ -451,9 +487,18 @@ const vi = {
       'Đi ngủ: thay đồ ngủ và nghỉ trong chăn đệm.',
     ],
     commoner: [
+      'Nhóm bếp và chuẩn bị bữa sáng: nhóm lửa bếp lò (agungi), thái rau. Lửa bếp cũng sưởi ấm sàn “ondol”.',
+      'Múc nước giếng và giặt giũ: kéo gàu múc nước, giặt đồ bên giếng.',
+      'Dệt vải: ngồi bên khung cửi dệt vải bông, vải gai.',
+      'Bữa trưa và nghỉ ngơi: ăn trưa dưới bóng cây.',
+      'Bán nông sản và đồ thủ công ở chợ.',
+      'Dệt vải và vá quần áo: dệt vải, dùng kim chỉ vá quần áo rách.',
+      'Đi ngủ: thay đồ ngủ và nghỉ ngơi.',
+    ],
+    commoner_m: [
       'Dậy trước khi trời sáng, phụ nữ nhóm lửa ở bếp lò (agungi) để nấu cơm. Lửa bếp cũng sưởi ấm sàn “ondol”.',
       'Đàn ông cày ruộng, cấy lúa, làm cỏ. Phụ nữ dệt vải, giặt giũ; trẻ em cũng giúp.',
-      'Ăn cơm ngoài đồng: cơm được mang từ nhà ra và cùng ăn.',
+      'Ăn cơm dưới bóng cây bên ruộng: cơm được mang từ nhà ra và cùng ăn.',
       'Tiếp tục làm đồng. Vào ngày “chợ phiên” 5 ngày một lần, mọi người mua bán nông sản và đồ thủ công.',
       'Việc ban đêm: đan dép rơm, bện dây thừng.',
       'Cả nhà cùng ngủ trong phòng ondol.',
@@ -486,7 +531,6 @@ const vi = {
 
 const LT = { ja, ko, en, zh, vi };
 function lt(path) {
-  path = path.replace('sched.commoner_m', 'sched.commoner');   // 庶民の予定の文は、男性と女性で同じ
   const get = (obj) => path.split('.').reduce((o, k) => (o == null ? o : o[k]), obj);
   const v = get(LT[getLang()]);
   return v == null ? get(LT.ja) : v;

@@ -468,9 +468,9 @@ function commonerWork(g, cols, role) {
   const [x, z] = WORK_AT[role === 'commoner_m' ? 'm' : 'f'];
   if (role === 'commoner_m') {
     const shoes = COMMONER_MAN.props('shoes', lookFor('commoner', 'm'));
-    shoes.position.set(x, 0.02, z); g.add(shoes); g.userData.shoes = shoes;
-    const lampL = new THREE.PointLight(0xffa860, 2.2, 4, 2); lampL.position.set(x + 0.8, 0.75, z + 0.4); g.add(lampL);
-    cols.push([x - 1, x + 1, z - 0.3, z + 0.9]);
+    shoes.position.set(x, 0.02, z); g.add(shoes); g.userData.shoes = shoes; shoes.userData.people = [];
+    const lampL = new THREE.PointLight(0xffa860, 2.2, 4, 2); lampL.position.set(x + 0.8, 0.75, z + 0.4); g.add(lampL); shoes.userData.light = lampL;
+    cols.push([x - 1, x + 1, z - 0.3, z + 0.9, shoes]);
   } else {
     const loom = COMMONER.props('loom', lookFor('commoner', 'f')), shuttle = new THREE.Object3D();
     shuttle.position.set(0, 0.42, 0.4); loom.add(shuttle); loom.userData.shuttle = shuttle;   // 村の人が織るときの手の位置
@@ -532,7 +532,7 @@ function buildPalaceRoom(type, home, role) {
   }
   const box = ([x, z, bw, bd]) => ({ x0: x - bw / 2, x1: x + bw / 2, z0: z - bd / 2, z1: z + bd / 2, h: 0 });
   g.userData.colliders = [[0, -d / 2, w, 0.6], [-w / 2, 0, 0.5, d], [w / 2, 0, 0.5, d], [0, d / 2 + 0.3, w, 0.6], ...def.extra].map(box)
-    .concat(R.cols.map(([x0, x1, z0, z1]) => ({ x0, x1, z0, z1, h: 0 })));
+    .concat(R.cols.map(([x0, x1, z0, z1, set]) => ({ x0, x1, z0, z1, h: 0, set })));
   const owner = manRoomRole(type, role);
   if (owner) {
     // 両班男性・中人の男性と女性の場面の道具（書案・茶のお膳・夕食のお膳・布団など）を、はじめから置いておく
@@ -542,9 +542,9 @@ function buildPalaceRoom(type, home, role) {
     g.userData.sets = M.sets;
     // 料理のあいだは釜のふたを取り、生活用品の整理のあいだは裁縫台の布を場面の布と入れかえる
     const own = g.userData.own;
-    if (MEN[owner].own && own) for (const [scene, n] of [['cook', 'lid'], ['tids', 'cloth']]) if (own[n]) { own[n].userData.people = []; M.sets[scene] = own[n]; }
+    if (MEN[owner].own && own) for (const [scene, n] of [['cook', 'lid'], ['tids', 'cloth']]) if (own[n]) { own[n].userData.people = []; own[n].userData.keep = true; M.sets[scene] = own[n]; }
     g.userData.owner = owner;
-    g.userData.colliders.push(...M.cols.map(([x0, x1, z0, z1]) => ({ x0, x1, z0, z1, h: 0 })));
+    g.userData.colliders.push(...M.cols.map(([x0, x1, z0, z1, set]) => ({ x0, x1, z0, z1, h: 0, set })));
   }
   const [hx, hz] = (owner === 'jungin' && def.hostF) || def.host;
   g.userData.host = new THREE.Vector3(hx, 0, hz);
@@ -612,9 +612,9 @@ function addMorning(g, type, cls, meal, look = null) {
     meal.position.set(m.meal[0], 0, m.meal[1]); g.add(meal);
     g.userData.meal = meal;
     const bb = new THREE.Box3().setFromObject(meal);
-    cols.push([m.meal[0], m.meal[1], Math.min(1.9, bb.max.x - bb.min.x + 0.1), Math.min(1.9, bb.max.z - bb.min.z + 0.1)]);
+    cols.push([m.meal[0], m.meal[1], Math.min(1.9, bb.max.x - bb.min.x + 0.1), Math.min(1.9, bb.max.z - bb.min.z + 0.1), meal]);
   }
-  for (const [x, z, w, d] of cols) g.userData.colliders.push({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2, h: 0 });
+  for (const [x, z, w, d, set] of cols) g.userData.colliders.push({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2, h: 0, set });
   return {
     bed: new THREE.Vector3(m.bed[0], m.bed[2], m.bed[1]),
     rack: new THREE.Vector3(m.rack[0] + (Math.abs(m.rack[0]) > 5 ? -Math.sign(m.rack[0]) * 1.0 : 0), 0, m.rack[1] + (Math.abs(m.rack[0]) > 5 ? 0 : 0.95)),

@@ -25,6 +25,7 @@ function lanternMaterials() {
 
 const seedOf = (x, z) => Math.abs(Math.round(x * 3 + z));
 
+const WELL = 0.74;     // 井戸の大きさ
 class World {
   constructor() {
     this.group = new THREE.Group();
@@ -308,7 +309,7 @@ class World {
     }
   }
 
-  // 井戸：石を積んだ丸い井戸と、つるべの木の枠
+  // 井戸：石を積んだ丸い井戸と、つるべの木の枠（大きさは、水をくむ庶民の女の子の体に合わせる）
   well(x, z) {
     const g = new THREE.Group();
     const ring = mesh(smoothLathe([[0.6, 0], [0.95, 0], [0.98, 0.7], [0.9, 0.82], [0.62, 0.82], [0.6, 0.1]], 32, 12, 'well'), texMat(TEX.stone, 0xe6dfd2, [3, 1]));
@@ -321,13 +322,10 @@ class World {
     }
     const bar = mesh(cylinder(0.06, 0.06, 2.1, 12), mat(C.wood, { kind: 'wood' }));
     bar.rotation.z = Math.PI / 2; bar.position.y = 1.95; g.add(bar);
-    const rope = mesh(cylinder(0.015, 0.015, 1.1, 6), mat(0xc8a46e));
-    rope.position.y = 1.4; g.add(rope);
-    const bucket = mesh(cylinder(0.17, 0.13, 0.26, 16), mat(C.wood, { kind: 'wood' }));
-    bucket.position.y = 0.85; g.add(bucket);
-    // 洗濯だらいは、庶民の女の子の場面の道具（水がゆれる）を man-sets.js で置く
+    // つるべと縄、洗濯だらいは、水くみ・洗濯の時間にだけ man-sets.js の道具を置く
+    g.scale.setScalar(WELL);
     this.add(g, x, 0, z);
-    this.collideCircle(x, z, 1.0, 1, 'rock');
+    this.collideCircle(x, z, WELL, 1, 'rock');
   }
 
   // 開く扉（両開き）。中央の柱に寄せず、建物の正面中央に置く。mergeStatic で動く部品として取り出す

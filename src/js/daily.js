@@ -64,17 +64,18 @@ const TASKS = {
   commoner_m: [
     { block: 0, at: [24.1, 44.6], act: 'fire', face: [24.1, 41], inside: 'house', inAt: [-6.56, 0.97], inFace: [-6.56, 1.71], inCam: [-0.5, 1, 0.42, 3.2] },
     { block: 1, at: [-8.6, 40.5], act: 'hoe', face: [-8.6, 42.5], inCam: [0.8, 0.8, 0.4] },
-    { block: 2, at: [-3.2, 38.4], act: 'eat', face: [-6, 38.4], inCam: [0.9, -0.6, 0.5] },
+    { block: 2, at: [-7.9, 34.7], act: 'eat', face: [-4, 36.5], inCam: [1, -0.5, 0.45, 3.9, 0.3, 0.7] },
     { block: 3, at: [34.9, 28.0], act: 'sell', face: [34.9, 26.1], inCam: [1, 0.35, 0.22] },
     { block: 4, at: [24.1, 44.6], act: 'weave', face: [24.1, 41], inside: 'house', inAt: [-0.95, -0.25], inFace: [-0.95, 1], inCam: [1, 0.35, 0.4, 3.0, 0.3, 0.5] },
   ],
   // 庶民の女性
   commoner: [
-    { block: 0, at: [24.1, 44.6], act: 'fire', face: [24.1, 41], inside: 'house', inAt: [-7.06, 1.42], inFace: [-6.31, 2.42], inCam: [0.15, 1, 0.45] },
-    { block: 1, at: [7.6, 41.2], act: 'wash', face: [7.6, 45], inCam: [0.9, 0.6, 0.5] },
-    { block: 2, at: [-3.2, 38.4], act: 'eat', face: [-6, 38.4], inCam: [0.8, 0.7, 0.45] },
-    { block: 3, at: [32.2, 18.55], act: 'sell', face: [32.2, 27], inCam: [1, 0.35, 0.22] },
-    { block: 4, at: [24.1, 44.6], act: 'weave', face: [24.1, 41], inside: 'house', inAt: [-1.6, 0.1], inFace: [-1.6, 0.8], inCam: [0.05, 1, 0.5, 3.1] },
+    { block: 0, at: [24.1, 44.6], act: 'fire', face: [24.1, 41], inside: 'house', inAt: [-7.06, 1.42], inFace: [-6.31, 2.42], inCam: [0.15, 1, 0.45], then: { inAt: [-5.6, 0.2], inFace: [-5.6, 3], inCam: [0.45, 1, 0.6, 2.9, 0.35, 0.4], via: [[-6.4, 0.6]] } },
+    { block: 1, at: [6, 38.53], act: 'wash', face: [6, 39.6], inCam: [0.55, 1, 0.5, 3.9, 0.5, 0.7], then: { inAt: [7.6, 41.2], inFace: [7.6, 45], inCam: [0.9, 0.6, 0.5], via: [[7.4, 38.9]] } },
+    { block: 2, at: [24.1, 44.6], act: 'loom', face: [24.1, 41], inside: 'house', inAt: [-1.6, 0.1], inFace: [-1.6, 0.8], inCam: [0.05, 1, 0.5, 3.1] },
+    { block: 3, at: [-7.9, 34.7], act: 'eat', face: [-4, 36.5], inCam: [1, -0.5, 0.45, 3.9, 0.3, 0.7] },
+    { block: 4, at: [32.2, 18.55], act: 'sell', face: [32.2, 27], inCam: [1, 0.35, 0.22] },
+    { block: 5, at: [24.1, 44.6], act: 'weave', face: [24.1, 41], inside: 'house', inAt: [-1.6, 0.1], inFace: [-1.6, 0.8], inCam: [0.05, 1, 0.5, 3.1], then: { inAt: [1.0, -0.9], inFace: [1.0, 2], inCam: [1, 0.4, 0.5, 2.8, 0.3, 0.5], via: [[-1.2, -0.9]] } },
   ],
 };
 const TASK_COINS = 5;
@@ -134,7 +135,7 @@ const ja = {
     royal_m: [
       ["朝の問安", "大妃殿で、大妃（王の母）の前にひざをつき、深く頭を下げて朝のあいさつ「問安」をしました。王も、目上の人への礼をとても大切にしました。"],
       ["経筵（読書）", "学問所で「経筵」に出て、儒学や歴史の本を読みました。王は学者の官僚と本を読みながら、政治について話し合いました。"],
-      ["朝議", "正殿の玉座にすわり、臣下の報告を聞いて、国の政治について話し合いました。"],
+      ["朝議", "正殿の玉座にすわりました。官僚たちは官位・品階の順に、東に文官、西に武官と分かれて整列し、王にそろって深く礼をしました。官服の色も、品階によってちがいました。"],
       ["昼食（昼の水剌）", "寝殿で、ご飯といろいろなおかずの並んだ食事をとりました。王の食事は「水剌」と呼ばれました。"],
       ["報告書の確認・政務", "各地や役所から届いた報告書を読み、筆で返事を書きました。王への文書は「承政院」という役所が取りつぎました。"],
       ["王族との交流", "王室の人たちとあいさつをかわし、贈り物をわたしました。王室では、冠礼や冊封などの儀礼も大切にされました。このあとは寝殿で休みます。"],
@@ -171,11 +172,19 @@ const ja = {
       ['家計管理・生活用品の整理', '帳面に家の出費を書き、そろばんで計算しました。そのあと、収納の布や道具を整理しました。'],
     ],
     commoner: [
-      ['かまどの火', '夜明け前にかまどに火をおこしました。かまどの熱はオンドルの床も温めます。'],
-      ['田畑を耕す', '田畑を耕しました。常民の多くは農民で、租税を納め、兵役もつとめました。', '井戸で洗濯', '井戸で水をくみ、洗濯をしました。女性は機織りや洗濯など多くの仕事をしました。'],
-      ['昼の休み', '畑のわきで、運んでもらった軽い食事を食べてひと休みしました。'],
-      ['市場で売る', '市場の屋台で作物を売りました。各地に5日ごとに開く場市がありました。'],
-      ['夜なべ', '家で、灯りのそばに座ってわらじを編みました。暗くなっても家の仕事は続きました。', '夜なべ', '家で布を織りました。木綿や麻の布は家で作り、税として納めることもありました。'],
+      ["かまどの火・朝食の準備", "夜明けにかまどに火をおこし、大根や青菜を切って朝ご飯の用意をしました。かまどの熱はオンドルの床も温めます。"],
+      ["井戸で水汲み・洗濯", "つるべで井戸の水をくみ、そのわきで洗濯をしました。水くみと洗濯は、毎日かかせない女性の仕事でした。"],
+      ["織物", "機に座って布を織りました。木綿や麻の布は家で作り、税として納めることもありました。"],
+      ["昼食・休息", "木のかげにお膳を置いて昼ご飯を食べ、ひと休みしました。"],
+      ["市場で売る", "市場の屋台で、家でとれた農産物や手作りの品を売りました。各地に5日ごとに開く場市がありました。"],
+      ["機織り・衣服の補修", "もう一度機を織り、そのあと、やぶれた服に布をあてて針と糸でつくろいました。布は貴重で、服は何度も直して着ました。このあとは布団で休みます。"],
+    ],
+    commoner_m: [
+      ["かまどの火", "夜明け前にかまどに火をおこしました。かまどの熱はオンドルの床も温めます。"],
+      ["田畑を耕す", "田畑を耕しました。常民の多くは農民で、租税を納め、兵役もつとめました。"],
+      ["昼の休み", "畑のそばの木のかげで、運んでもらった軽い食事を食べてひと休みしました。"],
+      ["市場で売る", "市場の屋台で作物を売りました。各地に5日ごとに開く場市がありました。"],
+      ["夜なべ", "家で、灯りのそばに座ってわらじを編みました。暗くなっても家の仕事は続きました。"],
     ],
   },
   item: {
@@ -208,7 +217,7 @@ const ko = {
     royal_m: [
       ["아침 문안", "대비전에서 대비(왕의 어머니) 앞에 무릎을 꿇고 깊이 절하며 아침 인사 「문안」을 드렸어요. 왕도 윗사람에 대한 예를 매우 소중히 여겼어요."],
       ["경연(독서)", "학문소에서 「경연」에 나가 유학과 역사 책을 읽었어요. 왕은 학자 관료들과 책을 읽으며 정치를 의논했어요."],
-      ["조회", "정전의 옥좌에 앉아 신하들의 보고를 듣고 나랏일을 의논했어요."],
+      ["조회", "정전의 옥좌에 앉았어요. 신하들은 품계 순서대로 동쪽에 문관, 서쪽에 무관으로 나누어 줄지어 서서 왕에게 일제히 깊이 절했어요. 관복의 색도 품계에 따라 달랐어요."],
       ["점심 수라", "침전에서 밥과 여러 가지 반찬이 놓인 식사를 했어요. 왕의 식사는 「수라」라고 불렀어요."],
       ["보고서 확인·정무", "각지와 관청에서 올라온 보고서를 읽고 붓으로 답을 썼어요. 왕에게 올리는 문서는 「승정원」이라는 관청이 전했어요."],
       ["왕족과의 교류", "왕실 사람들과 인사를 나누고 선물을 건넸어요. 왕실에서는 관례와 책봉 같은 의례도 중요했어요. 이제 침전에서 쉬어요."],
@@ -245,11 +254,19 @@ const ko = {
       ['살림 돈 관리·생활용품 정리', '장부에 집안 지출을 적고 주판으로 계산했어요. 그다음 광의 천과 도구를 정리했어요.'],
     ],
     commoner: [
-      ['아궁이 불', '해 뜨기 전에 아궁이에 불을 지폈어요. 아궁이의 열은 온돌 바닥도 데워요.'],
-      ['논밭 갈기', '논밭을 갈았어요. 상민의 대부분은 농민으로, 조세를 내고 군역도 졌어요.', '우물에서 빨래', '우물에서 물을 길어 빨래를 했어요. 여성은 베 짜기와 빨래 등 많은 일을 했어요.'],
-      ['새참', '밭 옆에서 가져다준 새참을 먹으며 잠시 쉬었어요.'],
-      ['시장에서 팔기', '시장 가게에서 곡식과 채소를 팔았어요. 각지에 5일마다 열리는 장시가 있었어요.'],
-      ['밤일', '집에서 등잔불 곁에 앉아 짚신을 삼았어요. 어두워져도 집안일은 계속되었어요.', '밤일', '집에서 베를 짰어요. 무명과 삼베는 집에서 만들었고 세금으로 내기도 했어요.'],
+      ["아궁이 불·아침 준비", "새벽에 아궁이에 불을 지피고, 무와 푸성귀를 썰어 아침밥을 준비했어요. 아궁이의 열은 온돌 바닥도 데워요."],
+      ["우물에서 물 긷기·빨래", "두레박으로 우물물을 긷고, 그 옆에서 빨래를 했어요. 물 긷기와 빨래는 날마다 빠질 수 없는 여성의 일이었어요."],
+      ["베 짜기", "베틀에 앉아 베를 짰어요. 무명과 삼베는 집에서 만들었고 세금으로 내기도 했어요."],
+      ["점심·휴식", "나무 그늘에 상을 놓고 점심을 먹으며 잠시 쉬었어요."],
+      ["시장에서 팔기", "시장 가게에서 집에서 거둔 농산물과 손수 만든 물건을 팔았어요. 각지에 5일마다 열리는 장시가 있었어요."],
+      ["베 짜기·옷 수선", "다시 베를 짜고, 그다음 해진 옷에 천을 대어 바늘과 실로 기웠어요. 천이 귀해서 옷은 몇 번이고 고쳐 입었어요. 이제 이불에서 쉬어요."],
+    ],
+    commoner_m: [
+      ["아궁이 불", "해 뜨기 전에 아궁이에 불을 지폈어요. 아궁이의 열은 온돌 바닥도 데워요."],
+      ["논밭 갈기", "논밭을 갈았어요. 상민의 대부분은 농민으로, 조세를 내고 군역도 졌어요."],
+      ["새참", "밭 가까운 나무 그늘에서 가져다준 새참을 먹으며 잠시 쉬었어요."],
+      ["시장에서 팔기", "시장 가게에서 곡식과 채소를 팔았어요. 각지에 5일마다 열리는 장시가 있었어요."],
+      ["밤일", "집에서 등잔불 곁에 앉아 짚신을 삼았어요. 어두워져도 집안일은 계속되었어요."],
     ],
   },
   item: {
@@ -282,7 +299,7 @@ const en = {
     royal_m: [
       ["Morning greeting", "In the Queen Dowager’s Hall you knelt and bowed deeply to the queen dowager (the king’s mother) — munan. Even the king showed great respect to his elders."],
       ["Royal lecture and reading", "You attended the gyeongyeon in the study hall and read books on Confucianism and history. The king read with scholar-officials and discussed government with them."],
-      ["Court meeting", "Seated on the throne in the main hall, you heard the officials’ reports and discussed affairs of state."],
+      ["Court assembly", "You sat on the throne in the main hall. The officials lined up by rank, civil officials on the east and military officials on the west, and all bowed deeply to the king together. The colour of their robes also showed their rank."],
       ["Midday sura", "In the sleeping hall you ate rice with many side dishes. The king’s meal was called sura."],
       ["Reading reports", "You read reports sent from the provinces and offices, and wrote replies with a brush. An office called the Seungjeongwon passed documents to the king."],
       ["Time with the royal family", "You greeted members of the royal family and gave them a gift. Ceremonies such as coming-of-age rites and investitures mattered greatly at court. Now rest in the sleeping hall."],
@@ -319,11 +336,19 @@ const en = {
       ['Household money and tidying', 'You wrote the household spending in a ledger and added it up on an abacus. Then you put the cloth and tools in the storeroom in order.'],
     ],
     commoner: [
-      ['Lighting the stove', 'Before dawn you lit the kitchen stove. Its heat also warms the ondol floor.'],
-      ['Plowing', 'You plowed the fields. Most commoners were farmers who paid taxes (jose) and served in the army.', 'Washing at the well', 'You drew water at the well and did the laundry. Women did weaving, washing and much more.'],
-      ['Field snack', 'You rested beside the field and ate a light meal brought out to you.'],
-      ['Selling at market', 'You sold crops at a market stall. Markets (jangsi) opened every five days around the country.'],
-      ['Night work', 'At home, sitting by the lamp, you wove straw sandals. Housework went on after dark.', 'Night work', 'At home you wove cloth. Cotton and hemp cloth was made at home and sometimes paid as tax.'],
+      ["Lighting the stove and making breakfast", "At dawn you lit the kitchen stove and cut radish and greens for breakfast. Its heat also warms the ondol floor."],
+      ["Drawing water and washing", "You drew water from the well with a bucket on a rope and did the laundry beside it. Fetching water and washing were women’s work every single day."],
+      ["Weaving", "You sat at the loom and wove cloth. Cotton and hemp cloth was made at home and sometimes paid as tax."],
+      ["Lunch and rest", "You set a small table in the shade of a tree, ate lunch and rested for a while."],
+      ["Selling at market", "At a market stall you sold crops and handmade goods from home. Markets (jangsi) opened every five days around the country."],
+      ["Weaving and mending clothes", "You wove some more, then sewed a patch on torn clothes with needle and thread. Cloth was precious, so clothes were mended many times. Now it is time to sleep."],
+    ],
+    commoner_m: [
+      ["Lighting the stove", "Before dawn you lit the kitchen stove. Its heat also warms the ondol floor."],
+      ["Plowing", "You plowed the fields. Most commoners were farmers who paid taxes (jose) and served in the army."],
+      ["Field snack", "You rested in the shade of a tree near the field and ate a light meal brought out to you."],
+      ["Selling at market", "You sold crops at a market stall. Markets (jangsi) opened every five days around the country."],
+      ["Night work", "At home, sitting by the lamp, you wove straw sandals. Housework went on after dark."],
     ],
   },
   item: {
@@ -356,7 +381,7 @@ const zh = {
     royal_m: [
       ["早晨问安", "在大妃殿，向大妃（国王的母亲）跪下，深深行礼，进行早晨的“问安”。国王也非常重视对长辈的礼节。"],
       ["经筵（读书）", "在学问所出席“经筵”，阅读儒学和历史书籍。国王与学者官员一起读书，并讨论政治。"],
-      ["朝议", "坐在正殿的宝座上，听取臣子的报告，商议国家大事。"],
+      ["朝议", "坐在正殿的宝座上。官员们按品阶排列，文官在东，武官在西，一起向国王深深行礼。官服的颜色也因品阶而不同。"],
       ["午膳（水剌）", "在寝殿吃了米饭和各种小菜。国王的膳食称为“水剌”。"],
       ["批阅报告·政务", "阅读各地和官署送来的报告，并用毛笔写下答复。呈给国王的文书由“承政院”转递。"],
       ["与王族交流", "与王室成员互相问候，并赠送礼物。王室也很重视冠礼、册封等礼仪。接下来在寝殿休息。"],
@@ -393,11 +418,19 @@ const zh = {
       ['管理家计、整理生活用品', '在账本上记下家里的开支，用算盘计算。然后整理了库房里的布料和工具。'],
     ],
     commoner: [
-      ['生灶火', '天亮前在灶里生火。灶的热也会温暖温突的地面。'],
-      ['耕田', '耕种田地。常民大多是农民，要缴纳租税，也要服兵役。', '在井边洗衣', '在井边打水洗衣。女性承担织布、洗衣等许多工作。'],
-      ['田间小憩', '在田边吃送来的简单饭食，休息一下。'],
-      ['在市场卖东西', '在市场摊位上卖农作物。各地有每五天开一次的场市。'],
-      ['夜间工作', '在家里坐在灯旁编草鞋。天黑后家务仍在继续。', '夜间工作', '在家织布。棉布和麻布在家里制作，有时也作为税缴纳。'],
+      ["生灶火・准备早饭", "天亮时在灶里生火，切萝卜和青菜准备早饭。灶的热也会温暖温突的地面。"],
+      ["在井边打水・洗衣", "用吊桶从井里打水，在井旁洗衣。打水和洗衣是女性每天不可缺少的工作。"],
+      ["织布", "坐在织机前织布。棉布和麻布在家里制作，有时也作为税缴纳。"],
+      ["午饭・休息", "在树荫下摆好小饭桌，吃午饭，休息一下。"],
+      ["在市场卖东西", "在市场摊位上卖家里收获的农产品和手工制品。各地有每五天开一次的场市。"],
+      ["织布・缝补衣服", "又织了一会儿布，然后用针线给破了的衣服打补丁。布很珍贵，衣服要补了又补。接下来就在被褥里休息。"],
+    ],
+    commoner_m: [
+      ["生灶火", "天亮前在灶里生火。灶的热也会温暖温突的地面。"],
+      ["耕田", "耕种田地。常民大多是农民，要缴纳租税，也要服兵役。"],
+      ["田间小憩", "在田地旁的树荫下吃送来的简单饭食，休息一下。"],
+      ["在市场卖东西", "在市场摊位上卖农作物。各地有每五天开一次的场市。"],
+      ["夜间工作", "在家里坐在灯旁编草鞋。天黑后家务仍在继续。"],
     ],
   },
   item: {
@@ -430,7 +463,7 @@ const vi = {
     royal_m: [
       ["Vấn an buổi sáng", "Tại điện Đại phi, bạn quỳ xuống và cúi lạy sâu trước Đại phi (mẹ của vua) để vấn an buổi sáng. Nhà vua cũng rất coi trọng lễ nghĩa với bề trên."],
       ["Kinh diên (đọc sách)", "Bạn dự buổi “kinh diên” ở nhà học, đọc sách Nho học và lịch sử. Vua cùng các quan học giả đọc sách và bàn việc trị nước."],
-      ["Họp triều", "Ngồi trên ngai vàng trong chính điện, bạn nghe quần thần tâu báo và bàn việc nước."],
+      ["Họp triều", "Bạn ngồi trên ngai vàng trong chính điện. Các quan xếp hàng theo phẩm cấp, quan văn bên đông, quan võ bên tây, và cùng cúi lạy nhà vua. Màu quan phục cũng khác nhau theo phẩm cấp."],
       ["Bữa trưa (sura)", "Trong tẩm điện, bạn ăn cơm với nhiều món ăn kèm. Bữa ăn của vua được gọi là “sura”."],
       ["Xem tấu chương", "Bạn đọc các bản báo cáo gửi từ khắp nơi và viết trả lời bằng bút lông. Văn thư dâng vua được chuyển qua cơ quan “Thừa chính viện”."],
       ["Gặp gỡ hoàng tộc", "Bạn chào hỏi người trong hoàng tộc và trao quà. Các nghi lễ như lễ trưởng thành và sắc phong rất được coi trọng. Giờ hãy nghỉ ngơi ở tẩm điện."],
@@ -467,11 +500,19 @@ const vi = {
       ['Chi tiêu và sắp xếp đồ dùng', 'Bạn ghi chi tiêu trong nhà vào sổ và tính bằng bàn tính. Sau đó bạn sắp xếp vải và dụng cụ trong kho.'],
     ],
     commoner: [
-      ['Nhóm bếp', 'Trước bình minh, bạn nhóm lửa bếp. Hơi nóng của bếp cũng sưởi ấm sàn ondol.'],
-      ['Cày ruộng', 'Bạn cày ruộng. Phần lớn thường dân là nông dân, phải nộp thuế và đi lính.', 'Giặt ở giếng', 'Bạn múc nước giếng và giặt đồ. Phụ nữ dệt vải, giặt giũ và làm nhiều việc khác.'],
-      ['Nghỉ trưa', 'Bạn nghỉ bên ruộng và ăn bữa nhẹ được mang ra.'],
-      ['Bán ở chợ', 'Bạn bán nông sản ở sạp chợ. Khắp nơi có chợ phiên họp năm ngày một lần.'],
-      ['Việc ban đêm', 'Ở nhà, bạn ngồi bên ngọn đèn bện dép rơm. Trời tối việc nhà vẫn tiếp tục.', 'Việc ban đêm', 'Ở nhà, bạn dệt vải. Vải bông, vải gai làm ở nhà và có khi dùng để nộp thuế.'],
+      ["Nhóm bếp và chuẩn bị bữa sáng", "Lúc rạng sáng, bạn nhóm lửa bếp, thái củ cải và rau để chuẩn bị bữa sáng. Hơi nóng của bếp cũng sưởi ấm sàn ondol."],
+      ["Múc nước giếng và giặt giũ", "Bạn kéo gàu múc nước giếng rồi giặt đồ ngay bên cạnh. Múc nước và giặt giũ là việc phụ nữ phải làm mỗi ngày."],
+      ["Dệt vải", "Bạn ngồi bên khung cửi dệt vải. Vải bông, vải gai làm ở nhà và có khi dùng để nộp thuế."],
+      ["Bữa trưa và nghỉ ngơi", "Bạn đặt mâm cơm dưới bóng cây, ăn trưa và nghỉ một lát."],
+      ["Bán ở chợ", "Ở sạp chợ, bạn bán nông sản của nhà và đồ thủ công. Khắp nơi có chợ phiên họp năm ngày một lần."],
+      ["Dệt vải và vá quần áo", "Bạn dệt thêm một lúc, rồi dùng kim chỉ vá miếng vải lên quần áo rách. Vải rất quý nên quần áo được vá đi vá lại nhiều lần. Sau đó là giờ đi ngủ."],
+    ],
+    commoner_m: [
+      ["Nhóm bếp", "Trước bình minh, bạn nhóm lửa bếp. Hơi nóng của bếp cũng sưởi ấm sàn ondol."],
+      ["Cày ruộng", "Bạn cày ruộng. Phần lớn thường dân là nông dân, phải nộp thuế và đi lính."],
+      ["Nghỉ trưa", "Bạn nghỉ dưới bóng cây gần ruộng và ăn bữa nhẹ được mang ra."],
+      ["Bán ở chợ", "Bạn bán nông sản ở sạp chợ. Khắp nơi có chợ phiên họp năm ngày một lần."],
+      ["Việc ban đêm", "Ở nhà, bạn ngồi bên ngọn đèn bện dép rơm. Trời tối việc nhà vẫn tiếp tục."],
     ],
   },
   item: {
@@ -484,7 +525,6 @@ const vi = {
   },
 };
 const D = { ja, ko, en, zh, vi };
-for (const l of Object.values(D)) l.task.commoner_m = l.task.commoner;   // 庶民の文は、男性と女性の分を1つの表に書いてある
 function L() { return D[getLang()] || D.ja; }
 function dt(key, vars) {
   let s = key.split('.').reduce((o, k) => (o == null ? o : o[k]), L());
