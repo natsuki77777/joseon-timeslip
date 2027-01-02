@@ -424,6 +424,9 @@ p { text-wrap: pretty; }
 .action-pill { border: 0; cursor: pointer; font: inherit; font-weight: 700; font-size: var(--fs-small); color: var(--ink); gap: 0.4rem; }
 .action-pill svg { width: 1.1rem; height: 1.1rem; flex: none; }
 .action-pill:hover { background: #fff; }
+.action-pill kbd { font: inherit; font-size: 0.65rem; background: var(--sand); border-radius: 0.3rem; padding: 0 0.3rem; color: var(--ink-soft); }
+.touch .action-pill kbd { display: none; }
+#btn-hud-view[aria-pressed="true"] { background: var(--point); box-shadow: 0 0.2rem 0 var(--point-deep), var(--shadow); }
 #btn-hud-char { background: var(--main); box-shadow: 0 0.2rem 0 var(--main-deep), var(--shadow); }
 .confirm-card { width: min(26rem, 100%); }
 .confirm-card h2 { font-size: var(--fs-title); }
@@ -688,6 +691,7 @@ body:not(.touch) .modal-head .icon-btn::after { content: 'Esc · Q'; position: a
         <button class="icon-btn" id="btn-settings" data-i18n-aria="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.8 1.8M16.7 16.7l1.8 1.8M5.5 18.5l1.8-1.8M16.7 7.3l1.8-1.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
       </div>
       <div class="hud-actions">
+        <button class="pill action-pill" id="btn-hud-view" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="12" r="2.8" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><span data-i18n="x_viewMe"></span><kbd>V</kbd></button>
         <button class="pill action-pill" id="btn-hud-char" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5 20c.8-3.6 3.6-5.6 7-5.6s6.2 2 7 5.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M17.5 4.5l2 2-2 2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="changeChar"></span></button>
         <button class="pill action-pill" id="btn-hud-restart" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.1-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M4.5 3.5v4h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="restart"></span></button>
       </div>
@@ -880,7 +884,7 @@ const S = {
     talk: '말하기', enter: '들어가기', exit: '밖으로 나가기',
     map: '지도', mapTitle: '마을 지도', mapHint: '가 본 곳을 누르면 그곳으로 이동해요.', close: '닫기', here: '현재 위치',
     settings: '설정', language: '언어', changeChar: '인물 바꾸기',
-    helpPc: 'WASD / 방향키: 이동 · Shift: 달리기 · 드래그: 시점 · 휠: 확대 · E: 상호작용 · M: 지도',
+    helpPc: 'WASD / 방향키: 이동 · Shift: 달리기 · 드래그: 시점 · 휠: 확대 · E: 상호작용 · M: 지도 · V: 캐릭터 시점',
     helpTouch: '왼쪽 스틱: 이동 · 화면 드래그: 시점 · 버튼: 상호작용',
     gateBlocked: '문지기: "여기서부터는 궁궐입니다." 조선 시대에는 신분에 따라 들어갈 수 있는 곳이 정해져 있었어요.',
     expHere: '이곳에서 체험할 수 있어요',
@@ -941,7 +945,7 @@ const S = {
     talk: '話す', enter: '入る', exit: '外へ出る',
     map: 'マップ', mapTitle: '街のマップ', mapHint: '行ったことのある場所を押すと、そこへ移動できます。', close: '閉じる', here: '現在地',
     settings: '設定', language: '言語', changeChar: '人物を変える',
-    helpPc: 'WASD / 矢印キー：移動 · Shift：走る · ドラッグ：視点 · ホイール：ズーム · E：調べる · M：マップ',
+    helpPc: 'WASD / 矢印キー：移動 · Shift：走る · ドラッグ：視点 · ホイール：ズーム · E：調べる · M：マップ · V：キャラクター目線',
     helpTouch: '左のスティック：移動 · 画面をドラッグ：視点 · ボタン：調べる',
     gateBlocked: '門番「ここから先は王宮です。」朝鮮時代は、身分によって入れる場所が決められていました。',
     expHere: 'ここで体験できます',
@@ -1002,7 +1006,7 @@ const S = {
     talk: 'Talk', enter: 'Enter', exit: 'Go outside',
     map: 'Map', mapTitle: 'Town map', mapHint: 'Tap a place you have visited to travel there.', close: 'Close', here: 'You are here',
     settings: 'Settings', language: 'Language', changeChar: 'Change character',
-    helpPc: 'WASD / arrows: move · Shift: run · Drag: look · Wheel: zoom · E: interact · M: map',
+    helpPc: 'WASD / arrows: move · Shift: run · Drag: look · Wheel: zoom · E: interact · M: map · V: character view',
     helpTouch: 'Left stick: move · Drag the screen: look · Button: interact',
     gateBlocked: 'Gatekeeper: “Beyond here is the palace.” In Joseon, your social status decided where you were allowed to go.',
     expHere: 'You can try an experience here',
@@ -1063,7 +1067,7 @@ const S = {
     talk: '交谈', enter: '进入', exit: '出去',
     map: '地图', mapTitle: '街道地图', mapHint: '点击去过的地方即可移动到那里。', close: '关闭', here: '当前位置',
     settings: '设置', language: '语言', changeChar: '更换人物',
-    helpPc: 'WASD / 方向键：移动 · Shift：跑步 · 拖动：视角 · 滚轮：缩放 · E：互动 · M：地图',
+    helpPc: 'WASD / 方向键：移动 · Shift：跑步 · 拖动：视角 · 滚轮：缩放 · E：互动 · M：地图 · V：角色视角',
     helpTouch: '左侧摇杆：移动 · 拖动画面：视角 · 按钮：互动',
     gateBlocked: '守门人：“前面就是王宫了。”在朝鲜时代，身份决定了一个人可以进入的地方。',
     expHere: '可以在这里体验',
@@ -1124,7 +1128,7 @@ const S = {
     talk: 'Nói chuyện', enter: 'Vào trong', exit: 'Ra ngoài',
     map: 'Bản đồ', mapTitle: 'Bản đồ phố', mapHint: 'Chạm vào nơi bạn đã đến để di chuyển tới đó.', close: 'Đóng', here: 'Vị trí hiện tại',
     settings: 'Cài đặt', language: 'Ngôn ngữ', changeChar: 'Đổi nhân vật',
-    helpPc: 'WASD / phím mũi tên: di chuyển · Shift: chạy · Kéo chuột: góc nhìn · Con lăn: thu phóng · E: tương tác · M: bản đồ',
+    helpPc: 'WASD / phím mũi tên: di chuyển · Shift: chạy · Kéo chuột: góc nhìn · Con lăn: thu phóng · E: tương tác · M: bản đồ · V: góc nhìn nhân vật',
     helpTouch: 'Cần điều khiển bên trái: di chuyển · Kéo màn hình: góc nhìn · Nút: tương tác',
     gateBlocked: 'Người gác cổng: “Phía trước là cung điện.” Thời Joseon, thân phận quyết định nơi một người được phép vào.',
     expHere: 'Bạn có thể trải nghiệm ở đây',
@@ -2735,7 +2739,7 @@ function buildPrincess(look, reachTo) {
 
   const anim = { t: Math.random() * 10, speed: 0, bow: 0, cheer: 0, raise: 0, wave: 0 };
   const princess = { waist, torso, swing, parts, rigs, clasp, blob, size: s, scene: null, armW: 0, phase: 0, last: null, vel: new THREE.Vector3(), ear: [0, 0, 0, 0], bead: [0, 0, 0, 0] };
-  root.userData = { body, head, arms, feet: [new THREE.Object3D(), new THREE.Object3D()], legs: [], anim, scale: look.height, mouth: MOUTH, princess };
+  root.userData = { body, head, arms, feet: [new THREE.Object3D(), new THREE.Object3D()], legs: [], anim, scale: look.height, mouth: MOUTH, princess, eyeMesh: parts.eyes };
   return root;
 }
 
@@ -3280,6 +3284,8 @@ function build(look) {
   const anim = { t: Math.random() * 10, speed: 0, bow: 0, cheer: 0, raise: 0, wave: 0 };
   const state = { frame, nodes, parts, blob, size: s, night, hat: !!look.hat, scene: null, act: null, react: null, phase: 0, still: Math.random() * 3, turn: 0, out: null, from: null, ft: 1, book: null };
   root.userData = { body, head: new THREE.Object3D(), arms, feet: [new THREE.Object3D(), new THREE.Object3D()], legs: [], anim, scale: look.height, [C.key]: state };
+  root.userData.headNode = nodes.Head_Pivot;      // キャラクター目線で使う（頭と目の位置）
+  root.userData.eyeMesh = (parts.find(({ p }) => p.name === 'Eye_White') || {}).m;
   poseMan(root, 0, 0);
   return root;
 }
@@ -3293,6 +3299,7 @@ function buildProps(name, frame, bodyNode, only = null) {
     if (n === 'Body_Pivot') return bodyNode;
     if (nodes[n]) return nodes[n];
     const g = nodes[n] = new THREE.Group(), up = META.nodes[n].parent, to = up ? group(up) : frame;
+    g.name = n;
     applyNode(g, META.nodes[n].rest);
     to.add(g);
     if (to === frame || to === bodyNode) tops.push(g);
@@ -3448,6 +3455,9 @@ function startScene(ch, name, { at = 0, speed = 1 } = {}) {
   endAct(P); P.react = P.idle = null;
   if (P.book) { P.book.dispose(); P.book = null; }
   P.scene = { name, t: at, speed, props: buildProps(name, P.frame, P.nodes.Body_Pivot) };
+  // 場面に出てくる相手（キャラクター目線で、そちらを向く）
+  const N = P.scene.props.nodes;
+  ch.userData.company = Object.keys(N).filter((n) => /^N_.*_Root$/.test(n)).map((n) => N[n.replace('_Root', '_Head')] || N[n]);
   // 人物が、いま立っている所から始まるように、場面全体の位置と向きを合わせる
   const r = readNode(META.clips[name], C.root, 0, 0);
   _q.set(r[3], r[4], r[5], r[6]).invert();
@@ -3474,6 +3484,7 @@ function stopScene(ch) {
   if (!P || !P.scene) return;
   const f = mixPose(P.out, P.out, 0.5);
   clearScene(P);
+  ch.userData.company = null;
   f.n[C.root] = Float32Array.from([0, 0, 0, 0, 0, 0, 1, 1, 1, 1]);
   P.still = 0;
   P.from = f; P.ft = 0;
@@ -5218,6 +5229,7 @@ function attachEating(ch, { kind = 'chopsticks', bowl = true, bowlColor = 0xf4f1
 }
 
 
+__e['addFace'] = addFace;
 __e['buildCharacter'] = buildCharacter;
 __e['animateCharacter'] = animateCharacter;
 __e['startEmote'] = startEmote;
@@ -10583,6 +10595,229 @@ __e['buildGuide'] = buildGuide;
 __e['animateGuide'] = animateGuide;
 __e['PathGuide'] = PathGuide;
 };
+__m['js/first-person.js'] = function (__e) {
+'use strict';
+// キャラクター目線：操作している人物の目の位置から街を見る
+// ふだんの視点の計算はそのまま動かしておき、描く直前に目線のカメラへ差しかえる（いつでも元の視点にもどせる）
+const THREE = __req('lib/three.module.min.js');
+const { addFace } = __req('js/character.js');
+
+const TURN = 0.0042, KEY_TURN = 2.0;            // ドラッグと ← → キーで向きを変える速さ
+const UP = 1.15, DOWN = -1.2, REST = -0.1;      // 見上げる・見下ろす限界と、ふだんの目の向き
+// 仕事や食事のあいだは、手もとが見えるように少し下を見る。相手がいるときは、顔が見えるように前を見る
+const HANDS = -0.62, FACES = -0.1;
+const WITH_PEOPLE = /^(munan|report|direct|greet|inspect|pulse|goods|sell|court|gift|guest|land|envoy|trade|brief|keunjeol)$/;
+const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ');
+const FLIP = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);   // 人物は +z、カメラは -z を向く
+// 自分の頭は描かない（影だけは落とす）
+const HIDDEN = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
+
+// 庶民の女の子の店に来る客は、後ろ姿だけで作ってある。売る側から見えるように、顔をつける
+function customerFace(o) {
+  if (o.name !== 'N_Customer_Root' || o.userData.face) return;
+  const f = o.userData.face = new THREE.Group(), r = 0.345;
+  f.position.y = 1.4; f.rotation.y = Math.atan2(0.616, -0.788);
+  f.scale.set(1, 0.315 / (r * 0.96), 0.365 / (r * 0.96));
+  addFace(f, r);
+  o.add(f);
+}
+
+class FirstPerson {
+  constructor(game) {
+    this.g = game;
+    this.on = false;
+    this.camera = new THREE.PerspectiveCamera(66, 1, 0.04, 900);
+    this.pitch = REST;
+    this.turn = { x: 0, y: 0 };                 // 仕事のあいだに見回した分
+    this.pos = new THREE.Vector3();
+    this.q = new THREE.Quaternion();
+    this.eyes = new WeakMap();
+    this.last = null;                           // 前のコマの状態（場所や動作が変わったら、体の正面を向く）
+  }
+  toggle(on = !this.on) {
+    this.on = on;
+    this.last = null;
+    // 元の視点にもどるときは、見ていた向きのまま後ろへ下がる
+    this.g.camPos = null;
+    return on;
+  }
+  resize(w, h) {
+    this.camera.aspect = w / h;
+    this.camera.fov = w < h ? 78 : 66;
+    this.camera.updateProjectionMatrix();
+  }
+  get active() { return this.on && (this.g.mode === 'world' || this.g.mode === 'interior') && !!this.g.player; }
+
+  // いまの状態。free=自由に歩ける, scene=仕事・食事・寝起きの動作（頭の動きに合わせる）, fixed=元の画面がもう目線になっている
+  state() {
+    const g = this.g, it = g.mode === 'interior' ? g.interior : null, mo = it && it.morning;
+    if (g.action) return g.action.act === 'draw' && g.action.face ? 'fixed' : 'scene';
+    if (it && mo && mo.step === 0) return 'fixed';
+    if (it && (it.lying || it.eating || (mo && mo.stand > 0 && mo.stand < 1))) return 'scene';
+    return 'free';
+  }
+  cam() { return this.g.mode === 'interior' ? this.g.icam : this.g.cam; }
+
+  // 入力：向きを変える。毎フレーム、ゲームを進める前に呼ぶ
+  input(dt) {
+    if (!this.active) return;
+    const g = this.g, inp = g.input, st = this.state(), cam = this.cam(), pl = g.activePlayer();
+    const key = `${st}|${g.mode}`;
+    if (!this.last || this.last.key !== key || this.last.scene !== g.scene) {
+      if (st === 'free') { cam.yaw = pl.rotation.y + Math.PI; this.pitch = REST; }
+      this.turn.x = this.turn.y = 0;
+      this.last = { key, scene: g.scene, cut: !this.last || this.last.scene !== g.scene || this.last.key.startsWith('fixed') };
+    }
+    const k = inp.keys, busy = g.ui.isModalOpen();
+    let dx = inp.look.dx * TURN, dy = inp.look.dy * TURN;
+    inp.look.dx = inp.look.dy = 0; inp.zoom = 0;
+    if (busy) return;
+    dx += ((k.has('ArrowRight') ? 1 : 0) - (k.has('ArrowLeft') ? 1 : 0)) * KEY_TURN * dt;
+    if (st === 'free') {
+      cam.yaw = wrap(cam.yaw - dx);
+      this.pitch = THREE.MathUtils.clamp(this.pitch - dy, DOWN, UP);
+    } else {
+      this.turn.x = THREE.MathUtils.clamp(this.turn.x - dx, -1.5, 1.5);
+      this.turn.y = THREE.MathUtils.clamp(this.turn.y - dy, -0.9, 1.1);
+    }
+  }
+
+  // 頭の節と、その中での両目の真ん中
+  eye(pl) {
+    let e = this.eyes.get(pl);
+    if (e) return e;
+    const u = pl.userData, head = u.headNode || u.head, at = new THREE.Vector3();
+    if (u.eyeMesh) { const b = u.eyeMesh.geometry; b.computeBoundingBox(); b.boundingBox.getCenter(at); }
+    else if (head.userData.eyes) { for (const o of head.userData.eyes) at.add(o.position); at.multiplyScalar(1 / head.userData.eyes.length); }
+    // 立っているときの目の高さ。歩くときは上下にゆらさない（酔わないように）
+    e = { head, at, h: null };
+    this.eyes.set(pl, e);
+    return e;
+  }
+
+  // 目のカメラを置く
+  place(dt) {
+    const g = this.g, pl = g.activePlayer(), st = this.state(), cam = this.cam(), C = this.camera;
+    if (st === 'fixed') { C.position.copy(g.camera.position); C.quaternion.copy(g.camera.quaternion); this.pos.copy(C.position); this.q.copy(C.quaternion); return; }
+    const e = this.eye(pl);
+    e.head.updateWorldMatrix(true, false);
+    const eye = e.head.localToWorld(_v.copy(e.at));
+    const cut = !this.last || this.last.cut;
+    if (this.last) this.last.cut = false;
+    if (st === 'free') {
+      // 話している相手や、お膳・衣桁・入っていく扉のほうを向く
+      const to = this.lookTarget(eye);
+      if (to) {
+        const k = Math.min(1, dt * 6);
+        cam.yaw = wrap(cam.yaw + wrap(Math.atan2(eye.x - to.x, eye.z - to.z) - cam.yaw) * k);
+        this.pitch += (THREE.MathUtils.clamp(Math.atan2(to.y - eye.y, Math.hypot(to.x - eye.x, to.z - eye.z)), -0.6, UP) - this.pitch) * k;
+      }
+      if (e.h === null || !(pl.userData.anim.speed > 0)) e.h = e.h === null ? eye.y - pl.position.y : e.h + (eye.y - pl.position.y - e.h) * Math.min(1, dt * 3);
+      const fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw), A = pl.userData.anim, bow = Math.max(A.bow || 0, A.emBowV || 0);
+      const fwd = 0.1 + bow * 0.12;
+      _v.set(pl.position.x + fx * fwd, pl.position.y + e.h - bow * 0.15, pl.position.z + fz * fwd);
+      _q.setFromEuler(_e.set(this.pitch - bow * 0.6, cam.yaw, 0));
+      // 向きはすぐに、高さだけなめらかに
+      const y = cut ? _v.y : this.pos.y + (_v.y - this.pos.y) * Math.min(1, dt * 12);
+      this.pos.copy(_v).setY(y);
+      this.q.copy(_q);
+    } else {
+      // 動作のあいだは、頭の向きに合わせる。ドラッグでまわりも見られる
+      const lying = g.mode === 'interior' && (g.interior.lying || (g.interior.morning && g.interior.morning.stand < 1));
+      e.head.getWorldQuaternion(_q).multiply(FLIP);
+      if (!lying) {
+        // 首をかしげても、景色はかたむけない（真下を向く深い礼のときは、そのまま）
+        _e.setFromQuaternion(_q);
+        _e.z *= THREE.MathUtils.smoothstep(Math.abs(Math.sin(_e.x)), 0.75, 0.95);
+        // 首を深く曲げて食べたり作業したりする人物は、真下ではなく手もとを見る
+        if (!pl.userData.headNode && !pl.userData.princess && !(g.action && /^(keunjeol|munan)$/.test(g.action.act))) { _e.x = Math.max(_e.x, -0.1); _e.z = 0; }
+        _q.setFromEuler(_e);
+      }
+      const see = !lying && this.sceneTarget(pl);
+      if (see) {
+        _e.setFromQuaternion(_q);
+        // 深く頭を下げているあいだは、床を見たままにする
+        const k = see.k * (1 - THREE.MathUtils.smoothstep(-Math.sin(_e.x), 0.5, 0.8));
+        const dx = see.at.x - eye.x, dz = see.at.z - eye.z, yaw = Math.atan2(-dx, -dz), pitch = Math.atan2(see.at.y - eye.y, Math.hypot(dx, dz));
+        _e.set(_e.x + (pitch - _e.x) * k, _e.y + THREE.MathUtils.clamp(wrap(yaw - _e.y), -1.3, 1.3) * k, _e.z * (1 - k));
+        _q.setFromEuler(_e);
+        if (see.back) { eye.x -= Math.sin(pl.rotation.y) * see.back; eye.z -= Math.cos(pl.rotation.y) * see.back; eye.y += see.back * 0.6; }
+      }
+      // 朝ご飯のお膳に顔が近すぎないように、少し体を起こす
+      if (g.mode === 'interior' && g.interior.eating && !pl.userData.headNode && !pl.userData.princess) { eye.x -= Math.sin(pl.rotation.y) * 0.3; eye.z -= Math.cos(pl.rotation.y) * 0.3; eye.y += 0.2; }
+      if (cut) this.q.copy(_q); else this.q.slerp(_q, Math.min(1, dt * 5));
+      if (cut) this.pos.copy(eye); else this.pos.lerp(eye, Math.min(1, dt * 10));
+      this.pos.y = Math.max(this.pos.y, pl.position.y + 0.12);
+      C.position.copy(this.pos);
+      C.quaternion.copy(this.q).multiply(_q2.setFromEuler(_e.set((lying || (see && see.k === 1) ? 0 : g.action && WITH_PEOPLE.test(g.action.act) ? FACES : HANDS) + this.turn.y, this.turn.x, 0)));
+      return;
+    }
+    C.position.copy(this.pos);
+    C.quaternion.copy(this.q);
+  }
+  // 仕事の場面で見るもの：相手の顔、かまどの火、機の布
+  sceneTarget(pl) {
+    const g = this.g, a = g.action, old = !pl.userData.headNode;
+    if (!a) return null;
+    const who = (pl.userData.company || []).filter((o) => { for (let q = o; q; q = q.parent) if (!q.visible) return false; return true; });
+    if (who.length) {
+      who.forEach(customerFace);
+      // 頭の節がない人は、足もとから顔の高さまで上げる
+      const at = who.map((o) => { const v = o.getWorldPosition(new THREE.Vector3()); if (/_Root$/.test(o.name)) v.y += 1.0; return v; });
+      const dir = at.map((v) => Math.atan2(v.x - pl.position.x, v.z - pl.position.z));
+      // 左右にはなれて立っているときは、ひとりずつ順番に見る
+      if (at.some((_, i) => Math.abs(wrap(dir[i] - dir[0])) > 0.9)) return { at: at[Math.min(at.length - 1, Math.floor(a.t / 2.6) % at.length)], k: 0.9 };
+      return { at: at.reduce((m, v) => m.add(v), new THREE.Vector3()).multiplyScalar(1 / at.length), k: 0.85 };
+    }
+    const fires = a.act === 'fire' && g.mode === 'interior' && g.interior.room.userData.stoveFires;
+    if (fires && fires[1]) return { at: fires[1].getWorldPosition(new THREE.Vector3()), k: 1, back: old ? 0.15 : 0 };
+    const f = { x: Math.sin(pl.rotation.y), z: Math.cos(pl.rotation.y) };
+    if (a.act === 'jar' && a.face) return { at: new THREE.Vector3(a.face[0], 0.75, a.face[1]), k: 1, back: 0.45 };
+    if (a.act === 'weave' && old) return { at: new THREE.Vector3(pl.position.x + f.x * 0.9, 0.55, pl.position.z + f.z * 0.9), k: 1, back: 0.5 };
+    return null;
+  }
+  lookTarget(eye) {
+    const g = this.g;
+    if (g.ui.isModalOpen()) {
+      if (g.talkTarget) { const e = this.eye(g.talkTarget); e.head.updateWorldMatrix(true, false); return e.head.localToWorld(new THREE.Vector3().copy(e.at)).add({ x: 0, y: -0.12, z: 0 }); }
+      if (g.focusPoint) return g.focusPoint;
+    }
+    if (g.entering && g.mode === 'world') return new THREE.Vector3(g.entering.to.x, eye.y, g.entering.to.z);
+    return null;
+  }
+
+  // 目線のカメラで描く。頭・前の壁・天井は描くあいだだけ切りかえて、終わったら元にもどす
+  render(dt, draw) {
+    const g = this.g, pl = g.activePlayer(), back = [];
+    const set = (o, k, v) => { if (o && o[k] !== v) { back.push([o, k, o[k]]); o[k] = v; } };
+    this.place(dt);
+    if (this.state() !== 'fixed') {
+      set(pl, 'visible', true);
+      this.eye(pl).head.traverse((o) => { if (o.isMesh) set(o, 'material', HIDDEN); });
+    }
+    const room = g.mode === 'interior' && g.interior.room.userData;
+    if (room) { set(room.frontWall, 'visible', true); set(room.ceilingGroup, 'visible', true); }
+    // 足もとの大きな矢印は、目の前をふさがないように、少し先へ小さく出す
+    const guide = room ? g.interior.guide : g.pathGuide, ptr = guide && guide.pointer, at = ptr && ptr.position.clone(), size = ptr && ptr.scale.x;
+    if (ptr) { ptr.position.x += (at.x - pl.position.x) * 0.7; ptr.position.z += (at.z - pl.position.z) * 0.7; ptr.scale.setScalar(size * 0.5); }
+    draw(this.camera);
+    if (ptr) { ptr.position.copy(at); ptr.scale.setScalar(size); }
+    for (const [o, k, v] of back) o[k] = v;
+  }
+
+  // 「調べる」の案内を出す所。自分の頭の上や後ろになるものは、画面の下のほうに出す
+  prompt(pos, h) {
+    const p = this.g.activePlayer().position, mid = { x: innerWidth / 2, y: innerHeight * 0.62 };
+    if (pos === p) return mid;
+    const v = new THREE.Vector3(pos.x, h, pos.z).project(this.camera);
+    if (v.z > 1 || Math.abs(v.x) > 0.8 || Math.abs(v.y) > 0.7) return mid;
+    return { x: (v.x * 0.5 + 0.5) * innerWidth, y: (-v.y * 0.5 + 0.5) * innerHeight };
+  }
+}
+
+__e['FirstPerson'] = FirstPerson;
+};
 __m['js/clay-post.js'] = function (__e) {
 'use strict';
 // 画面の仕上げ：すき間や物の足もとのやわらかい影（アンビエントオクルージョン）、遠くのわずかなぼけ、四すみのほのかな暗さ。
@@ -10751,6 +10986,7 @@ const { buildMeal } = __req('js/meals.js');
 const { CollisionSystem, DynamicCollider, buildDebugView } = __req('js/collision.js');
 const { Multiplayer } = __req('js/multiplayer.js');
 const { PathGuide, ROUTES } = __req('js/guide.js');
+const { FirstPerson } = __req('js/first-person.js');
 const { ClayPost } = __req('js/clay-post.js');
 const { clayTime } = __req('js/clay.js');
 const { buildSteam, ROOM_STEAM } = __req('js/steam.js');
@@ -10778,6 +11014,7 @@ class Input {
       this.keys.add(e.code);
       if (e.code === 'KeyE' || e.code === 'Enter' || e.code === 'Space') { if (!e.repeat) this.interact = true; }
       if (e.code === 'KeyM' && !e.repeat) this.mapToggle = true;
+      if (e.code === 'KeyV' && !e.repeat) this.viewToggle = true;
       if (!e.repeat && (e.code === 'Digit1' || e.code === 'Digit2' || e.code === 'Digit3')) this.emote = ['raise', 'wave', 'bow'][+e.code.slice(5) - 1];
       if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
     });
@@ -10837,9 +11074,10 @@ class Input {
       joystickEl.addEventListener('pointercancel', release);
     }
   }
-  read() {
+  // turn=true のときは、← → キーは横歩きではなく向きを変えるのに使う（キャラクター目線）
+  read(turn = false) {
     const k = this.keys;
-    let x = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0);
+    let x = (k.has('KeyD') || (!turn && k.has('ArrowRight')) ? 1 : 0) - (k.has('KeyA') || (!turn && k.has('ArrowLeft')) ? 1 : 0);
     let y = (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0);
     if (this.stick.lengthSq() > 0.01) { x = this.stick.x; y = this.stick.y; }
     this.move.set(x, y);
@@ -11088,6 +11326,7 @@ class Game {
     this.renderer.toneMappingExposure = 1.05;
     this.post = new ClayPost(this.renderer); // すき間の影・遠くのぼけ（clay-post.js）
     this.camera = new THREE.PerspectiveCamera(50, 1, 0.1, 900);
+    this.fp = new FirstPerson(this);
     this.clock = new THREE.Clock();
     this.input = new Input(canvas, document.getElementById('joystick'));
     this.mode = 'none';
@@ -11108,6 +11347,7 @@ class Game {
     this.camera.aspect = w / h;
     this.camera.fov = w < h ? 62 : 50;
     this.camera.updateProjectionMatrix();
+    this.fp.resize(w, h);
   }
 
   lights(scene, shadowSize = 30) {
@@ -11667,24 +11907,32 @@ class Game {
     if (this.input.emote) { const k = this.input.emote; this.input.emote = null; if (!this.ui.isModalOpen()) this.doEmote(k); }
     const dt = Math.min(this.clock.getDelta(), 0.05);
     const t = this.clock.elapsedTime;
+    if (this.input.viewToggle) { this.input.viewToggle = false; if ((this.mode === 'world' || this.mode === 'interior') && !this.ui.isModalOpen()) this.setView(); }
+    this.fp.input(dt);
     if (this.mode === 'select') this.updateSelect(dt, t);
     else if (this.mode === 'world') this.updateWorld(dt, t);
     else if (this.mode === 'interior') this.updateInterior(dt, t);
     if (this.mode === 'world' || this.mode === 'interior') this.mp.update(dt);
-    if (this.scene) this.render();
+    if (this.scene) this.render(dt);
   }
-  render() {
+  // キャラクター目線と、後ろから見るいつもの視点を切りかえる
+  setView(on) {
+    this.fp.toggle(on);
+    if (this.ui.onView) this.ui.onView(this.fp.on);
+  }
+  render(dt) {
     this.oddFrame = !this.oddFrame;
     if (this.oddFrame || this.shadowScene !== this.scene) this.renderer.shadowMap.needsUpdate = true;
     this.shadowScene = this.scene;
     // 遠くの住民は点ほどの大きさなので描かない（予定どおりの行動は続ける）
-    const far = [], c = this.camera.position;
+    const far = [], fp = this.fp.active, c = fp ? this.activePlayer().position : this.camera.position;
     if (this.mode === 'world') for (const n of this.npcs) {
       const q = n.model.position;
       if (n.model.visible && Math.hypot(q.x - c.x, q.z - c.z) > 62) { n.model.visible = false; far.push(n.model); }
     }
     clayTime.value = this.clock.elapsedTime;
-    this.post.render(this.scene, this.camera);
+    if (fp) this.fp.render(dt, (cam) => this.post.render(this.scene, cam));
+    else this.post.render(this.scene, this.camera);
     for (const m of far) m.visible = true;
     this.keepSmooth();
   }
@@ -11739,7 +11987,8 @@ class Game {
 
   // 入力から移動量を求め、Collision System で動かす（静的な物の中には入らない）
   moveCharacter(model, dt, cam, system, collider, bounds) {
-    const { move, run } = this.input.read();
+    const fp = this.fp.active;
+    const { move, run } = this.input.read(fp);
     const blocked = this.paused || this.ui.isModalOpen() || !!this.entering;
     let speed = 0, dx = 0, dz = 0;
     if (!blocked && move.lengthSq() > 0.001) {
@@ -11750,9 +11999,10 @@ class Game {
       dir.normalize(); // 斜め入力でも速さは同じ
       const v = (run ? 7 : 4.2) * mag;
       dx = dir.x * v * dt; dz = dir.y * v * dt;
-      model.rotation.y = lerpAngle(model.rotation.y, Math.atan2(dir.x, dir.y), Math.min(1, dt * 12));
+      if (!fp) model.rotation.y = lerpAngle(model.rotation.y, Math.atan2(dir.x, dir.y), Math.min(1, dt * 12));
       speed = run ? 1.7 * mag : mag;
     }
+    if (fp && !this.entering) model.rotation.y = cam.yaw + Math.PI;   // キャラクター目線では、体はいつも見ている方を向く
     collider.contacts.length = 0;
     const before = { x: model.position.x, z: model.position.z };
     system.move(model.position, dx, dz, collider.radius, bounds, collider.contacts);
@@ -11828,7 +12078,7 @@ class Game {
       this.camera.position.copy(this.camPos);
       this.camera.lookAt(mx, my + 0.95 * sc, mz);
       // 向かい合いながら、少しカメラの方を向く
-      const cheat = 0.6;
+      const cheat = this.fp.active ? 0 : 0.6;   // キャラクター目線では、まっすぐ自分のほうを向く
       const face = (fx, fz) => Math.atan2(fx * Math.cos(cheat) + px * Math.sin(cheat), fz * Math.cos(cheat) + pz * Math.sin(cheat));
       if (this.talkSelf) this.talkSelf.rotation.y = lerpAngle(this.talkSelf.rotation.y, face(ux, uz), Math.min(1, dt * 8));
       if (this.talkNpc) this.talkNpc.talkFacing = face(-ux, -uz);
@@ -12656,13 +12906,18 @@ class Game {
     return best;
   }
 
+  promptAt(near) {
+    if (this.fp.active) return this.fp.prompt(near.pos, near.h);
+    const v = new THREE.Vector3(near.pos.x, near.h, near.pos.z).project(this.camera);
+    return { x: (v.x * 0.5 + 0.5) * innerWidth, y: (-v.y * 0.5 + 0.5) * innerHeight };
+  }
+
   updatePrompt(ev) {
     if (this.ui.isModalOpen() || this.action) { this.ui.setPrompt(null); return; }
     const near = this.nearest();
     this.near = near;
     if (!near) { this.ui.setPrompt(null); return; }
-    const v = new THREE.Vector3(near.pos.x, near.h, near.pos.z).project(this.camera);
-    const x = (v.x * 0.5 + 0.5) * innerWidth, y = (-v.y * 0.5 + 0.5) * innerHeight;
+    const { x, y } = this.promptAt(near);
     this.ui.setPrompt({ x, y, kind: near.type, b: near.b, npc: near.npc });
     if (ev.interact) this.activate();
   }
@@ -12968,8 +13223,7 @@ class Game {
     this.iNear = near;
     if (this.ui.isModalOpen() || !near) this.ui.setPrompt(null);
     else {
-      const v = new THREE.Vector3(near.pos.x, near.h, near.pos.z).project(this.camera);
-      this.ui.setPrompt({ x: (v.x * 0.5 + 0.5) * innerWidth, y: (-v.y * 0.5 + 0.5) * innerHeight, kind: near.type, step: near.step });
+      this.ui.setPrompt({ ...this.promptAt(near), kind: near.type, step: near.step });
       if (ev.interact) this.activate();
     }
     if (ev.map) this.ui.toggleMap();
@@ -14670,11 +14924,11 @@ __m['js/extra-text.js'] = function (__e) {
 // 追加の画面の文字（5言語）。t('x_…') で引ける
 const { getLang, addTextSource } = __req('js/i18n.js');
 const X = {
-  ja: { roomOffline: 'いまの開き方では同時参加はできません（1人で遊べます）。同時参加するときは、サーバーに表示されたURL（https://〜.trycloudflare.com や http://192.168.〜:8080）から開いてください。', more: 'くわしく見る', closeKey: '閉じる（Esc）', raise: '手を挙げる', wave: 'あいさつ', bow: 'おじぎ' },
-  ko: { roomOffline: '지금 연 방식으로는 함께 참여할 수 없어요(혼자 놀 수 있어요). 함께 하려면 서버에 표시된 URL로 여세요.', more: '자세히 보기', closeKey: '닫기 (Esc)', raise: '손 들기', wave: '인사', bow: '절하기' },
-  en: { roomOffline: 'Multiplayer isn’t available when opened this way (you can still play alone). To play together, open the URL shown by the server.', more: 'Learn more', closeKey: 'Close (Esc)', raise: 'Raise hand', wave: 'Wave', bow: 'Bow' },
-  zh: { roomOffline: '用现在的方式打开无法多人参与（可以一个人玩）。多人参与时，请从服务器显示的网址打开。', more: '查看详情', closeKey: '关闭（Esc）', raise: '举手', wave: '打招呼', bow: '鞠躬' },
-  vi: { roomOffline: 'Mở theo cách này thì không chơi cùng được (vẫn chơi một mình được). Muốn chơi cùng, hãy mở URL do máy chủ hiển thị.', more: 'Xem thêm', closeKey: 'Đóng (Esc)', raise: 'Giơ tay', wave: 'Vẫy chào', bow: 'Cúi chào' },
+  ja: { roomOffline: 'いまの開き方では同時参加はできません（1人で遊べます）。同時参加するときは、サーバーに表示されたURL（https://〜.trycloudflare.com や http://192.168.〜:8080）から開いてください。', more: 'くわしく見る', closeKey: '閉じる（Esc）', raise: '手を挙げる', wave: 'あいさつ', bow: 'おじぎ', viewMe: 'キャラクター目線', viewOn: 'キャラクター目線になりました', viewOff: 'いつもの視点にもどりました', viewPc: 'WASD：歩く · ドラッグか ← → で見回す · V でもどす', viewTouch: '画面をドラッグして見回す' },
+  ko: { roomOffline: '지금 연 방식으로는 함께 참여할 수 없어요(혼자 놀 수 있어요). 함께 하려면 서버에 표시된 URL로 여세요.', more: '자세히 보기', closeKey: '닫기 (Esc)', raise: '손 들기', wave: '인사', bow: '절하기', viewMe: '캐릭터 시점', viewOn: '캐릭터 시점으로 바뀌었어요', viewOff: '원래 시점으로 돌아왔어요', viewPc: 'WASD: 걷기 · 드래그나 ← → 로 둘러보기 · V 로 되돌리기', viewTouch: '화면을 드래그해서 둘러보기' },
+  en: { roomOffline: 'Multiplayer isn’t available when opened this way (you can still play alone). To play together, open the URL shown by the server.', more: 'Learn more', closeKey: 'Close (Esc)', raise: 'Raise hand', wave: 'Wave', bow: 'Bow', viewMe: 'Character view', viewOn: 'Seeing through your character’s eyes', viewOff: 'Back to the usual view', viewPc: 'WASD: walk · Drag or ← → to look around · V to switch back', viewTouch: 'Drag the screen to look around' },
+  zh: { roomOffline: '用现在的方式打开无法多人参与（可以一个人玩）。多人参与时，请从服务器显示的网址打开。', more: '查看详情', closeKey: '关闭（Esc）', raise: '举手', wave: '打招呼', bow: '鞠躬', viewMe: '角色视角', viewOn: '已切换到角色视角', viewOff: '已回到平时的视角', viewPc: 'WASD：行走 · 拖动或按 ← → 环顾 · 按 V 返回', viewTouch: '拖动画面环顾四周' },
+  vi: { roomOffline: 'Mở theo cách này thì không chơi cùng được (vẫn chơi một mình được). Muốn chơi cùng, hãy mở URL do máy chủ hiển thị.', more: 'Xem thêm', closeKey: 'Đóng (Esc)', raise: 'Giơ tay', wave: 'Vẫy chào', bow: 'Cúi chào', viewMe: 'Góc nhìn nhân vật', viewOn: 'Đang nhìn bằng mắt nhân vật', viewOff: 'Đã về góc nhìn thường', viewPc: 'WASD: đi · Kéo chuột hoặc ← → để nhìn quanh · V để quay lại', viewTouch: 'Kéo màn hình để nhìn quanh' },
 };
 function xt(key, vars) {
   let s = (X[getLang()] || X.ja)[key];
@@ -15360,14 +15614,12 @@ $('btn-pf-go').addEventListener('click', () => {
   // 読み込み表示を先に描いてから街を組み立てる
   requestAnimationFrame(() => setTimeout(() => {
     game.startWorld(selected, save, genderOf(selected));
+    game.fp.toggle(!!save.fp);
+    viewButton(!!save.fp);
     $('loading').hidden = true;
     $('who-name').textContent = whoText(selected);
     show('hud');
-    const help = $('help');
-    help.textContent = isTouch ? t('helpTouch') : t('helpPc');
-    help.classList.remove('fade');
-    clearTimeout(help._t);
-    help._t = setTimeout(() => help.classList.add('fade'), 12000);
+    showHelp(save.fp ? viewHelp() : isTouch ? t('helpTouch') : t('helpPc'));
   }, 30));
 });
 
@@ -15537,6 +15789,13 @@ const ui = {
   onMorningStep(step) {
     if (step >= 2) { save.lifePts = (save.lifePts || 0) + 2; persist(); updateScore(); }
     if (step === 3) toast(mo('ui.allDone'));
+  },
+  // キャラクター目線に切りかわった・もどった
+  onView(on) {
+    save.fp = on; persist();
+    viewButton(on);
+    toast(t(on ? 'x_viewOn' : 'x_viewOff'));
+    showHelp(on ? viewHelp() : isTouch ? t('helpTouch') : t('helpPc'));
   },
   fade(on) { $('fade').classList.toggle('on', !!on); },
   // 目を覚ます：まぶたがゆっくり開く（まばたき2回）
@@ -15739,6 +15998,17 @@ $('minimap').addEventListener('click', () => ui.toggleMap());
 $('map-close').addEventListener('click', () => ui.toggleMap());
 $('btn-settings').addEventListener('click', () => { $('nick-input-2').value = nickname; $('settings-modal').hidden = false; });
 $('settings-close').addEventListener('click', () => { $('settings-modal').hidden = true; });
+// キャラクター目線の切りかえ（V キーでも）
+function viewHelp() { return t(isTouch ? 'x_viewTouch' : 'x_viewPc'); }
+function showHelp(text) {
+  const help = $('help');
+  help.textContent = text;
+  help.classList.remove('fade');
+  clearTimeout(help._t);
+  help._t = setTimeout(() => help.classList.add('fade'), 12000);
+}
+function viewButton(on) { $('btn-hud-view').setAttribute('aria-pressed', String(on)); }
+$('btn-hud-view').addEventListener('click', () => { if (game && !ui.isModalOpen()) game.setView(); $('scene').focus({ preventScroll: true }); });
 // 画面の「キャラクターを変える」「最初からやり直す」
 $('btn-hud-char').addEventListener('click', () => {
   if (game.interior) game.exitBuilding();

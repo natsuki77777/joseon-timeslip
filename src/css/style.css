@@ -414,6 +414,9 @@ p { text-wrap: pretty; }
 .action-pill { border: 0; cursor: pointer; font: inherit; font-weight: 700; font-size: var(--fs-small); color: var(--ink); gap: 0.4rem; }
 .action-pill svg { width: 1.1rem; height: 1.1rem; flex: none; }
 .action-pill:hover { background: #fff; }
+.action-pill kbd { font: inherit; font-size: 0.65rem; background: var(--sand); border-radius: 0.3rem; padding: 0 0.3rem; color: var(--ink-soft); }
+.touch .action-pill kbd { display: none; }
+#btn-hud-view[aria-pressed="true"] { background: var(--point); box-shadow: 0 0.2rem 0 var(--point-deep), var(--shadow); }
 #btn-hud-char { background: var(--main); box-shadow: 0 0.2rem 0 var(--main-deep), var(--shadow); }
 .confirm-card { width: min(26rem, 100%); }
 .confirm-card h2 { font-size: var(--fs-title); }

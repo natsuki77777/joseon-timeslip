@@ -214,7 +214,7 @@ function buildPrincess(look, reachTo) {
 
   const anim = { t: Math.random() * 10, speed: 0, bow: 0, cheer: 0, raise: 0, wave: 0 };
   const princess = { waist, torso, swing, parts, rigs, clasp, blob, size: s, scene: null, armW: 0, phase: 0, last: null, vel: new THREE.Vector3(), ear: [0, 0, 0, 0], bead: [0, 0, 0, 0] };
-  root.userData = { body, head, arms, feet: [new THREE.Object3D(), new THREE.Object3D()], legs: [], anim, scale: look.height, mouth: MOUTH, princess };
+  root.userData = { body, head, arms, feet: [new THREE.Object3D(), new THREE.Object3D()], legs: [], anim, scale: look.height, mouth: MOUTH, princess, eyeMesh: parts.eyes };
   return root;
 }
 
