@@ -59,7 +59,9 @@ function buildMarket(world) {
   const root = new THREE.Group();
   root.position.set(OX, 0, OZ);
   world.group.add(root);
-  for (const n of ['stalls', 'goods', 'yard']) root.add(splitByPlace(group(n)));
+  // 庶民の男の子の小さな売り場は、男の子の動作に合わせた屋台（man-sets.js）に置きかえる
+  const small = (x, z) => x > 13.55 && x < 16.25 && z > 3.5 && z < 4.75;
+  for (const n of ['stalls', 'goods', 'yard']) root.add(splitByPlace(group(n), small));
   const earth = dirt();
   ROADS.forEach((r, i) => world.group.add(road(r, i, earth)));
   // 屋敷の門：左右に滑って開く（中は商人の店）
@@ -96,8 +98,8 @@ function marketColliders(w) {
   }
   // 通りに出ている籠
   for (const [x, y, r] of [[-7.8, 2.85, 0.28], [-4.7, 2.85, 0.28], [5.25, 2.85, 0.28], [-12.7, -3.05, 0.45], [-7.8, -3, 0.28], [-6.4, -3, 0.28], [-0.95, -3, 0.28], [-4.6, -7, 0.75]]) circle(x, y, r);
-  // 庶民の男の子の小さな売り場
-  box(13.7, 16.1, -4.55, -3.65, 0.6, 'stall');
+  // 庶民の男の子の屋台の日よけ（台と柱の当たり判定は man-sets.js）
+  roof(14.0, 15.8, -5.2, -3.7, 1.6, 2.0);
   // 屋敷：石塀（中には入れない）と門
   box(-15.75, 0.2, 6.8, 12.9, 2.2, 'wall'); box(3.0, 7.95, 7.05, 12.9, 2.2, 'wall'); box(0.2, 3.0, 7.0, 12.9, 4, 'building');
   box(-14.6, -7.2, 8, 11.9, 4, 'building'); box(-6.4, -2.7, 8.8, 11.9, 4, 'building');

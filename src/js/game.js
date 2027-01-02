@@ -265,13 +265,18 @@ const COMMONER_GIRL = {
   ...MEN.commoner.man, sleepScene: 'bed', wake: 1,
   sit: 0.62, side: [0.35, 1.25], bedAt: [0, 0], bedX: 0, state: (ch) => ch.userData.commonerF,
 };
+const COMMONER_BOY = {
+  acts: MEN.commoner_m.scenes,
+  ...MEN.commoner_m.man, sleepScene: 'bed', wake: 1.6, mealScene: 'breakfast',
+  sit: 0.55, mealY: 0.05, side: [0.35, 1.25], bedAt: [0, 0], bedX: 0, state: (ch) => ch.userData.commonerM,
+};
 const THE_KING = {
   acts: MEN.royal_m.scenes,
   ...MEN.royal_m.man, sleepScene: 'bed', wakeScene: 'wake', wake: 1.5, mealScene: 'breakfast',
   sit: MEAL_SIT, side: [0, 2.0], bedAt: [0, 0.3], bedX: 0, bedYaw: MEN.royal_m.bed[3], bedCam: [1.9, 3.7, 0.75], state: (ch) => ch.userData.king,
 };
-const modelOf = (ch) => (!ch ? null : ch.userData.princess ? PRINCESS : ch.userData.yangban ? YANGBAN_MAN : ch.userData.chungin ? CHUNGIN_MAN : ch.userData.chunginF ? CHUNGIN_WOMAN : ch.userData.commonerF ? COMMONER_GIRL : ch.userData.king ? THE_KING : null);
-const isMan = (ch) => !!ch && !!(ch.userData.yangban || ch.userData.chungin || ch.userData.chunginF || ch.userData.commonerF || ch.userData.king);   // 両班男性・中人の男性と女性・庶民の女の子・王（同じしくみで動く人）
+const modelOf = (ch) => (!ch ? null : ch.userData.princess ? PRINCESS : ch.userData.yangban ? YANGBAN_MAN : ch.userData.chungin ? CHUNGIN_MAN : ch.userData.chunginF ? CHUNGIN_WOMAN : ch.userData.commonerF ? COMMONER_GIRL : ch.userData.commonerM ? COMMONER_BOY : ch.userData.king ? THE_KING : null);
+const isMan = (ch) => !!ch && !!(ch.userData.yangban || ch.userData.chungin || ch.userData.chunginF || ch.userData.commonerF || ch.userData.commonerM || ch.userData.king);   // 両班男性・中人の男性と女性・庶民の女の子と男の子・王（同じしくみで動く人）
 const _sway = new THREE.Quaternion(), _up = new THREE.Vector3(0, 1, 0);
 const WALK_V = 1.7;   // 仕事の場面のあいだに歩く速さ（1秒に何m）
 const BEDTIME = { royal: 22, royal_m: 17, yangban: 22, jungin: 17, commoner: 21, commoner_m: 21, yangban_m: 19, jungin_m: 19 };
@@ -758,9 +763,9 @@ class Game {
     if (M) {
       // 王女と両班男性は、お膳の前に座って食べる（部屋のお膳のかわりに、動作に合わせたお膳を使う）
       const back = pl.position.clone(), room = it.room.userData.meal;
-      if (M === COMMONER_GIRL || M === THE_KING) pl.rotation.y = 0;   // 庶民の家は手前に壁がないので、奥の壁を背にして座る
+      if (M === COMMONER_GIRL || M === COMMONER_BOY || M === THE_KING) pl.rotation.y = 0;   // 庶民の家は手前に壁がないので、奥の壁を背にして座る
       const at = it.morning && it.morning.spots.mealAt;
-      if (at) pl.position.set(at.x - Math.sin(pl.rotation.y) * M.sit, 0, at.z - Math.cos(pl.rotation.y) * M.sit);
+      if (at) pl.position.set(at.x - Math.sin(pl.rotation.y) * M.sit, M.mealY || 0, at.z - Math.cos(pl.rotation.y) * M.sit);
       if (room) room.visible = false;
       const dur = M.start(pl, M.mealScene || 'meal');
       if (it.guide) { it.guide.setTarget(null); it.guide.update(0, 0, pl.position); }
@@ -1141,7 +1146,7 @@ class Game {
       const showSet = (n, on) => { if (allSets[n]) allSets[n].visible = on; };
       if (scene !== 'land') rugOn();
       M.start(pl, scene);
-      if (pl.userData.commonerF && this.mode === 'interior') this.houseWork(scene, extras);
+      if ((pl.userData.commonerF || pl.userData.commonerM) && this.mode === 'interior') this.houseWork(scene, extras);
       const dow = act === 'munan' && !isMan(pl) && this.interior && this.interior.b.host === 'dowager' ? this.interior.host : null;
       let nod = false;
       const aside = (scene === 'court' || (scene === 'doc' && isMan(pl) && M === THE_KING)) && this.interior ? this.interior.host.model : null;   // 朝議のあいだは、臣下の列だけにする
@@ -1554,7 +1559,7 @@ class Game {
     pl.userData.anim.pose = scene || NOPOSE.includes(act) ? null : act === 'direct' ? 'point' : act === 'jar' ? 'lift' : act;
     if (act === 'bow') startEmote(pl, 'bow');
   }
-  // 庶民の女の子：家のかまどの火を大きくする、家の機を動かす
+  // 庶民の女の子と男の子：家のかまどの火を大きくする、家の機を動かす、わらじ作りの道具を動かす
   houseWork(scene, extras) {
     const u = this.interior.room.userData;
     if (scene === 'fire') {
@@ -1563,9 +1568,10 @@ class Game {
         const k = 0.35 + 0.85 * Math.min(1, t / 5);
         if (fire) fire.scale.set(k * (1 + 0.08 * Math.sin(t * 9)), k * (1.1 + 0.2 * Math.sin(t * 13)), k);
       }, end: () => { if (fire) fire.scale.setScalar(1); } });
-    } else if (scene === 'loom' && u.loom) {
-      u.loom.visible = false;   // 場面のあいだは、動く機（同じ所にある）と入れかえる
-      extras.push({ obj: { parent: null }, end: () => { u.loom.visible = true; } });
+    } else if (['loom', 'shoes'].includes(scene) && u[scene]) {
+      this.interior.player.position.y = u[scene].position.y;
+      u[scene].visible = false;   // 場面のあいだは、動く機・わらじ作りの道具（同じ所にある）と入れかえる
+      extras.push({ obj: { parent: null }, end: () => { u[scene].visible = true; } });
     }
   }
   updateAction(dt) {

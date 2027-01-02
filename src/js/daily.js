@@ -59,11 +59,11 @@ const TASKS = {
   ],
   // 庶民の男性
   commoner_m: [
-    { block: 0, at: [21.4, 43.9], act: 'fire', face: [21.4, 41], inside: 'house', inAt: [-2.77, -2.05], inFace: [-2.77, -2.84] },
-    { block: 1, at: [-8.6, 40.5], act: 'hoe', face: [-8.6, 42.5] },
-    { block: 2, at: [-3.2, 38.4], act: 'eat', face: [-6, 38.4] },
-    { block: 3, at: [34.9, 28.8], act: 'sell', face: [34.9, 26.1], inCam: [0.25, -1] },
-    { block: 4, at: [21.4, 43.9], act: 'weave', face: [21.4, 41], inside: 'house', inAt: [-4.4, 1.9], inFace: [-4.4, 2.7] },
+    { block: 0, at: [21.4, 43.9], act: 'fire', face: [21.4, 41], inside: 'house', inAt: [-2.88, -2.1], inFace: [-2.88, -2.84], inCam: [-0.5, 1, 0.42, 3.2] },
+    { block: 1, at: [-8.6, 40.5], act: 'hoe', face: [-8.6, 42.5], inCam: [0.8, 0.8, 0.4] },
+    { block: 2, at: [-3.2, 38.4], act: 'eat', face: [-6, 38.4], inCam: [0.9, -0.6, 0.5] },
+    { block: 3, at: [34.9, 28.0], act: 'sell', face: [34.9, 26.1], inCam: [1, 0.35, 0.22] },
+    { block: 4, at: [21.4, 43.9], act: 'weave', face: [21.4, 41], inside: 'house', inAt: [-4.4, 2.2], inFace: [-4.4, 3.4], inCam: [1, 0.35, 0.4, 3.0, 0.3, 0.5] },
   ],
   // 庶民の女性
   commoner: [
@@ -170,7 +170,7 @@ const ja = {
       ['田畑を耕す', '田畑を耕しました。常民の多くは農民で、租税を納め、兵役もつとめました。', '井戸で洗濯', '井戸で水をくみ、洗濯をしました。女性は機織りや洗濯など多くの仕事をしました。'],
       ['昼の休み', '畑のわきで、運んでもらった軽い食事を食べてひと休みしました。'],
       ['市場で売る', '市場の屋台で作物を売りました。各地に5日ごとに開く場市がありました。'],
-      ['夜なべ', '家の前でわらじを編みました。暗くなっても家の仕事は続きました。', '夜なべ', '家で布を織りました。木綿や麻の布は家で作り、税として納めることもありました。'],
+      ['夜なべ', '家で、灯りのそばに座ってわらじを編みました。暗くなっても家の仕事は続きました。', '夜なべ', '家で布を織りました。木綿や麻の布は家で作り、税として納めることもありました。'],
     ],
   },
   item: {
@@ -242,7 +242,7 @@ const ko = {
       ['논밭 갈기', '논밭을 갈았어요. 상민의 대부분은 농민으로, 조세를 내고 군역도 졌어요.', '우물에서 빨래', '우물에서 물을 길어 빨래를 했어요. 여성은 베 짜기와 빨래 등 많은 일을 했어요.'],
       ['새참', '밭 옆에서 가져다준 새참을 먹으며 잠시 쉬었어요.'],
       ['시장에서 팔기', '시장 가게에서 곡식과 채소를 팔았어요. 각지에 5일마다 열리는 장시가 있었어요.'],
-      ['밤일', '집 앞에서 짚신을 삼았어요. 어두워져도 집안일은 계속되었어요.', '밤일', '집에서 베를 짰어요. 무명과 삼베는 집에서 만들었고 세금으로 내기도 했어요.'],
+      ['밤일', '집에서 등잔불 곁에 앉아 짚신을 삼았어요. 어두워져도 집안일은 계속되었어요.', '밤일', '집에서 베를 짰어요. 무명과 삼베는 집에서 만들었고 세금으로 내기도 했어요.'],
     ],
   },
   item: {
@@ -314,7 +314,7 @@ const en = {
       ['Plowing', 'You plowed the fields. Most commoners were farmers who paid taxes (jose) and served in the army.', 'Washing at the well', 'You drew water at the well and did the laundry. Women did weaving, washing and much more.'],
       ['Field snack', 'You rested beside the field and ate a light meal brought out to you.'],
       ['Selling at market', 'You sold crops at a market stall. Markets (jangsi) opened every five days around the country.'],
-      ['Night work', 'In front of the house you wove straw sandals. Housework went on after dark.', 'Night work', 'At home you wove cloth. Cotton and hemp cloth was made at home and sometimes paid as tax.'],
+      ['Night work', 'At home, sitting by the lamp, you wove straw sandals. Housework went on after dark.', 'Night work', 'At home you wove cloth. Cotton and hemp cloth was made at home and sometimes paid as tax.'],
     ],
   },
   item: {
@@ -386,7 +386,7 @@ const zh = {
       ['耕田', '耕种田地。常民大多是农民，要缴纳租税，也要服兵役。', '在井边洗衣', '在井边打水洗衣。女性承担织布、洗衣等许多工作。'],
       ['田间小憩', '在田边吃送来的简单饭食，休息一下。'],
       ['在市场卖东西', '在市场摊位上卖农作物。各地有每五天开一次的场市。'],
-      ['夜间工作', '在家门前编草鞋。天黑后家务仍在继续。', '夜间工作', '在家织布。棉布和麻布在家里制作，有时也作为税缴纳。'],
+      ['夜间工作', '在家里坐在灯旁编草鞋。天黑后家务仍在继续。', '夜间工作', '在家织布。棉布和麻布在家里制作，有时也作为税缴纳。'],
     ],
   },
   item: {
@@ -458,7 +458,7 @@ const vi = {
       ['Cày ruộng', 'Bạn cày ruộng. Phần lớn thường dân là nông dân, phải nộp thuế và đi lính.', 'Giặt ở giếng', 'Bạn múc nước giếng và giặt đồ. Phụ nữ dệt vải, giặt giũ và làm nhiều việc khác.'],
       ['Nghỉ trưa', 'Bạn nghỉ bên ruộng và ăn bữa nhẹ được mang ra.'],
       ['Bán ở chợ', 'Bạn bán nông sản ở sạp chợ. Khắp nơi có chợ phiên họp năm ngày một lần.'],
-      ['Việc ban đêm', 'Trước nhà, bạn bện dép rơm. Trời tối việc nhà vẫn tiếp tục.', 'Việc ban đêm', 'Ở nhà, bạn dệt vải. Vải bông, vải gai làm ở nhà và có khi dùng để nộp thuế.'],
+      ['Việc ban đêm', 'Ở nhà, bạn ngồi bên ngọn đèn bện dép rơm. Trời tối việc nhà vẫn tiếp tục.', 'Việc ban đêm', 'Ở nhà, bạn dệt vải. Vải bông, vải gai làm ở nhà và có khi dùng để nộp thuế.'],
     ],
   },
   item: {
