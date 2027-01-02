@@ -7,6 +7,7 @@ import { buildPalace, Grove } from './palace.js';
 import { buildYangban } from './yangban.js';
 import { buildChunginHouse } from './chungin-house.js';
 import { buildMarket } from './market.js';
+import { buildSteam } from './steam.js';
 
 const C = {
   column: 0xa8473b, wood: 0x9a6a4a, darkWood: 0x6e4a33, stone: 0xd8d2c6, stoneDark: 0xbdb5a8,
@@ -118,7 +119,7 @@ class World {
   sky() {
     // 上が水色、地平線がクリーム色のグラデーションの空
     const geo = new THREE.SphereGeometry(400, 32, 16);
-    const top = new THREE.Color(0x8cc0ff), mid = new THREE.Color(0xcfe5ff), bottom = new THREE.Color(0xfff8e6);
+    const top = new THREE.Color(0x8fb4cf), mid = new THREE.Color(0xc9dade), bottom = new THREE.Color(0xf7ead0);
     const cols = [];
     const p = geo.attributes.position;
     for (let i = 0; i < p.count; i++) {
@@ -163,7 +164,7 @@ class World {
     const nx = Math.max(2, Math.round(w / 3) + 1), nz = Math.max(2, Math.round(d / 3) + 1);
     const colGeo = cylinder(0.2, 0.24, colH, 24);
     const stoneGeo = smoothLathe([[0.001, 0], [0.34, 0], [0.36, 0.1], [0.28, 0.2], [0.001, 0.21]], 24, 12, 'colbase');
-    const stoneM = mat(C.stoneDark);
+    const stoneM = mat(C.stoneDark, { kind: 'stone' });
     for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) {
       if (i > 0 && i < nx - 1 && k > 0 && k < nz - 1) continue;
       const x = -w / 2 + (w * i) / (nx - 1), z = -d / 2 + (d * k) / (nz - 1);
@@ -198,13 +199,13 @@ class World {
     soffit.position.y = base + colH + 0.3;
     g.add(soffit);
     // 梁と丹青の帯
-    const beamM = palace ? texMat(TEX.dancheong, 0xffffff, [w / 3, 1]) : mat(C.darkWood);
+    const beamM = palace ? texMat(TEX.dancheong, 0xffffff, [w / 3, 1]) : mat(C.darkWood, { kind: 'wood' });
     const beamF = mesh(roundBox(w + 0.6, 0.45, 0.4, 0.1), beamM);
     beamF.position.set(0, base + colH + 0.1, d / 2);
     g.add(beamF);
     const beamB = beamF.clone(); beamB.position.z = -d / 2; g.add(beamB);
     for (const s of [-1, 1]) {
-      const bs = mesh(roundBox(0.4, 0.45, d + 0.6, 0.1), palace ? texMat(TEX.dancheong, 0xffffff, [d / 3, 1]) : mat(C.darkWood));
+      const bs = mesh(roundBox(0.4, 0.45, d + 0.6, 0.1), palace ? texMat(TEX.dancheong, 0xffffff, [d / 3, 1]) : mat(C.darkWood, { kind: 'wood' }));
       bs.position.set(s * w / 2, base + colH + 0.1, 0);
       g.add(bs);
     }
@@ -224,7 +225,7 @@ class World {
   hanokDetails(g, { w, d, colH, base, overhang, palace, nx, nz }) {
     const eaveY = base + colH + 0.3;
     // 垂木（서까래）の丸い先端を、前後の軒下に並べる
-    const rafterM = palace ? mat(0x4f8f7a, { roughness: 0.6 }) : mat(C.darkWood);
+    const rafterM = palace ? mat(0x4f8f7a, { roughness: 0.6 }) : mat(C.darkWood, { kind: 'wood' });
     const tipM = palace ? mat(0xf3d36b, { roughness: 0.5 }) : mat(0xc9a77a);
     const rafterGeo = cylinder(0.075, 0.075, overhang * 0.95, 12);
     const tipGeo = cylinder(0.08, 0.08, 0.03, 12);
@@ -266,9 +267,10 @@ class World {
       const ch = new THREE.Group();
       const body = mesh(smoothLathe([[0.001, 0], [0.32, 0], [0.3, 0.6], [0.26, 1.3], [0.24, 1.45], [0.001, 1.46]], 28, 16, 'chimney'), texMat(TEX.stone, 0xe9dcc6, [1, 1]));
       ch.add(body);
-      const cap = mesh(roundBox(0.7, 0.12, 0.7, 0.05), mat(C.ridge));
+      const cap = mesh(roundBox(0.7, 0.12, 0.7, 0.05), mat(C.ridge, { kind: 'tile' }));
       cap.position.y = 1.52;
       ch.add(cap);
+      ch.userData.smoke = 1.65;
       ch.position.set(w / 2 + 0.05, base, -d / 2 - 0.05);
       g.add(ch);
     }
@@ -313,14 +315,14 @@ class World {
     const water = mesh(new THREE.CircleGeometry(0.6, 28), mat(0x5e8fa8, { roughness: 0.2, metalness: 0.1 }), { cast: false });
     water.rotation.x = -Math.PI / 2; water.position.y = 0.45; g.add(water);
     for (const s of [-1, 1]) {
-      const post = mesh(cylinder(0.07, 0.08, 2.1, 12), mat(C.darkWood));
+      const post = mesh(cylinder(0.07, 0.08, 2.1, 12), mat(C.darkWood, { kind: 'wood' }));
       post.position.set(s * 0.95, 1.05, 0); g.add(post);
     }
-    const bar = mesh(cylinder(0.06, 0.06, 2.1, 12), mat(C.wood));
+    const bar = mesh(cylinder(0.06, 0.06, 2.1, 12), mat(C.wood, { kind: 'wood' }));
     bar.rotation.z = Math.PI / 2; bar.position.y = 1.95; g.add(bar);
     const rope = mesh(cylinder(0.015, 0.015, 1.1, 6), mat(0xc8a46e));
     rope.position.y = 1.4; g.add(rope);
-    const bucket = mesh(cylinder(0.17, 0.13, 0.26, 16), mat(C.wood));
+    const bucket = mesh(cylinder(0.17, 0.13, 0.26, 16), mat(C.wood, { kind: 'wood' }));
     bucket.position.y = 0.85; g.add(bucket);
     // 洗濯だらいは、庶民の女の子の場面の道具（水がゆれる）を man-sets.js で置く
     this.add(g, x, 0, z);
@@ -383,7 +385,7 @@ class World {
   // 王宮の門を守るヘテ（獬豸）の石像
   haetae(x, z, ry) {
     const g = new THREE.Group();
-    const stone = mat(0xcfc6b6, { roughness: 0.9 });
+    const stone = mat(0xcfc6b6, { roughness: 0.9, kind: 'stone' });
     const dark = mat(0x9f9584, { roughness: 0.9 });
     const ped = mesh(roundBox(1.3, 0.7, 1.7, 0.12), stone);
     ped.position.y = 0.35;
@@ -429,12 +431,12 @@ class World {
     g.add(r);
     // 棟（やわらかく丸い）
     const rr = Math.min(0.22, 0.05 + h * 0.06);
-    const ridge = mesh(new THREE.CapsuleGeometry(rr, w * ridgeX - 0.2, 8, 20), mat(C.ridge));
+    const ridge = mesh(new THREE.CapsuleGeometry(rr, w * ridgeX - 0.2, 8, 20), mat(C.ridge, { kind: 'tile' }));
     ridge.rotation.z = Math.PI / 2;
     ridge.position.y = h / 2 + rr * 0.4;
     g.add(ridge);
     for (const s of [-1, 1]) {
-      const end = mesh(sphere(rr * 1.5, 24, 16), mat(C.ridge));
+      const end = mesh(sphere(rr * 1.5, 24, 16), mat(C.ridge, { kind: 'tile' }));
       end.scale.set(0.8, 1.1, 0.8);
       end.position.set(s * (w * ridgeX) / 2, h / 2 + rr, 0);
       g.add(end);
@@ -453,7 +455,7 @@ class World {
     const cap = mesh(roundBox(len + 0.4, 0.35, thick + 0.7, 0.15), capM);
     cap.position.y = h + 0.12;
     g.add(cap);
-    const ridge = mesh(new THREE.CapsuleGeometry(0.14, Math.max(0.1, len), 6, 12), mat(C.ridge));
+    const ridge = mesh(new THREE.CapsuleGeometry(0.14, Math.max(0.1, len), 6, 12), mat(C.ridge, { kind: 'tile' }));
     ridge.rotation.z = Math.PI / 2;
     ridge.position.y = h + 0.35;
     g.add(ridge);
@@ -537,7 +539,7 @@ class World {
         herb.add(o);
       }
       this.add(herb, 7 + i * 1.5, 0.72, -7.6);
-      const leg = mesh(cylinder(0.08, 0.1, 0.6, 12), mat(C.wood));
+      const leg = mesh(cylinder(0.08, 0.1, 0.6, 12), mat(C.wood, { kind: 'wood' }));
       this.add(leg, 7 + i * 1.5, 0.3, -7.6);
     }
     for (let i = 0; i < 3; i++) this.collideCircle(7 + i * 1.5, -7.6, 0.62, 0.8, 'tray');
@@ -565,7 +567,7 @@ class World {
       g.add(dr);
     }
     for (const s of [-1, 1]) {
-      const c = mesh(cylinder(0.14, 0.16, 2.4, 16), mat(C.wood));
+      const c = mesh(cylinder(0.14, 0.16, 2.4, 16), mat(C.wood, { kind: 'wood' }));
       c.position.set(s * (w / 2 + 0.3), 1.4, d / 2 + 0.45);
       g.add(c);
     }
@@ -594,6 +596,7 @@ class World {
       g.add(log);
     }
     const chimney = mesh(smoothLathe([[0.001, 0], [0.28, 0], [0.24, 0.8], [0.2, 1.6], [0.22, 1.7], [0.001, 1.71]], 24, 14, 'clayChimney'), texMat(TEX.plaster, 0xc9a77a));
+    chimney.userData.smoke = 1.75;
     chimney.position.set(-w / 2 + 0.4, 0, -d / 2 - 0.55);
     g.add(chimney);
     this.add(g, x, 0, z, ry);
@@ -618,7 +621,7 @@ class World {
     const bench = new THREE.Group();
     const top = mesh(roundBox(1.8, 0.1, 1.1, 0.04), mat(0xc29466));
     top.position.y = 0.48; bench.add(top);
-    for (const sx of [-0.8, 0.8]) for (const sz of [-0.45, 0.45]) { const lg = mesh(roundBox(0.1, 0.46, 0.1, 0.02), mat(C.darkWood)); lg.position.set(sx, 0.23, sz); bench.add(lg); }
+    for (const sx of [-0.8, 0.8]) for (const sz of [-0.45, 0.45]) { const lg = mesh(roundBox(0.1, 0.46, 0.1, 0.02), mat(C.darkWood, { kind: 'wood' })); lg.position.set(sx, 0.23, sz); bench.add(lg); }
     this.add(bench, 18.6, 0, 42.2);
     this.collide(18.6, 42.2, 1.9, 1.2, 0.6, 0, 'stall');
     this.choga(10, 47, 0.1, 5, 3.6);
@@ -675,8 +678,8 @@ class World {
   nature() {
     // 王宮の背後の山（北岳山をイメージしたやわらかい山並み）
     const hills = [
-      [0, -176, 70, 45, 0x9cc79a], [-70, -164, 55, 30, 0xa9d0a3], [70, -168, 60, 34, 0xa2cba0],
-      [-130, -60, 50, 22, 0xb2d6ad], [120, -50, 55, 24, 0xb2d6ad], [-136, 40, 50, 18, 0xbddcb5], [125, 50, 50, 18, 0xbddcb5], [0, 130, 70, 16, 0xc3dfba],
+      [0, -176, 70, 45, 0x8fae78], [-70, -164, 55, 30, 0x9db986], [70, -168, 60, 34, 0x96b47e],
+      [-130, -60, 50, 22, 0xa8bf8e], [120, -50, 55, 24, 0xa8bf8e], [-136, 40, 50, 18, 0xb3c698], [125, 50, 50, 18, 0xb3c698], [0, 130, 70, 16, 0xbccba0],
     ];
     hills.forEach(([x, z, r, h, c], i) => {
       const m = mesh(blobSphere(1, 50 + i), mat(c, { roughness: 1 }), { cast: false, receive: false });
@@ -698,6 +701,11 @@ class World {
   // 動かない物を材質ごとに1つにまとめる（描画回数を大きく減らす）
   mergeStatic() {
     this.static.updateMatrixWorld(true);
+    // 煙突の先から、うすい煙
+    const tops = [];
+    this.static.traverse((o) => { if (o.userData.smoke) { const p = new THREE.Vector3(0, o.userData.smoke, 0).applyMatrix4(o.matrixWorld); tops.push([p.x, p.y, p.z, 0.3, 2.6, 0.5]); } });
+    this.smoke = buildSteam(tops);
+    this.group.add(this.smoke);
     // 扉は動かすので、まとめる前に取り出して dynamic に移す
     this.doors = this.doors || {};
     const doorGroups = [];

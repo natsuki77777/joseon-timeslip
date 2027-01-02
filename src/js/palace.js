@@ -1,6 +1,7 @@
 // 王宮（Blender の 王宮マップ から書き出した形）と、場所ごとに使い分ける木
 // 形のデータは palace-data.js。world.js（外観）と interiors.js（部屋の中）から使う。
 import * as THREE from '../lib/three.module.min.js';
+import { clay, kindOf } from './clay.js';
 import * as PALACE from './palace-data.js';
 
 // ---- 座標 ----
@@ -143,7 +144,7 @@ function library({ META, IMG, BIN }) {
       // 格子戸の障子紙：夜は部屋の明かりでほんのり光る
       if (c === 'atlas') { m.emissiveMap = tex; m.emissive.set(0xffb765); m.emissiveIntensity = 0; paperMaterials.push(m); }
     }
-    mats.set(c, m);
+    mats.set(c, clay(m, kindOf(c)));
     return m;
   }
   function group(name, { cast = true } = {}) {
@@ -196,6 +197,8 @@ function splitByPlace(g, skip = null) {
 // ---------------- 木 ----------------
 // 松・柳・竹・槐・銀杏・欅・楡・楢・栗・低木。同じ形をまとめて描くので、本数が増えても軽い
 const TRUNK = { 松: 0.45, 柳: 0.5, 竹: 0.65, 槐: 0.4, 銀杏: 0.4, 欅: 0.42, 楡: 0.42, 楢: 0.46, 栗: 0.42, 低木: 0.75 };
+let leafM = null;
+function leafMaterial(c) { return c === 'solid' ? leafM || (leafM = clay(new THREE.MeshStandardMaterial({ roughness: 0.9, vertexColors: true }), 'leaf')) : material(c); }
 class Grove {
   constructor() { this.spots = new Map(); }
   // key は「松1」のように、種類と形の番号
@@ -210,7 +213,7 @@ class Grove {
     const o = new THREE.Object3D(), shapes = new Map();
     const shape = (e) => { if (!shapes.has(e)) shapes.set(e, readGeometry(e)); return shapes.get(e); };
     for (const [cell, spots] of this.spots) for (const e of META.groups['tree_' + cell.split('|')[0]]) {
-      const m = new THREE.InstancedMesh(shape(e), material(e.c), spots.length);
+      const m = new THREE.InstancedMesh(shape(e), leafMaterial(e.c), spots.length);
       spots.forEach(([x, y, z, ry, s], i) => {
         o.position.set(x, y, z);
         o.rotation.y = ry;
