@@ -1965,7 +1965,7 @@ class Game {
       if (ta.inCam && (inner || !ta.inside) && this.action) this.action.cam = ta.inCam;
     } else if (near.type === 'stall') {
       const st = near.stall;
-      const seller = this.npcs.find((n) => n.def.seller && Math.abs(n.def.x - st.x) < 0.1 && Math.sign(n.def.z - 20) === Math.sign(st.z - 20));
+      const seller = this.npcs.find((n) => n.def.stall === st.id);
       if (seller && seller.model.visible) startEmote(seller.model, 'wave');
       this.ui.onStall(st, this.hour);
     }

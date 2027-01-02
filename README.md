@@ -42,6 +42,8 @@ GitHub Pages でも公開できますが、サーバーが動かないため1人
 | 身分を選ぶ画面での笠の大きさ | `src/js/yangban-man.js` の `HAT_SMALL` |
 | 王宮と木 | `src/js/palace.js`（外観・部屋・当たり判定） |
 | 王宮の3Dデータ | `src/js/palace-data.js`（Blender から自動で作ったファイル。直接編集しない） |
+| 市場（通り・屋台・屋敷の門・当たり判定） | `src/js/market.js`（屋台の場所と売り物の種類、売り手の立つ所は `src/js/data.js` の `MARKET_STALLS`、品物は `src/js/daily.js` の `ITEMS`） |
+| 市場の3Dデータ | `src/js/market-data.js`（Blender から自動で作ったファイル。直接編集しない） |
 | 体験ミッションとクイズ | `src/js/missions.js`, `src/js/missions-text.js` |
 | 1日の予定とお金 | `src/js/daily.js`, `src/js/life-text.js` |
 | ゲームの進行と操作 | `src/js/game.js`, `src/js/main.js` |

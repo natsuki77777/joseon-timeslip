@@ -6,6 +6,7 @@ import { CollisionSystem } from './collision.js';
 import { buildPalace, Grove } from './palace.js';
 import { buildYangban } from './yangban.js';
 import { buildChunginHouse } from './chungin-house.js';
+import { buildMarket } from './market.js';
 
 const C = {
   column: 0xa8473b, wood: 0x9a6a4a, darkWood: 0x6e4a33, stone: 0xd8d2c6, stoneDark: 0xbdb5a8,
@@ -79,8 +80,6 @@ class World {
   town() {
     this.seodang();
     this.junginQuarter();
-    this.market();
-    this.farmerStall();
     this.village();
   }
   build() {
@@ -89,6 +88,7 @@ class World {
     this.palace();
     buildYangban(this); // 両班の屋敷（yangban.js）
     buildChunginHouse(this); // 中人の家（chungin-house.js）
+    buildMarket(this); // 市場（market.js）
     withDetail(0.5, () => this.town());
     this.nature();
     this.grove.build(this.group);
@@ -541,85 +541,6 @@ class World {
       this.add(leg, 7 + i * 1.5, 0.3, -7.6);
     }
     for (let i = 0; i < 3; i++) this.collideCircle(7 + i * 1.5, -7.6, 0.62, 0.8, 'tray');
-  }
-
-  // ---------------- 市場 ----------------
-  market() {
-    const shop = this.hanok({ w: 6, d: 3.6, colH: 2.5, roofH: 1.6, base: 0.4, walls: 'plaster', door: 'shop' });
-    this.add(shop, 22, 0, 18.5);
-    this.hanokCollider(22, 18.5, 6, 3.6, 4);
-    const goods = [
-      () => { const g = new THREE.Group(); for (let i = 0; i < 4; i++) { const c = mesh(blobSphere(0.28, i), mat(0x9ccc72)); c.position.set(-0.9 + i * 0.6, 0.25, 0); g.add(c); } return g; },
-      () => { const g = new THREE.Group(); const cols = [0xd94e5a, 0x5b86c4, 0xf0af3f, 0x7fb3ab]; cols.forEach((c, i) => { const r = mesh(cylinder(0.22, 0.22, 1.1, 24), mat(c)); r.rotation.z = Math.PI / 2; r.position.set(0, 0.22 + (i % 2) * 0.4, -0.3 + i * 0.2); g.add(r); }); return g; },
-      () => { const g = new THREE.Group(); for (let i = 0; i < 3; i++) { const j = mesh(smoothLathe([[0.001, 0], [0.2, 0.01], [0.32, 0.25], [0.28, 0.45], [0.16, 0.55], [0.17, 0.6], [0.001, 0.61]], 28, 16, 'smalljar'), mat(0x7a4b34, { roughness: 0.35 })); j.position.set(-0.8 + i * 0.8, 0, 0); g.add(j); } return g; },
-      () => { const g = new THREE.Group(); for (let i = 0; i < 3; i++) { const b = mesh(smoothLathe([[0.001, 0], [0.3, 0], [0.42, 0.25], [0.44, 0.3], [0.001, 0.12]], 28, 12, 'basket'), mat(0xc8a46e)); b.position.set(-0.8 + i * 0.8, 0, 0); g.add(b); const f = mesh(blobSphere(0.25, i + 9), mat([0xf0af3f, 0xd94e5a, 0xf3c64f][i])); f.position.set(-0.8 + i * 0.8, 0.3, 0); f.scale.y = 0.6; g.add(f); } return g; },
-    ];
-    const clothCols = [0xfff8e6, 0xa7d9e6, 0xffb7c1, 0xcdb7f6];
-    let n = 0;
-    for (const zz of [14.5, 25.8]) {
-      for (const xx of [10, 15, 29, 34]) {
-        const stall = new THREE.Group();
-        // 売り台は低め（売り手が品物より大きく見えるように）
-        const table = mesh(roundBox(3, 0.2, 1.6, 0.1), mat(C.wood));
-        table.position.y = 0.5;
-        stall.add(table);
-        for (const s of [-1, 1]) for (const t of [-1, 1]) {
-          const post = mesh(cylinder(0.08, 0.09, 2.6, 12), mat(C.darkWood));
-          post.position.set(s * 1.5, 1.3, t * 0.85);
-          stall.add(post);
-        }
-        // たるんだ布の日よけ
-        const cloth = new THREE.PlaneGeometry(3.6, 2.2, 24, 12);
-        const p = cloth.attributes.position;
-        for (let i = 0; i < p.count; i++) {
-          const u = p.getX(i) / 1.8, v = p.getY(i) / 1.1;
-          p.setZ(i, -0.18 * (1 - u * u) * (1 - v * v) - 0.05 * Math.sin(u * 6));
-        }
-        cloth.computeVertexNormals();
-        const cm = mesh(cloth, mat(clothCols[n % clothCols.length], { side: THREE.DoubleSide }));
-        cm.rotation.x = -Math.PI / 2 + 0.12;
-        cm.position.y = 2.65;
-        stall.add(cm);
-        const gd = goods[n % goods.length]();
-        gd.position.y = 0.6;
-        stall.add(gd);
-        const lt = this.lantern();
-        lt.scale.setScalar(0.8);
-        lt.position.set(1.45, 2.45, 0.85);
-        stall.add(lt);
-        this.add(stall, xx, 0, zz, zz > 20 ? Math.PI : 0);
-        this.collide(xx, zz, 3.2, 1.9, 2.6, 0, 'stall');
-        (this.roofBoxes || (this.roofBoxes = [])).push({ x0: xx - 1.9, x1: xx + 1.9, z0: zz - 1.2, z1: zz + 1.2, y0: 2.2, y1: 3.0 });
-        n++;
-      }
-    }
-  }
-
-  // 農民が自分の作物を売る小さな売り場（竹かごと浅いざるに、大根・白菜・ねぎ・唐辛子・豆・穀物）
-  farmerStall() {
-    const x = 24.6, z = 26.2;
-    const g = new THREE.Group();
-    const top = mesh(roundBox(2.4, 0.12, 0.9, 0.04), mat(C.wood)); top.position.y = 0.45; g.add(top);
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const l = mesh(roundBox(0.08, 0.42, 0.08, 0.02), mat(C.darkWood)); l.position.set(sx * 1.1, 0.21, sz * 0.38); g.add(l); }
-    const bask = (bx, color, kind) => {
-      const b = mesh(smoothLathe([[0.001, 0], [0.2, 0], [0.26, 0.12], [0.27, 0.14], [0.001, 0.04]], 20, 6, 'fbask'), mat(0xc8a46e, { roughness: 0.9 }));
-      b.position.set(bx, 0.51, 0); g.add(b);
-      for (let i = 0; i < 6; i++) {
-        let o;
-        if (kind === 'radish') { o = mesh(new THREE.CapsuleGeometry(0.04, 0.16, 4, 8), mat(0xf6f1e4)); o.rotation.z = Math.PI / 2; }
-        else if (kind === 'cabbage') { o = mesh(blobSphere(0.08, i), mat(0x9ccc72)); }
-        else if (kind === 'leek') { o = mesh(cylinder(0.015, 0.015, 0.3, 6), mat(i % 2 ? 0x6fae4f : 0xf6f1e4)); o.rotation.z = Math.PI / 2; }
-        else if (kind === 'pepper') { o = mesh(new THREE.CapsuleGeometry(0.018, 0.07, 4, 6), mat(0xd9402a)); o.rotation.z = 1.2; }
-        else if (kind === 'beans') { o = mesh(sphere(0.03, 8, 6), mat(0xc9a35c)); }
-        else { o = mesh(sphere(0.12, 12, 8), mat(0xe8d79a)); o.scale.y = 0.35; if (i) continue; }
-        o.position.set(bx + Math.cos(i * 1.7) * 0.1, 0.62 + (i % 2) * 0.03, Math.sin(i * 1.7) * 0.08);
-        g.add(o);
-      }
-    };
-    [['radish', -0.95], ['cabbage', -0.57], ['leek', -0.19], ['pepper', 0.19], ['beans', 0.57], ['grain', 0.95]].forEach(([k, bx]) => bask(bx, 0, k));
-    const mat2 = mesh(roundBox(2.8, 0.02, 1.4, 0.01), mat(0xd9c79a, { roughness: 1 }), { cast: false }); mat2.position.set(0, 0.01, 0.2); g.add(mat2);
-    this.add(g, x, 0, z);
-    this.collide(x, z, 2.5, 1.0, 0.6, 0, 'stall');
   }
 
   // ---------------- 庶民の村 ----------------

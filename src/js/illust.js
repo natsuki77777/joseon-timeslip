@@ -111,6 +111,12 @@ const ITEM_ART = {
   brush: `<path d="M24 64 L56 18" stroke="#9a6a4a" stroke-width="6" stroke-linecap="round"/><path d="M24 64 l-6 10 l10 -6z" fill="#3a3330"/>`,
   persimmon: `<circle cx="40" cy="44" r="22" fill="#f08a3c"/><path d="M30 24 q10 6 20 0 q-4 8 -10 8 q-6 0 -10 -8z" fill="#5f9a6a"/>`,
   pear: `<path d="M40 18 Q56 30 56 50 A16 16 0 0 1 24 50 Q24 30 40 18 Z" fill="#e8cf6a"/><path d="M40 18 v-8" stroke="#8a6448" stroke-width="3"/>`,
+  croaker: `<path d="M10 42 Q34 20 58 40 L72 28 Q66 42 72 56 L58 46 Q34 62 10 42 Z" fill="#d5dadd" stroke="#7d8994" stroke-width="2"/><path d="M14 38 Q34 22 56 39" stroke="#7d8994" stroke-width="5" fill="none"/><circle cx="20" cy="41" r="2.5" fill="#2a2420"/>`,
+  rice: `<path d="M18 38 Q10 66 24 68 H56 Q70 66 62 38 Z" fill="#e6cdae" stroke="#bfa27e" stroke-width="2"/><ellipse cx="40" cy="36" rx="24" ry="10" fill="#d8bb98"/><path d="M20 34 Q40 12 60 34 Q40 44 20 34 Z" fill="#fbf6e8" stroke="#ded3b8"/>`,
+  redbean: Array.from({ length: 9 }, (_, i) => `<ellipse cx="${22 + (i % 3) * 18}" cy="${28 + Math.floor(i / 3) * 14}" rx="8" ry="6" fill="#98262b" stroke="#6d171b"/><path d="M${19 + (i % 3) * 18} ${27 + Math.floor(i / 3) * 14} h6" stroke="#f3e6dc" stroke-width="1.5"/>`).join(''),
+  basket: `<path d="M14 34 H66 Q64 66 52 68 H28 Q16 66 14 34 Z" fill="#d9a866" stroke="#a8743c" stroke-width="2"/><path d="M17 46 H63 M20 57 H60 M28 36 V67 M40 36 V68 M52 36 V67" stroke="#a8743c" stroke-width="2"/><rect x="11" y="28" width="58" height="9" rx="4" fill="#c08a4a"/>`,
+  mat: `<path d="M12 26 L58 18 L70 54 L24 64 Z" fill="#dfc27a" stroke="#a88a44" stroke-width="2"/><path d="M15 34 L61 26 M18 43 L64 35 M21 53 L67 45" stroke="#b98a4a" stroke-width="2"/>`,
+  jipsin: `<path d="M12 54 Q14 40 30 42 Q50 46 66 44 Q72 54 62 60 H22 Q12 60 12 54 Z" fill="#d8b068" stroke="#9a7434" stroke-width="2"/><path d="M26 42 Q30 26 44 34 Q56 40 62 45" stroke="#9a7434" stroke-width="3" fill="none"/><path d="M30 45 l-4 12 M38 46 l-3 12 M46 47 l-2 12 M54 47 l0 12" stroke="#9a7434" stroke-width="1.6"/>`,
   jujube: `<ellipse cx="30" cy="42" rx="11" ry="14" fill="#a8402f"/><ellipse cx="50" cy="46" rx="11" ry="14" fill="#b84a36"/>`,
 };
 function itemSVG(id) {
