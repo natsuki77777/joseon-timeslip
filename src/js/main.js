@@ -265,14 +265,12 @@ $('btn-pf-go').addEventListener('click', () => {
   // 読み込み表示を先に描いてから街を組み立てる
   requestAnimationFrame(() => setTimeout(() => {
     game.startWorld(selected, save, genderOf(selected));
+    game.fp.toggle(!!save.fp);
+    viewButton(!!save.fp);
     $('loading').hidden = true;
     $('who-name').textContent = whoText(selected);
     show('hud');
-    const help = $('help');
-    help.textContent = isTouch ? t('helpTouch') : t('helpPc');
-    help.classList.remove('fade');
-    clearTimeout(help._t);
-    help._t = setTimeout(() => help.classList.add('fade'), 12000);
+    showHelp(save.fp ? viewHelp() : isTouch ? t('helpTouch') : t('helpPc'));
   }, 30));
 });
 
@@ -442,6 +440,13 @@ const ui = {
   onMorningStep(step) {
     if (step >= 2) { save.lifePts = (save.lifePts || 0) + 2; persist(); updateScore(); }
     if (step === 3) toast(mo('ui.allDone'));
+  },
+  // キャラクター目線に切りかわった・もどった
+  onView(on) {
+    save.fp = on; persist();
+    viewButton(on);
+    toast(t(on ? 'x_viewOn' : 'x_viewOff'));
+    showHelp(on ? viewHelp() : isTouch ? t('helpTouch') : t('helpPc'));
   },
   fade(on) { $('fade').classList.toggle('on', !!on); },
   // 目を覚ます：まぶたがゆっくり開く（まばたき2回）
@@ -644,6 +649,17 @@ $('minimap').addEventListener('click', () => ui.toggleMap());
 $('map-close').addEventListener('click', () => ui.toggleMap());
 $('btn-settings').addEventListener('click', () => { $('nick-input-2').value = nickname; $('settings-modal').hidden = false; });
 $('settings-close').addEventListener('click', () => { $('settings-modal').hidden = true; });
+// キャラクター目線の切りかえ（V キーでも）
+function viewHelp() { return t(isTouch ? 'x_viewTouch' : 'x_viewPc'); }
+function showHelp(text) {
+  const help = $('help');
+  help.textContent = text;
+  help.classList.remove('fade');
+  clearTimeout(help._t);
+  help._t = setTimeout(() => help.classList.add('fade'), 12000);
+}
+function viewButton(on) { $('btn-hud-view').setAttribute('aria-pressed', String(on)); }
+$('btn-hud-view').addEventListener('click', () => { if (game && !ui.isModalOpen()) game.setView(); $('scene').focus({ preventScroll: true }); });
 // 画面の「キャラクターを変える」「最初からやり直す」
 $('btn-hud-char').addEventListener('click', () => {
   if (game.interior) game.exitBuilding();

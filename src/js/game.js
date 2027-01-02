@@ -10,6 +10,7 @@ import { buildMeal } from './meals.js';
 import { CollisionSystem, DynamicCollider, buildDebugView } from './collision.js';
 import { Multiplayer } from './multiplayer.js';
 import { PathGuide, ROUTES } from './guide.js';
+import { FirstPerson } from './first-person.js';
 import { MEN, MEAL_SIT, kingBreakfast, manRoomRole, sexOf, placeManSets } from './man-sets.js';
 import { TASKS, STALLS, roleOf, inHours, taskSpot, currentTask, taskAction, taskHours } from './daily.js';
 
@@ -34,6 +35,7 @@ class Input {
       this.keys.add(e.code);
       if (e.code === 'KeyE' || e.code === 'Enter' || e.code === 'Space') { if (!e.repeat) this.interact = true; }
       if (e.code === 'KeyM' && !e.repeat) this.mapToggle = true;
+      if (e.code === 'KeyV' && !e.repeat) this.viewToggle = true;
       if (!e.repeat && (e.code === 'Digit1' || e.code === 'Digit2' || e.code === 'Digit3')) this.emote = ['raise', 'wave', 'bow'][+e.code.slice(5) - 1];
       if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
     });
@@ -93,9 +95,10 @@ class Input {
       joystickEl.addEventListener('pointercancel', release);
     }
   }
-  read() {
+  // turn=true のときは、← → キーは横歩きではなく向きを変えるのに使う（キャラクター目線）
+  read(turn = false) {
     const k = this.keys;
-    let x = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0);
+    let x = (k.has('KeyD') || (!turn && k.has('ArrowRight')) ? 1 : 0) - (k.has('KeyA') || (!turn && k.has('ArrowLeft')) ? 1 : 0);
     let y = (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0);
     if (this.stick.lengthSq() > 0.01) { x = this.stick.x; y = this.stick.y; }
     this.move.set(x, y);
@@ -338,6 +341,7 @@ class Game {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.05;
     this.camera = new THREE.PerspectiveCamera(50, 1, 0.1, 900);
+    this.fp = new FirstPerson(this);
     this.clock = new THREE.Clock();
     this.input = new Input(canvas, document.getElementById('joystick'));
     this.mode = 'none';
@@ -358,6 +362,7 @@ class Game {
     this.camera.aspect = w / h;
     this.camera.fov = w < h ? 62 : 50;
     this.camera.updateProjectionMatrix();
+    this.fp.resize(w, h);
   }
 
   lights(scene, shadowSize = 30) {
@@ -914,23 +919,31 @@ class Game {
     if (this.input.emote) { const k = this.input.emote; this.input.emote = null; if (!this.ui.isModalOpen()) this.doEmote(k); }
     const dt = Math.min(this.clock.getDelta(), 0.05);
     const t = this.clock.elapsedTime;
+    if (this.input.viewToggle) { this.input.viewToggle = false; if ((this.mode === 'world' || this.mode === 'interior') && !this.ui.isModalOpen()) this.setView(); }
+    this.fp.input(dt);
     if (this.mode === 'select') this.updateSelect(dt, t);
     else if (this.mode === 'world') this.updateWorld(dt, t);
     else if (this.mode === 'interior') this.updateInterior(dt, t);
     if (this.mode === 'world' || this.mode === 'interior') this.mp.update(dt);
-    if (this.scene) this.render();
+    if (this.scene) this.render(dt);
   }
-  render() {
+  // キャラクター目線と、後ろから見るいつもの視点を切りかえる
+  setView(on) {
+    this.fp.toggle(on);
+    if (this.ui.onView) this.ui.onView(this.fp.on);
+  }
+  render(dt) {
     this.oddFrame = !this.oddFrame;
     if (this.oddFrame || this.shadowScene !== this.scene) this.renderer.shadowMap.needsUpdate = true;
     this.shadowScene = this.scene;
     // 遠くの住民は点ほどの大きさなので描かない（予定どおりの行動は続ける）
-    const far = [], c = this.camera.position;
+    const far = [], fp = this.fp.active, c = fp ? this.activePlayer().position : this.camera.position;
     if (this.mode === 'world') for (const n of this.npcs) {
       const q = n.model.position;
       if (n.model.visible && Math.hypot(q.x - c.x, q.z - c.z) > 62) { n.model.visible = false; far.push(n.model); }
     }
-    this.renderer.render(this.scene, this.camera);
+    if (fp) this.fp.render(dt, (cam) => this.renderer.render(this.scene, cam));
+    else this.renderer.render(this.scene, this.camera);
     for (const m of far) m.visible = true;
     this.keepSmooth();
   }
@@ -981,7 +994,8 @@ class Game {
 
   // 入力から移動量を求め、Collision System で動かす（静的な物の中には入らない）
   moveCharacter(model, dt, cam, system, collider, bounds) {
-    const { move, run } = this.input.read();
+    const fp = this.fp.active;
+    const { move, run } = this.input.read(fp);
     const blocked = this.paused || this.ui.isModalOpen() || !!this.entering;
     let speed = 0, dx = 0, dz = 0;
     if (!blocked && move.lengthSq() > 0.001) {
@@ -992,9 +1006,10 @@ class Game {
       dir.normalize(); // 斜め入力でも速さは同じ
       const v = (run ? 7 : 4.2) * mag;
       dx = dir.x * v * dt; dz = dir.y * v * dt;
-      model.rotation.y = lerpAngle(model.rotation.y, Math.atan2(dir.x, dir.y), Math.min(1, dt * 12));
+      if (!fp) model.rotation.y = lerpAngle(model.rotation.y, Math.atan2(dir.x, dir.y), Math.min(1, dt * 12));
       speed = run ? 1.7 * mag : mag;
     }
+    if (fp && !this.entering) model.rotation.y = cam.yaw + Math.PI;   // キャラクター目線では、体はいつも見ている方を向く
     collider.contacts.length = 0;
     const before = { x: model.position.x, z: model.position.z };
     system.move(model.position, dx, dz, collider.radius, bounds, collider.contacts);
@@ -1070,7 +1085,7 @@ class Game {
       this.camera.position.copy(this.camPos);
       this.camera.lookAt(mx, my + 0.95 * sc, mz);
       // 向かい合いながら、少しカメラの方を向く
-      const cheat = 0.6;
+      const cheat = this.fp.active ? 0 : 0.6;   // キャラクター目線では、まっすぐ自分のほうを向く
       const face = (fx, fz) => Math.atan2(fx * Math.cos(cheat) + px * Math.sin(cheat), fz * Math.cos(cheat) + pz * Math.sin(cheat));
       if (this.talkSelf) this.talkSelf.rotation.y = lerpAngle(this.talkSelf.rotation.y, face(ux, uz), Math.min(1, dt * 8));
       if (this.talkNpc) this.talkNpc.talkFacing = face(-ux, -uz);
@@ -1896,13 +1911,18 @@ class Game {
     return best;
   }
 
+  promptAt(near) {
+    if (this.fp.active) return this.fp.prompt(near.pos, near.h);
+    const v = new THREE.Vector3(near.pos.x, near.h, near.pos.z).project(this.camera);
+    return { x: (v.x * 0.5 + 0.5) * innerWidth, y: (-v.y * 0.5 + 0.5) * innerHeight };
+  }
+
   updatePrompt(ev) {
     if (this.ui.isModalOpen() || this.action) { this.ui.setPrompt(null); return; }
     const near = this.nearest();
     this.near = near;
     if (!near) { this.ui.setPrompt(null); return; }
-    const v = new THREE.Vector3(near.pos.x, near.h, near.pos.z).project(this.camera);
-    const x = (v.x * 0.5 + 0.5) * innerWidth, y = (-v.y * 0.5 + 0.5) * innerHeight;
+    const { x, y } = this.promptAt(near);
     this.ui.setPrompt({ x, y, kind: near.type, b: near.b, npc: near.npc });
     if (ev.interact) this.activate();
   }
@@ -2208,8 +2228,7 @@ class Game {
     this.iNear = near;
     if (this.ui.isModalOpen() || !near) this.ui.setPrompt(null);
     else {
-      const v = new THREE.Vector3(near.pos.x, near.h, near.pos.z).project(this.camera);
-      this.ui.setPrompt({ x: (v.x * 0.5 + 0.5) * innerWidth, y: (-v.y * 0.5 + 0.5) * innerHeight, kind: near.type, step: near.step });
+      this.ui.setPrompt({ ...this.promptAt(near), kind: near.type, step: near.step });
       if (ev.interact) this.activate();
     }
     if (ev.map) this.ui.toggleMap();

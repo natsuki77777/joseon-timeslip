@@ -227,6 +227,8 @@ function build(look) {
   const anim = { t: Math.random() * 10, speed: 0, bow: 0, cheer: 0, raise: 0, wave: 0 };
   const state = { frame, nodes, parts, blob, size: s, night, hat: !!look.hat, scene: null, act: null, react: null, phase: 0, still: Math.random() * 3, turn: 0, out: null, from: null, ft: 1, book: null };
   root.userData = { body, head: new THREE.Object3D(), arms, feet: [new THREE.Object3D(), new THREE.Object3D()], legs: [], anim, scale: look.height, [C.key]: state };
+  root.userData.headNode = nodes.Head_Pivot;      // キャラクター目線で使う（頭と目の位置）
+  root.userData.eyeMesh = (parts.find(({ p }) => p.name === 'Eye_White') || {}).m;
   poseMan(root, 0, 0);
   return root;
 }
@@ -240,6 +242,7 @@ function buildProps(name, frame, bodyNode, only = null) {
     if (n === 'Body_Pivot') return bodyNode;
     if (nodes[n]) return nodes[n];
     const g = nodes[n] = new THREE.Group(), up = META.nodes[n].parent, to = up ? group(up) : frame;
+    g.name = n;
     applyNode(g, META.nodes[n].rest);
     to.add(g);
     if (to === frame || to === bodyNode) tops.push(g);
@@ -395,6 +398,9 @@ function startScene(ch, name, { at = 0, speed = 1 } = {}) {
   endAct(P); P.react = P.idle = null;
   if (P.book) { P.book.dispose(); P.book = null; }
   P.scene = { name, t: at, speed, props: buildProps(name, P.frame, P.nodes.Body_Pivot) };
+  // 場面に出てくる相手（キャラクター目線で、そちらを向く）
+  const N = P.scene.props.nodes;
+  ch.userData.company = Object.keys(N).filter((n) => /^N_.*_Root$/.test(n)).map((n) => N[n.replace('_Root', '_Head')] || N[n]);
   // 人物が、いま立っている所から始まるように、場面全体の位置と向きを合わせる
   const r = readNode(META.clips[name], C.root, 0, 0);
   _q.set(r[3], r[4], r[5], r[6]).invert();
@@ -421,6 +427,7 @@ function stopScene(ch) {
   if (!P || !P.scene) return;
   const f = mixPose(P.out, P.out, 0.5);
   clearScene(P);
+  ch.userData.company = null;
   f.n[C.root] = Float32Array.from([0, 0, 0, 0, 0, 0, 1, 1, 1, 1]);
   P.still = 0;
   P.from = f; P.ft = 0;

@@ -795,6 +795,7 @@ function attachEating(ch, { kind = 'chopsticks', bowl = true, bowlColor = 0xf4f1
 
 
 export {
+  addFace,
   buildCharacter,
   animateCharacter,
   startEmote,
