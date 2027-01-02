@@ -1,5 +1,6 @@
 // 建物の内部（手前の壁を外したドールハウスのような見せ方）
 import * as THREE from '../lib/three.module.min.js';
+import { clay } from './clay.js';
 import { mat, roundBox, sphere, cylinder, smoothLathe, blobSphere, TEX, texMat, mesh, canvasTex } from './geo.js';
 import { buildCharacter } from './character.js';
 import { NPC_LOOKS } from './data.js';
@@ -99,7 +100,7 @@ function softQuilt(w = 1.25, d = 1.45, h = 0.2) {
     p.setXYZ(i, x * k, y, z * k);
   }
   geo.computeVertexNormals();
-  const m = new THREE.MeshStandardMaterial({ map: quiltTexture(), roughness: 0.9 });
+  const m = clay(new THREE.MeshStandardMaterial({ map: quiltTexture(), roughness: 0.9 }), 'cloth');
   const q = new THREE.Mesh(geo, m);
   q.castShadow = true; q.receiveShadow = true;
   return q;
@@ -188,7 +189,7 @@ function room(group, floorTex, wallColor = 0xffffff) {
   const yard = mesh(new THREE.PlaneGeometry(16, 10), mat(0xeadcc8, { roughness: 1 }), { cast: false });
   yard.rotation.x = -Math.PI / 2; yard.position.set(0, -0.3, D / 2 + 5);
   outside.add(yard);
-  const sky = new THREE.Mesh(new THREE.PlaneGeometry(30, 14), new THREE.MeshBasicMaterial({ color: 0xcfe5ff }));
+  const sky = new THREE.Mesh(new THREE.PlaneGeometry(30, 14), new THREE.MeshBasicMaterial({ color: 0xc9dade }));
   sky.position.set(0, 4, D / 2 + 9);
   sky.rotation.y = Math.PI;
   outside.add(sky);
@@ -470,12 +471,12 @@ function gardenView(w) {
     const c = document.createElement('canvas');
     c.width = 256; c.height = 128;
     const t = c.getContext('2d'), sky = t.createLinearGradient(0, 0, 0, 90);
-    sky.addColorStop(0, '#cfe5ff'); sky.addColorStop(1, '#f6fbff');
+    sky.addColorStop(0, '#b9cfd6'); sky.addColorStop(1, '#efe8d6');
     t.fillStyle = sky; t.fillRect(0, 0, 256, 128);
     t.fillStyle = '#cfc4b4'; t.fillRect(0, 74, 256, 40);
-    t.fillStyle = '#525c7a'; t.fillRect(0, 66, 256, 9);
+    t.fillStyle = '#555962'; t.fillRect(0, 66, 256, 9);
     t.fillStyle = '#d9c9a4'; t.fillRect(0, 108, 256, 20);
-    ['#6f9a58', '#7fae45', '#5f9a6a'].forEach((col, k) => { t.fillStyle = col; for (let i = 0; i < 7; i++) { t.beginPath(); t.arc(12 + i * 40 + k * 13, 88 - k * 4 + (i % 3) * 9, 12 + ((i + k) % 3) * 3, 0, Math.PI * 2); t.fill(); } });
+    ['#7f9560', '#8ea263', '#6c8658'].forEach((col, k) => { t.fillStyle = col; for (let i = 0; i < 7; i++) { t.beginPath(); t.arc(12 + i * 40 + k * 13, 88 - k * 4 + (i % 3) * 9, 12 + ((i + k) % 3) * 3, 0, Math.PI * 2); t.fill(); } });
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
     gardenMaterial = new THREE.MeshBasicMaterial({ map: tex });
@@ -515,7 +516,7 @@ function buildPalaceRoom(type, home, role) {
   // 開いた扉の向こうの庭と空
   const yard = mesh(new THREE.PlaneGeometry(26, 12), mat(0xcabcac, { roughness: 1 }), { cast: false });
   yard.rotation.x = -Math.PI / 2; yard.position.set(0, -0.3, d / 2 + 6);
-  const sky = new THREE.Mesh(new THREE.PlaneGeometry(44, 16), new THREE.MeshBasicMaterial({ color: 0xcfe5ff }));
+  const sky = new THREE.Mesh(new THREE.PlaneGeometry(44, 16), new THREE.MeshBasicMaterial({ color: 0xc9dade }));
   sky.position.set(0, 4, d / 2 + 12); sky.rotation.y = Math.PI;
   const hedge = mesh(roundBox(26, 1.6, 0.6, 0.3), mat(0x7fbf6a), { cast: false });
   hedge.position.set(0, 0.5, d / 2 + 10);

@@ -1,13 +1,16 @@
 // 形と質感の共通部品
 // 方針：分割数を十分にとり、なめらかな陰影（Smooth Shading）。角は必ずベベル。素の BoxGeometry は使わない。
 import * as THREE from '../lib/three.module.min.js';
+import { clay } from './clay.js';
 import { RoundedBoxGeometry } from '../lib/RoundedBoxGeometry.js';
 
 const matCache = new Map();
 function mat(color, opts = {}) {
   const key = color + JSON.stringify(opts);
   if (matCache.has(key)) return matCache.get(key);
-  const m = new THREE.MeshStandardMaterial({ color, roughness: 0.82, metalness: 0, ...opts });
+  const { kind, ...rest } = opts;
+  const m = new THREE.MeshStandardMaterial({ color, roughness: 0.82, metalness: 0, ...rest });
+  clay(m, kind);
   matCache.set(key, m);
   return m;
 }
@@ -72,7 +75,8 @@ function smoothLathe(profile, seg = 48, samples = 40, key = null) {
 // 分割した直方体を変形して、反りのある寄棟（入母屋風）屋根を作る。
 function curvedRoof(w, d, h, { ridgeX = 0.62, ridgeZ = 0.08, lift = 0.6, sag = 1.7 } = {}) {
   return cached(`roof${w}|${d}|${h}|${ridgeX}|${ridgeZ}|${lift}|${sag}`, () => {
-    const g = new THREE.BoxGeometry(w, h, d, 36, 8, 24);
+    const nx = Math.round(w / 0.4), nz = Math.round(d / 0.4); // 瓦の列の数
+    const g = new THREE.BoxGeometry(w, h, d, nx * 6, 9, nz * 6);
     const p = g.attributes.position;
     const v = new THREE.Vector3();
     for (let i = 0; i < p.count; i++) {
@@ -90,6 +94,14 @@ function curvedRoof(w, d, h, { ridgeX = 0.62, ridgeZ = 0.08, lift = 0.6, sag = 1
       // 隅を少し外へ張り出す
       const flare = 1 + 0.05 * corner * (1 - ny);
       p.setXYZ(i, x * flare, y, z * flare);
+    }
+    // 瓦：丸い瓦の列を盛り上げ、段ごとに少し重なりをつける（面ごとに、列の向きが変わる）
+    const n = g.attributes.uv.count, src = new THREE.BoxGeometry(w, h, d, nx * 6, 9, nz * 6), sn = src.attributes.normal, sp = src.attributes.position;
+    for (let i = 0; i < n; i++) {
+      if (Math.abs(sn.getY(i)) > 0.5) continue;
+      const side = Math.abs(sn.getX(i)) > 0.5, u = side ? sp.getZ(i) / d + 0.5 : sp.getX(i) / w + 0.5;
+      const wave = Math.max(0, Math.cos(u * (side ? nz : nx) * Math.PI * 2)), edge = Math.min(1, Math.min(u, 1 - u) * 12);
+      p.setY(i, p.getY(i) + 0.13 * Math.sqrt(wave) * edge * Math.min(1, (0.5 - sp.getY(i) / h) * 6));
     }
     g.computeVertexNormals();
     return g;
@@ -184,10 +196,10 @@ function buildTextures() {
   });
   // 瓦（縦の筋）
   TEX.tile = canvasTex(256, 128, (g, w, h) => {
-    g.fillStyle = '#5d6674'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#5b5f66'; g.fillRect(0, 0, w, h);
     for (let x = 0; x < w; x += 16) {
       const grd = g.createLinearGradient(x, 0, x + 16, 0);
-      grd.addColorStop(0, '#4a525e'); grd.addColorStop(0.5, '#7a8494'); grd.addColorStop(1, '#4a525e');
+      grd.addColorStop(0, '#565a62'); grd.addColorStop(0.5, '#61656d'); grd.addColorStop(1, '#565a62');
       g.fillStyle = grd; g.fillRect(x, 0, 16, h);
     }
     g.fillStyle = 'rgba(0,0,0,0.12)';
@@ -239,9 +251,9 @@ function buildTextures() {
   // 芝生
   TEX.grass = canvasTex(256, 256, (g, w, h) => {
     const r = rand(11);
-    g.fillStyle = '#a9d48f'; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 900; i++) {
-      g.fillStyle = r() > 0.5 ? 'rgba(90,150,80,0.12)' : 'rgba(220,245,190,0.18)';
+    g.fillStyle = '#a3bb7c'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 1500; i++) {
+      g.fillStyle = r() > 0.5 ? 'rgba(98,122,62,0.16)' : 'rgba(214,216,160,0.20)';
       g.beginPath(); g.ellipse(r() * w, r() * h, 2 + r() * 5, 1 + r() * 2, r() * 3, 0, Math.PI * 2); g.fill();
     }
   });
@@ -264,10 +276,11 @@ function buildTextures() {
   TEX.thatch = canvasTex(256, 256, (g, w, h) => {
     const r = rand(13);
     g.fillStyle = '#d9b77a'; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 700; i++) {
-      g.strokeStyle = r() > 0.5 ? 'rgba(150,110,50,0.35)' : 'rgba(250,225,170,0.5)';
-      g.lineWidth = 1.5; const x = r() * w, y = r() * h;
-      g.beginPath(); g.moveTo(x, y); g.lineTo(x + (r() - 0.5) * 6, y + 10 + r() * 10); g.stroke();
+    for (let i = 0; i < 2600; i++) {
+      // ふき重ねたわら：細く長い筋。上下は継ぎ目なくつなぐ
+      g.strokeStyle = r() > 0.5 ? `rgba(128,92,44,${0.10 + r() * 0.16})` : `rgba(246,220,164,${0.12 + r() * 0.2})`;
+      g.lineWidth = 0.8 + r() * 1.3; const x = r() * w, y = r() * h, l = 26 + r() * 50, dx = (r() - 0.5) * 7;
+      for (const o of [0, -h]) { g.beginPath(); g.moveTo(x, y + o); g.lineTo(x + dx, y + o + l); g.stroke(); }
     }
   });
   // しっくい壁と土壁
@@ -278,6 +291,8 @@ function buildTextures() {
   });
 }
 
+// どの絵が、どの材質か（clay.js の種類）
+const TEX_KIND = { jangpan: 'picture', ondol: 'picture', maru: 'wood', wood: 'wood', jeondol: 'stone', stone: 'stone', tile: 'tile', thatch: 'straw', plaster: 'earth', road: 'earth', grass: 'earth', lattice: 'picture', dancheong: 'picture' };
 const texMatCache = new Map();
 function texMat(tex, color = 0xffffff, repeat = null, opts = {}) {
   const rk = repeat ? repeat.map((v) => Math.max(0.25, Math.round(v * 4) / 4)) : null;
@@ -290,7 +305,7 @@ function texMat(tex, color = 0xffffff, repeat = null, opts = {}) {
 function makeTexMat(tex, color, repeat, opts) {
   const t = repeat ? tex.clone() : tex;
   if (repeat) { t.needsUpdate = true; t.repeat.set(repeat[0], repeat[1]); }
-  return new THREE.MeshStandardMaterial({ map: t, color, roughness: 0.9, ...opts });
+  return clay(new THREE.MeshStandardMaterial({ map: t, color, roughness: 0.9, ...opts }), TEX_KIND[Object.keys(TEX).find((k) => TEX[k] === tex)]);
 }
 
 // メッシュを作って影の設定をする小さな関数

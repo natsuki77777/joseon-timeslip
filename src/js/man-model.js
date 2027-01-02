@@ -1,6 +1,7 @@
 // Blender で作った人物（両班男性・中人男性・中人の女性）を動かす共通のしくみ
 // 形と動きのデータと、人物ごとの設定を渡すと、その人物の関数一式を返す（yangban-man.js, chungin-man.js, chungin-woman.js）。
 import * as THREE from '../lib/three.module.min.js';
+import { clay } from './clay.js';
 
 const FPS = 24;               // 動きの記録は1秒に24こま。あいだはなめらかにつなぐ
 const BED = /^(bed|wake)$/;      // 布団の中の場面（就寝・起床）
@@ -105,9 +106,16 @@ function normals(index, same, shapes) {
   });
 }
 
+// 部品の名前から、粘土の質感の種類を決める（顔と手はなめらか、衣は織り目、道具は粘土）
+function surfaceOf(name, metal) {
+  if (metal) return 'metal';
+  if (/Head|Face|Hand|Neck|Ear|Nose|Eye|Mouth|Cheek|Blush|Tear|Lash|Foot/.test(name)) return 'skin';
+  return /^P_/.test(name) && !/Quilt|Mattress|Pillow|Cloth|Blanket|Futon/.test(name) ? 'clay' : /Hair|Topknot|Shoe|Boot|Belt|Hat|Gat|Cap|Ornament/.test(name) ? 'clay' : 'cloth';
+}
 function material(p, night) {
   const cloth = night && C.nightCloth(p), img = cloth ? cloth.img : p.img, { r, m: metal, a, e } = p.mat, thin = C.thin.test(p.name), dye = cloth && cloth.color;
-  const key = [img, r, metal, a, e, thin, dye].join('|');
+  const kind = surfaceOf(p.name, metal);
+  const key = [kind, img, r, metal, a, e, thin, dye].join('|');
   if (mats.has(key)) return mats.get(key);
   const glow = e && !img;
   const m = glow ? new THREE.MeshBasicMaterial() : new THREE.MeshStandardMaterial({ roughness: r, metalness: metal ? 0.25 : 0 });
@@ -115,6 +123,7 @@ function material(p, night) {
   if (a) { m.transparent = true; m.opacity = a; if (glow) m.depthWrite = false; }
   if (C.clear.includes(img)) { m.transparent = true; m.depthWrite = false; }
   if (thin) m.side = THREE.DoubleSide;
+  if (!glow) clay(m, kind);
   mats.set(key, m);
   return m;
 }
