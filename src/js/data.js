@@ -23,8 +23,9 @@ const LOOKS8 = {
     top: 0x35487c, topTrim: 0x24345e, bottom: 0x35487c, hem: 0x2a3a66, hat: 'gat', accessory: 'book', height: 1.0,
   },
   yangban_f: {
-    gender: 'f', skin: 0xf6d2b6, hair: 0x2b201c, hairStyle: 'bun',
-    top: 0xc4dca2, topTrim: 0x7c5aa6, bottom: 0x8d6fbd, hem: 0x6f529a, hat: null, accessory: 'binyeo', height: 0.94,
+    model: 'yangbanWoman', // 両班の女性の3Dモデル（yangban-woman.js）
+    gender: 'f', skin: 0xf6d2b6, hair: 0x3a2620, hairStyle: 'bun',
+    top: 0x8f4453, topTrim: 0xf1e2c8, bottom: 0x8a3f50, hem: 0x7a3546, hat: null, accessory: 'binyeo', height: 0.94,
   },
   jungin_m: {
     model: 'chunginMan', // 中人男性（通訳官）の3Dモデル（chungin-man.js）

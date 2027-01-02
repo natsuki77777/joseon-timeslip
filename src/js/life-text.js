@@ -8,7 +8,7 @@ const SCHEDULE_HOURS = {
   royal_m: [[5, 7], [7, 9], [9, 11], [11, 13], [13, 15], [15, 17], [17, 19]],   // 王
   yangban_m: [[5, 7], [7, 9], [9, 11], [11, 13], [13, 17], [17, 19]],   // 両班の男性
   jungin_m: [[5, 7], [7, 9], [9, 12], [12, 13], [13, 15], [15, 17], [17, 19]],   // 中人の男性（通訳官）
-  yangban: [[5, 7], [7, 11], [11, 15], [15, 19], [19, 23]],
+  yangban: [[5, 7], [7, 11], [11, 13], [13, 15], [15, 17], [17, 19]],   // 両班の女性
   jungin: [[5, 7], [7, 9], [9, 11], [11, 13], [13, 15], [15, 17], [17, 19]],   // 中人の女性
   commoner: [[3, 5], [5, 11], [11, 13], [13, 18], [18, 21], [21, 3]],
   commoner_m: [[3, 5], [5, 11], [11, 13], [13, 18], [18, 21], [21, 3]],   // 庶民の男性
@@ -58,11 +58,12 @@ const ja = {
       "夕食・就寝：夕食をとり、布団で休む。",
     ],
     yangban: [
-      '起きて身なりを整え、「祠堂」で祖先にあいさつをする。',
-      '官職のある人は役所で仕事（卯の刻に出勤し酉の刻に退く「卯仕酉罷」）。官職のない人は「舎廊채」で儒学の本を読み、科挙の勉強をする。',
-      '客を舎廊채に迎えて学問や政治を語り合う。女性は「안채」で衣食の用意や使用人の指図など家の仕事を取り仕切る。',
-      '詩を作り書を書く。土地や小作人の管理もする。',
-      '夕食のあと、灯りの下で読書。祖先の儀式（祭祀）の日にはその準備をする。',
+      '祖先への礼：身なりを整え、「祠堂」で祖先に礼をする。',
+      '家の指図：「안채」の前で、衣食の用意や家の仕事を使用人に指図する。',
+      '客人への対応：안채に女性の客を迎え、お茶をすすめて話をする。',
+      '家計管理：帳面とそろばんで、家の蓄えやお金を管理する。',
+      '祭祀の準備：祭壇を整え、供え物を置く。',
+      '夕食・就寝：夕食をとり、寝巻きに着がえて布団で休む。',
     ],
     jungin: [
       '文字を書く：アンチェ（안채）の文机で、筆で文字を書く。',
@@ -149,11 +150,12 @@ const ko = {
       "저녁 식사·취침: 저녁을 먹고 이불에서 쉰다.",
     ],
     yangban: [
-      '일어나 옷차림을 바로 하고 「사당」에서 조상께 인사를 드려요.',
-      '관직이 있는 사람은 관청에서 일해요(묘시에 출근해 유시에 퇴근하는 「묘사유파」). 관직이 없는 사람은 「사랑채」에서 유학 책을 읽으며 과거 공부를 해요.',
-      '사랑채에서 손님을 맞아 학문과 정치를 이야기해요. 여성은 「안채」에서 옷과 음식 준비, 하인 지휘 등 집안일을 맡아요.',
-      '시를 짓고 글씨를 써요. 땅과 소작인도 관리해요.',
-      '저녁을 먹은 뒤 등불 아래서 책을 읽어요. 제사가 있는 날에는 그 준비를 해요.',
+      '조상께 드리는 예: 몸가짐을 바르게 하고 「사당」에서 조상께 절한다.',
+      '집안일 지휘: 「안채」 앞에서 옷과 음식 준비, 집안일을 하인에게 이른다.',
+      '손님 맞이: 안채에서 여자 손님을 맞아 차를 권하며 이야기한다.',
+      '살림 돈 관리: 장부와 주판으로 집안의 재물과 돈을 관리한다.',
+      '제사 준비: 제상을 차리고 제물을 올린다.',
+      '저녁 식사·취침: 저녁을 먹고 잠옷으로 갈아입은 뒤 이불에서 쉰다.',
     ],
     jungin: [
       '글쓰기: 안채의 책상에서 붓으로 글을 써요.',
@@ -240,11 +242,12 @@ const en = {
       "Dinner and sleep: eat dinner, then rest.",
     ],
     yangban: [
-      'Get up, dress properly and greet the ancestors at the sadang (ancestral shrine).',
-      'Men holding office work at a government office (by rule they came at the Myo hour and left at the Yu hour). Men without office read Confucian books in the sarangchae and study for the gwageo.',
-      'Receive guests in the sarangchae to discuss learning and politics. Women run the household from the anchae, preparing clothes and food and directing servants.',
-      'Write poems and calligraphy, and manage land and tenant farmers.',
-      'Read by lamplight after dinner, and prepare on days of ancestral rites (jesa).',
+      'Honoring the ancestors: dress neatly and bow at the sadang shrine.',
+      'Directing the household: give servants instructions about clothes, food and housework in front of the anchae.',
+      'Receiving a guest: welcome a lady to the anchae and talk over tea.',
+      'Household accounts: manage the family’s stores and money with a ledger and an abacus.',
+      'Preparing the ancestral rite: set the altar and place the offerings.',
+      'Dinner and sleep: eat dinner, change into nightclothes and rest.',
     ],
     jungin: [
       'Writing: write with a brush at the desk in the anchae.',
@@ -331,11 +334,12 @@ const zh = {
       "晚餐·就寝：吃完晚餐后休息。",
     ],
     yangban: [
-      '起床整理衣冠，到“祠堂”向祖先行礼。',
-      '有官职的人到官署工作（卯时上班、酉时下班的“卯仕酉罢”）。没有官职的人在“舍廊채”读儒学书籍，准备科举。',
-      '在舍廊채接待客人，谈论学问和政治。女性在“안채”主持家务，准备衣食、指挥仆人。',
-      '作诗写字，也管理土地和佃农。',
-      '晚饭后在灯下读书。有祭祀的日子要做准备。',
+      '祭拜祖先：整理衣冠，在“祠堂”向祖先行礼。',
+      '主持家务：在“안채”前吩咐仆人准备衣食、做家务。',
+      '接待客人：在안채迎接女客，请茶聊天。',
+      '管理家计：用账本和算盘管理家里的积蓄和钱。',
+      '准备祭祀：布置祭坛，摆放供品。',
+      '晚餐·就寝：吃完晚餐后换上睡衣，在被褥里休息。',
     ],
     jungin: [
       '写字：在内宅（안채）的书桌前用毛笔写字。',
@@ -422,11 +426,12 @@ const vi = {
       "Bữa tối và đi ngủ: ăn tối rồi nghỉ ngơi.",
     ],
     yangban: [
-      'Thức dậy, chỉnh tề y phục và chào tổ tiên ở “từ đường” (sadang).',
-      'Người có chức quan làm việc ở nha môn (đến vào giờ Mão, về vào giờ Dậu). Người không có chức quan đọc sách Nho học ở “sarangchae” và học thi khoa cử.',
-      'Tiếp khách ở sarangchae, bàn chuyện học vấn và chính sự. Phụ nữ quán xuyến việc nhà ở “anchae”: lo áo quần, cơm nước và sai bảo người hầu.',
-      'Làm thơ, viết chữ; quản lý ruộng đất và tá điền.',
-      'Sau bữa tối đọc sách dưới đèn. Ngày có lễ cúng tổ tiên thì chuẩn bị lễ.',
+      'Lễ tổ tiên: chỉnh trang rồi lạy tổ tiên ở “từ đường”.',
+      'Sai bảo việc nhà: trước “anchae”, dặn người hầu lo áo quần, cơm nước và việc nhà.',
+      'Tiếp khách: đón khách nữ ở anchae, mời trà và trò chuyện.',
+      'Quản lý chi tiêu: dùng sổ và bàn tính quản lý của cải và tiền bạc trong nhà.',
+      'Chuẩn bị lễ cúng: bày bàn thờ và đặt đồ cúng.',
+      'Bữa tối và đi ngủ: ăn tối, thay đồ ngủ rồi nghỉ ngơi.',
     ],
     jungin: [
       'Viết chữ: viết chữ bằng bút lông ở bàn viết trong anchae.',
