@@ -10,7 +10,7 @@ import { buildMeal } from './meals.js';
 import { CollisionSystem, DynamicCollider, buildDebugView } from './collision.js';
 import { Multiplayer } from './multiplayer.js';
 import { PathGuide, ROUTES } from './guide.js';
-import { MEN, manRoomRole, sexOf, placeManSets } from './man-sets.js';
+import { MEN, MEAL_SIT, kingBreakfast, manRoomRole, sexOf, placeManSets } from './man-sets.js';
 import { TASKS, STALLS, roleOf, inHours, taskSpot, currentTask, taskAction, taskHours } from './daily.js';
 
 const DEBUG_COLLISION = /[?&]debug=collision/.test(location.search);
@@ -265,11 +265,16 @@ const COMMONER_GIRL = {
   ...MEN.commoner.man, sleepScene: 'bed', wake: 1,
   sit: 0.62, side: [0.35, 1.25], bedAt: [0, 0], bedX: 0, state: (ch) => ch.userData.commonerF,
 };
-const modelOf = (ch) => (!ch ? null : ch.userData.princess ? PRINCESS : ch.userData.yangban ? YANGBAN_MAN : ch.userData.chungin ? CHUNGIN_MAN : ch.userData.chunginF ? CHUNGIN_WOMAN : ch.userData.commonerF ? COMMONER_GIRL : null);
-const isMan = (ch) => !!ch && !!(ch.userData.yangban || ch.userData.chungin || ch.userData.chunginF || ch.userData.commonerF);   // 両班男性・中人の男性と女性・庶民の女の子（同じしくみで動く人）
+const THE_KING = {
+  acts: MEN.royal_m.scenes,
+  ...MEN.royal_m.man, sleepScene: 'bed', wakeScene: 'wake', wake: 1.5, mealScene: 'breakfast',
+  sit: MEAL_SIT, side: [0, 2.0], bedAt: [0, 0.3], bedX: 0, bedYaw: MEN.royal_m.bed[3], state: (ch) => ch.userData.king,
+};
+const modelOf = (ch) => (!ch ? null : ch.userData.princess ? PRINCESS : ch.userData.yangban ? YANGBAN_MAN : ch.userData.chungin ? CHUNGIN_MAN : ch.userData.chunginF ? CHUNGIN_WOMAN : ch.userData.commonerF ? COMMONER_GIRL : ch.userData.king ? THE_KING : null);
+const isMan = (ch) => !!ch && !!(ch.userData.yangban || ch.userData.chungin || ch.userData.chunginF || ch.userData.commonerF || ch.userData.king);   // 両班男性・中人の男性と女性・庶民の女の子・王（同じしくみで動く人）
 const _sway = new THREE.Quaternion(), _up = new THREE.Vector3(0, 1, 0);
 const WALK_V = 1.7;   // 仕事の場面のあいだに歩く速さ（1秒に何m）
-const BEDTIME = { royal: 22, yangban: 22, jungin: 17, commoner: 21, commoner_m: 21, yangban_m: 19, jungin_m: 19 };
+const BEDTIME = { royal: 22, royal_m: 17, yangban: 22, jungin: 17, commoner: 21, commoner_m: 21, yangban_m: 19, jungin_m: 19 };
 function p_outside(p, a) { return p.x < a.x0 || p.x > a.x1 || p.z < a.z0 || p.z > a.z1; }
 
 // 清紗灯籠の材質（夜に明るくする）
@@ -571,7 +576,7 @@ class Game {
   enterBuilding(b) {
     const g = buildInterior(b.interior, !!b.home, this.role);
     // 舎廊채と中人の家のアンチェには、いつも布団と衣桁がある。男性の家なら、そこで寝起きする
-    const sets = g.userData.sets, owner = sets && g.userData.owner, spots = sets ? addMorning(g, b.interior, MEN[owner].cls, null, lookFor(MEN[owner].cls, sexOf(owner))) : null;
+    const sets = g.userData.sets, owner = sets && g.userData.owner, spots = sets ? addMorning(g, b.interior, MEN[owner].cls, MEN[owner].palace && b.home && !b.night ? kingBreakfast() : null, lookFor(MEN[owner].cls, sexOf(owner))) : null;
     const morning = !b.home ? null : spots || addMorning(g, b.interior, this.cls, buildMeal(this.cls), lookFor(this.cls, this.gender));
     if (sets && !(b.home && !b.night) && this.role === owner) for (const c of g.userData.rackClothes || []) c.visible = false;
     const scene = new THREE.Scene();
@@ -584,6 +589,7 @@ class Game {
     scene.add(g);
     const host = new Npc({ role: b.host, x: g.userData.host.x, z: g.userData.host.z, fixed: true, yaw: 0 }, { resolve() {}, move() {} });
     scene.add(host.model);
+    if (this.role === 'royal_m' && b.interior === 'daebi') host.model.visible = false;   // 王の時は、座にすわった大妃がいる
     const iPlayer = buildCharacter(b.home && !b.night ? sleepLook(lookFor(this.cls, this.gender)) : lookFor(this.cls, this.gender));
     iPlayer.position.copy(g.userData.spawn);
     iPlayer.rotation.y = Math.PI;
@@ -624,7 +630,7 @@ class Game {
       iPlayer.rotation.order = 'YXZ';
       iPlayer.rotation.set(-Math.PI / 2, yaw, 0);
       iPlayer.position.set(morning.bed.x + Math.sin(yaw) * 0.8, morning.bed.y + 0.34, morning.bed.z + Math.cos(yaw) * 0.8);
-      if (ownBed) { iPlayer.rotation.set(0, 0, 0); iPlayer.position.copy(morning.bed); const M = modelOf(iPlayer); M.start(iPlayer, M.sleepScene, { at: M.sleep.asleep, speed: 0 }); }
+      if (ownBed) { iPlayer.rotation.set(0, 0, 0); iPlayer.position.copy(morning.bed); const M = modelOf(iPlayer); iPlayer.rotation.y = M.bedYaw || 0; if (M.wakeScene) M.start(iPlayer, M.wakeScene, { at: 0.01, speed: 0 }); else M.start(iPlayer, M.sleepScene, { at: M.sleep.asleep, speed: 0 }); }
       // 目を開けるところから（自分の目線で天井を見上げる）
       this.interior.wakeView = { t: 0 };
       if (this.ui.eyes) this.ui.eyes();
@@ -725,7 +731,7 @@ class Game {
         const seller = !room && MEN[role].scenes.trade && [].concat(MEN[role].scenes.trade).includes(name);
         if (name === 'meal' && !room && MEN[role].own) g.visible = here;   // 畑の昼ご飯は、その時間だけ運んである
         g.userData.people.forEach((o, n) => {
-          o.visible = here || !!seller;
+          o.visible = here || !!seller || (MEN[role].always || []).includes(name);
           if (!seller) return;
           const q = o.userData.still || (o.userData.still = o.quaternion.clone());
           o.quaternion.copy(q).multiply(_sway.setFromAxisAngle(_up, 0.05 * Math.sin(performance.now() / 1300 + n)));
@@ -751,11 +757,11 @@ class Game {
     if (M) {
       // 王女と両班男性は、お膳の前に座って食べる（部屋のお膳のかわりに、動作に合わせたお膳を使う）
       const back = pl.position.clone(), room = it.room.userData.meal;
-      if (M === COMMONER_GIRL) pl.rotation.y = 0;   // 庶民の家は手前に壁がないので、奥の壁を背にして座る
+      if (M === COMMONER_GIRL || M === THE_KING) pl.rotation.y = 0;   // 庶民の家は手前に壁がないので、奥の壁を背にして座る
       const at = it.morning && it.morning.spots.mealAt;
       if (at) pl.position.set(at.x - Math.sin(pl.rotation.y) * M.sit, 0, at.z - Math.cos(pl.rotation.y) * M.sit);
       if (room) room.visible = false;
-      const dur = M.start(pl, 'meal');
+      const dur = M.start(pl, M.mealScene || 'meal');
       if (it.guide) { it.guide.setTarget(null); it.guide.update(0, 0, pl.position); }
       it.eating = { t: 0, dur, props: { dispose: () => { M.stop(pl); pl.position.copy(back); if (room) room.visible = true; } }, done };
       return;
@@ -774,8 +780,8 @@ class Game {
       if (!L.from) { L.from = pl.position.clone(); L.turn = Math.atan2(to.x - pl.position.x, to.z - pl.position.z); }
       const k = Math.min(1, L.t / 1.5), e = k * k * (3 - 2 * k);
       pl.position.lerpVectors(L.from, to, e);
-      pl.rotation.y = lerpAngle(pl.rotation.y, k < 0.7 ? L.turn : 0, Math.min(1, dt * 9));
-      if (L.t > 1.9) { L.scene = true; pl.rotation.set(0, 0, 0); pl.position.copy(bd); it.ownBed.visible = false; M.start(pl, M.sleepScene); }
+      pl.rotation.y = lerpAngle(pl.rotation.y, k < 0.7 ? L.turn : M.bedYaw || 0, Math.min(1, dt * 9));
+      if (L.t > 1.9) { L.scene = true; pl.rotation.set(0, M.bedYaw || 0, 0); pl.position.copy(bd); it.ownBed.visible = false; M.start(pl, M.sleepScene); }
       animateCharacter(pl, dt, k < 1 ? 0.8 : 0);
     } else {
       L.s = (L.s || 0) + dt;
@@ -816,7 +822,7 @@ class Game {
       const ti = currentTask(this.role, this.hour);
       if (ti >= 0 && !this.dailyState().done.includes(ti)) {
         const ta = taskAction(this.role, ti, this.gender);
-        if (ta.inside === it.b.id && ta.inAt) return { kind: 'task', idx: ti, x: ta.inAt[0], z: ta.inAt[1], inner: true };
+        if (ta.inside === it.b.id && ta.inAt) { const [x, z] = ta.mark || ta.inAt; return { kind: 'task', idx: ti, x, z, inner: true }; }
       }
     }
     if (!m) {
@@ -1135,8 +1141,10 @@ class Game {
       if (scene !== 'land') rugOn();
       M.start(pl, scene);
       if (pl.userData.commonerF && this.mode === 'interior') this.houseWork(scene, extras);
-      const dow = act === 'munan' && this.interior && this.interior.b.host === 'dowager' ? this.interior.host : null;
+      const dow = act === 'munan' && !isMan(pl) && this.interior && this.interior.b.host === 'dowager' ? this.interior.host : null;
       let nod = false;
+      const aside = scene === 'court' && this.interior ? this.interior.host.model : null;   // 朝議のあいだは、臣下の列だけにする
+      if (aside) aside.visible = false;
       extras.push({ obj: { parent: null }, tick: (t) => {
         // 次の場面の場所まで歩く
         if (walk) {
@@ -1161,7 +1169,7 @@ class Game {
         dow.facing = Math.atan2(pl.position.x - dow.model.position.x, pl.position.z - dow.model.position.z);
         dow.model.userData.anim.talk = t > 6.0 ? 1 : 0;
         if (t > 6.0 && !nod) { nod = true; startEmote(dow.model, 'bow'); }
-      }, end: () => { M.stop(pl); pl.position.y = floorY; for (const n of scenes) showSet(n, true); if (dow) { dow.talking = false; dow.model.userData.anim.talk = 0; } } });
+      }, end: () => { M.stop(pl); pl.position.y = floorY; for (const n of scenes) showSet(n, true); if (aside) aside.visible = true; if (dow) { dow.talking = false; dow.model.userData.anim.talk = 0; } } });
     } else if (act === 'read') {
       const book = new THREE.Group();
       for (const sd of [-1, 1]) { const pg = mesh(roundBox(0.22, 0.02, 0.3, 0.01), mat(0xfffaf0)); pg.position.x = sd * 0.11; pg.rotation.z = -sd * 0.18; book.add(pg); const cv = mesh(roundBox(0.23, 0.012, 0.31, 0.005), mat(0xc8b08a)); cv.position.set(sd * 0.11, -0.016, 0); cv.rotation.z = -sd * 0.18; book.add(cv); }
@@ -1581,7 +1589,8 @@ class Game {
       pl.traverse((o) => { if (o.userData.hiddenForAction) { o.visible = true; o.userData.hiddenForAction = false; } });
       if (pl.userData.seated) { pl.userData.seated = false; pl.position.y = 0;
         // 両班男性・中人男性は、机にぶつからないように後ろへ立つ
-        if (isMan(pl)) { pl.position.x -= Math.sin(pl.rotation.y) * 0.4; pl.position.z -= Math.cos(pl.rotation.y) * 0.4; }
+        if (a.back) pl.position.set(a.back[0], 0, a.back[1]);
+        else if (isMan(pl)) { pl.position.x -= Math.sin(pl.rotation.y) * 0.4; pl.position.z -= Math.cos(pl.rotation.y) * 0.4; }
         else pl.position.z += 0.5;
         this.freeSpot(pl.position);
       }
@@ -1634,8 +1643,8 @@ class Game {
       const SIDE = ['keunjeol', 'munan', 'herbs', 'pulse', 'fire', 'goods', 'sell', 'report'];
       const cands = SIDE.includes(a.act) ? [[0.25, 1], [0.25, -1], [0.7, 1], [0.7, -1], [-0.4, 1]] : a.act === 'jar' || a.act === 'grind' || a.act === 'greet' || a.act === 'weave' ? [[-0.5, 1], [-0.5, -1], [0.3, 1], [0.3, -1]] : [[1, 1], [1, -1], [-0.6, 1], [-0.6, -1]];
       // 両班男性・中人男性：顔と相手が見えるように、左の前から
-      for (const [fr, side, up] of a.cam ? [a.cam] : man ? [[0.55, 1], [0.15, 1], [0.9, 1], [0.55, -1], [-0.4, 1]] : cands) {
-        const R = man || ['jar', 'grind', 'pulse', 'direct', 'greet', 'inspect', 'hoe', 'report', 'munan', 'keunjeol', 'herbs', 'goods', 'fire', 'sell', 'weave'].includes(a.act) ? (man ? 3.9 : 3.4) : 2.6;
+      for (const [fr, side, up, dist] of a.cam ? [a.cam] : man ? [[0.55, 1], [0.15, 1], [0.9, 1], [0.55, -1], [-0.4, 1]] : cands) {
+        const R = dist || (man || ['jar', 'grind', 'pulse', 'direct', 'greet', 'inspect', 'hoe', 'report', 'munan', 'keunjeol', 'herbs', 'goods', 'fire', 'sell', 'weave'].includes(a.act) ? (man ? 3.9 : 3.4) : 2.6);
         const dir = new THREE.Vector3(fx * 1.1 * fr + sx * side * 1.25, up ?? (R > 3 ? 0.65 : 0.4), fz * 1.1 * fr + sz * side * 1.25).normalize();
         const far = look.clone().addScaledVector(dir, R);
         const d = Math.min(R, (this.mode === 'interior' ? Math.min(this.roomClamp(look, far), this.partitionClamp(look, far)) : this.world.cameraClamp(look, far)) - 0.25);
@@ -1896,8 +1905,7 @@ class Game {
     if (ev.interact) this.activate();
   }
 
-  activate() {
-    let near = this.mode === 'interior' ? this.iNear : this.near;
+  activate(near = this.mode === 'interior' ? this.iNear : this.near) {
     if (!near) return;
     if (near.type === 'npc') {
       near.npc.talking = true;
@@ -1952,6 +1960,15 @@ class Game {
       const inner = this.mode === 'interior';
       const { act } = ta;
       // 部屋の中の机では、座布団に座って本を読む
+      // 玉座のように離れた所へ座るときは、暗くしてから移る
+      if (inner && ta.mark && !near.moved) {
+        if (this.seating) return;
+        this.seating = true;
+        if (this.ui.fade) this.ui.fade(true);
+        const it = this.interior;
+        setTimeout(() => { this.seating = false; if (this.interior === it && !this.action) { this.activate({ ...near, moved: true }); this.camPos = null; } if (this.ui.fade) setTimeout(() => this.ui.fade(false), 60); }, 300);
+        return;
+      }
       if (inner && ta.inAt) { this.interior.player.position.set(ta.inAt[0], modelOf(this.interior.player) || act === 'munan' || act === 'keunjeol' ? 0 : -0.22, ta.inAt[1]); this.interior.player.userData.seated = true; }
       const face = inner ? ta.inFace : ta.face;
       if (!inner && MEN[this.role]) { const [x, z] = taskSpot(this.role, near.idx); this.player.position.x = x; this.player.position.z = z; }
@@ -1963,6 +1980,7 @@ class Game {
         this.pendingAdvance = true;
       }, inner ? ta.then : null);
       if (ta.inCam && (inner || !ta.inside) && this.action) this.action.cam = ta.inCam;
+      if (inner && ta.mark && this.action) this.action.back = ta.mark;
     } else if (near.type === 'stall') {
       const st = near.stall;
       const seller = this.npcs.find((n) => n.def.seller && Math.abs(n.def.x - st.x) < 0.1 && Math.sign(n.def.z - 20) === Math.sign(st.z - 20));
@@ -2103,12 +2121,14 @@ class Game {
       if (it.ownBed) {
         // 王女・両班男性・中人男性：寝る動作を逆にたどって、起きて、掛け布団を畳んで、立つ
         const pl = it.player, bd = mo.spots.bed, M = modelOf(pl);
-        if (M.state(pl).scene) M.state(pl).scene.speed = -M.wake;
+        if (M.state(pl).scene) M.state(pl).scene.speed = M.wakeScene ? M.wake : -M.wake;
         animateCharacter(pl, dt, 0);
         pl.visible = true;
         const sc = M.state(pl).scene;
-        mo.stand = sc ? Math.min(0.999, Math.max(0.001, 1 - (sc.t - (M.sleep.up || 0)) / M.sleep.asleep)) : 1;
-        if (!sc || sc.t <= (M.sleep.up || 0)) {
+        // 王は、起床の場面（目を覚まし、起き上がって、のびをする）をそのまま再生する
+        const woke = M.wakeScene && sc ? sc.t / M.length(M.wakeScene) : null;
+        mo.stand = woke !== null ? Math.min(0.999, Math.max(0.001, woke)) : sc ? Math.min(0.999, Math.max(0.001, 1 - (sc.t - (M.sleep.up || 0)) / M.sleep.asleep)) : 1;
+        if (!sc || (woke !== null ? woke >= 1 : sc.t <= (M.sleep.up || 0))) {
           mo.stand = 1;
           M.stop(pl);
           it.ownBed.visible = true;

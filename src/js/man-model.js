@@ -3,6 +3,7 @@
 import * as THREE from '../lib/three.module.min.js';
 
 const FPS = 24;               // 動きの記録は1秒に24こま。あいだはなめらかにつなぐ
+const BED = /^(bed|wake)$/;      // 布団の中の場面（就寝・起床）
 const clamp = THREE.MathUtils.clamp, smooth = THREE.MathUtils.smoothstep;
 
 function makeMan({ META, BIN, IMG }, C) {
@@ -372,7 +373,7 @@ function react(ch, name) {
 }
 
 function apply(ch, pose) {
-  const P = ch.userData[C.key], S = P.scene, inBed = !!S && S.name === 'bed';
+  const P = ch.userData[C.key], S = P.scene, inBed = !!S && BED.test(S.name);
   const hat = S ? !!META.clips[S.name].hat && P.hat : P.hat && !(C.bareIndoors && ch.userData.indoors), small = ch.userData.smallHat ? C.hatSmall : 1;
   for (const n of C.core) applyNode(P.nodes[n], pose.n[n]);
   if (small !== 1) for (const n of C.swing) { const o = P.nodes[n]; o.position.x *= small; o.position.z *= small; if (C.swingY) o.position.y = C.hatY + (o.position.y - C.hatY) * small; o.scale.multiplyScalar(small); }
@@ -400,7 +401,7 @@ function startScene(ch, name, { at = 0, speed = 1 } = {}) {
   P.frame.quaternion.copy(_q);
   P.frame.position.set(-r[0], 0, -r[2]).multiplyScalar(P.size).applyQuaternion(_q);
   P.from = null;
-  if (from && at === 0 && name !== 'bed') {
+  if (from && at === 0 && (!BED.test(name) || (C.bedFade && name === 'bed'))) {
     // 前の姿も、同じ場所・同じ向きから始める
     const f = mixPose(from, from, 0.5), n = Float32Array.from(r); n[1] = 0; f.n[C.root] = n;
     P.from = f; P.ft = 0;
@@ -433,7 +434,7 @@ function poseScene(ch, dt) {
   else if (S.name === 'bed' && S.speed > 0 && S.t > C.sleep.to) S.t = C.sleep.from + (S.t - C.sleep.to) % (C.sleep.to - C.sleep.from);
   const t = clamp(S.t, 0, sceneLength(S.name)), pose = clipPose(S.name, t);
   poseProps(S.name, S.props, t, pose.k);
-  P.blob.visible = S.name !== 'bed';
+  P.blob.visible = !BED.test(S.name);
   return pose;
 }
 // 場面の道具（机・お膳とご飯・茶器・本・布団など）を、はじめから置いておく。場面が始まる所と同じ位置になる
@@ -474,7 +475,7 @@ function manProps(name, look) {
   return g;
 }
 
-return { META, buffer, partMesh, applyNode, applyKeys, build, pose: poseMan, react, props: manProps, bed: (look) => manProps('bed', look), start: startScene, stop: stopScene, length: sceneLength, sleep: C.sleep };
+return { META, buffer, partMesh, applyNode, applyKeys, build, pose: poseMan, react, props: manProps, bed: (look) => manProps(C.bedSet || 'bed', look), start: startScene, stop: stopScene, length: sceneLength, sleep: C.sleep };
 }
 
 export { makeMan, FPS };

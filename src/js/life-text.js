@@ -5,6 +5,7 @@ import { getLang, addTextSource } from './i18n.js';
 // 予定表の時間帯（時）。文章は言語ごとに同じ順番で並べる
 const SCHEDULE_HOURS = {
   royal: [[5, 7], [7, 9], [9, 11], [11, 15], [15, 19], [19, 23]],
+  royal_m: [[5, 7], [7, 9], [9, 11], [11, 13], [13, 15], [15, 17], [17, 19]],   // 王
   yangban_m: [[5, 7], [7, 9], [9, 11], [11, 13], [13, 17], [17, 19]],   // 両班の男性
   jungin_m: [[5, 7], [7, 9], [9, 12], [12, 13], [13, 15], [15, 17], [17, 19]],   // 中人の男性（通訳官）
   yangban: [[5, 7], [7, 11], [11, 15], [15, 19], [19, 23]],
@@ -29,6 +30,15 @@ const ja = {
       '政務や臣下との面会、昼の経筵。王子・王女は学問と礼儀作法を学ぶ。',
       '夕方の経筵や読書。夕方の水剌のあと、再び目上の王族へ問安。',
       '各地から届いた報告書に目を通し、「寝殿」で休む。',
+    ],
+    royal_m: [
+      "起床・朝食・朝の問安：寝殿で起きて着がえ、朝ご飯を食べてから、大妃殿で「問安」をする。",
+      "経筵（読書）：学問所で「経筵」に出て、本を読む。",
+      "朝議：正殿の玉座で、臣下の報告を聞いて話し合う。",
+      "昼食：寝殿で「水剌」をとる。",
+      "報告書の確認・政務：届いた報告書を読み、筆で返事を書く。",
+      "王室儀礼・王族との交流：王室の人たちとあいさつをかわす。",
+      "就寝：「寝殿」で休む。",
     ],
     jungin_m: [
       "身支度・朝の準備：起きて服を着がえ、一日の用意をする。",
@@ -112,6 +122,15 @@ const ko = {
       '저녁 경연이나 독서. 저녁 수라 뒤에 다시 웃어른께 문안을 드려요.',
       '여러 곳에서 올라온 보고서를 읽고 「침전」에서 쉬어요.',
     ],
+    royal_m: [
+      "기상·아침 식사·아침 문안: 침전에서 일어나 옷을 갈아입고 아침을 먹은 뒤, 대비전에서 「문안」을 드린다.",
+      "경연(독서): 학문소에서 「경연」에 나가 책을 읽는다.",
+      "조회: 정전의 옥좌에서 신하들의 보고를 듣고 의논한다.",
+      "점심: 침전에서 「수라」를 든다.",
+      "보고서 확인·정무: 올라온 보고서를 읽고 붓으로 답을 쓴다.",
+      "왕실 의례·왕족과의 교류: 왕실 사람들과 인사를 나눈다.",
+      "취침: 「침전」에서 쉰다.",
+    ],
     jungin_m: [
       "몸단장·아침 준비: 일어나 옷을 갈아입고 하루를 준비한다.",
       "외교 문서 정리: 외국 문서를 읽고 옮겨 적으며 정리한다.",
@@ -193,6 +212,15 @@ const en = {
       'State affairs, audiences and the midday gyeongyeon. Princes and princesses study and learn etiquette.',
       'The evening gyeongyeon or reading. After the evening sura, another munan to senior royals.',
       'Reading reports sent from across the country, then resting in the royal sleeping hall.',
+    ],
+    royal_m: [
+      "Waking, breakfast and morning greeting: get up and dress in the sleeping hall, eat, then greet the queen dowager (munan).",
+      "Royal lecture: attend the gyeongyeon in the study hall and read.",
+      "Court meeting: hear the officials’ reports from the throne in the main hall.",
+      "Midday meal: eat sura in the sleeping hall.",
+      "Reading reports: read the reports and write replies with a brush.",
+      "Royal ceremonies and family: exchange greetings with the royal family.",
+      "Sleep: rest in the sleeping hall.",
     ],
     jungin_m: [
       "Getting ready: wake up, change clothes and prepare for the day.",
@@ -276,6 +304,15 @@ const zh = {
       '傍晚的经筵或读书。用过晚上的水剌后，再次向长辈问安。',
       '阅读各地送来的报告，然后在“寝殿”休息。',
     ],
+    royal_m: [
+      "起床、早膳、早晨问安：在寝殿起床更衣，吃过早膳后，到大妃殿“问安”。",
+      "经筵（读书）：在学问所出席“经筵”，阅读书籍。",
+      "朝议：在正殿的宝座上听取臣子的报告并商议。",
+      "午膳：在寝殿用“水剌”。",
+      "批阅报告·政务：阅读送来的报告，用毛笔写答复。",
+      "王室礼仪·与王族交流：与王室成员互相问候。",
+      "就寝：在“寝殿”休息。",
+    ],
     jungin_m: [
       "梳洗·早晨准备：起床更衣，准备一天的工作。",
       "整理外交文书：阅读并抄写外国文书。",
@@ -357,6 +394,15 @@ const vi = {
       'Chính sự, tiếp kiến bề tôi và kinh diên buổi trưa. Hoàng tử, công chúa học chữ và lễ nghi.',
       'Kinh diên buổi chiều hoặc đọc sách. Sau bữa sura buổi tối lại vấn an bề trên.',
       'Đọc báo cáo gửi về từ các nơi rồi nghỉ ở “tẩm điện”.',
+    ],
+    royal_m: [
+      "Thức dậy, ăn sáng, vấn an: dậy và thay áo ở tẩm điện, ăn sáng rồi đến điện Đại phi vấn an.",
+      "Kinh diên (đọc sách): dự “kinh diên” ở nhà học và đọc sách.",
+      "Họp triều: ngồi trên ngai ở chính điện, nghe quần thần tâu báo.",
+      "Bữa trưa: dùng “sura” ở tẩm điện.",
+      "Xem tấu chương: đọc báo cáo và viết trả lời bằng bút lông.",
+      "Nghi lễ và gặp gỡ hoàng tộc: chào hỏi người trong hoàng tộc.",
+      "Đi ngủ: nghỉ ở tẩm điện.",
     ],
     jungin_m: [
       "Chuẩn bị buổi sáng: thức dậy, thay y phục và chuẩn bị cho một ngày.",

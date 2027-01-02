@@ -9,6 +9,10 @@ const ja = {
     goMorning: '{step}をしよう', allDone: '朝の準備ができました。扉から外へ出かけよう！', dawn: '夜が明けました',
     tagLive: '住', tagWear: '衣', tagFood: '食',
   },
+  royal_m: {
+    meal: "「水剌（スラ）」と呼ばれる王の食事をとりました。ご飯と汁、彩りのよいおかずが並びます。全国から届いた食材が使われました。",
+    mealName: "朝の水剌（ご飯・汁・おかず）",
+  },
   royal: {
     night: '寝殿で宮女が灯りを消し、王族の一日が終わりました。王は寝る前にも各地からの報告書に目を通すことがありました。',
     wake: '寝殿で目を覚ましました。床下にオンドルの熱が通う部屋で、まわりでは宮女（宮廷で働く女性）が身支度を手伝う準備をしています。',
@@ -45,6 +49,10 @@ const ko = {
     title: '아침 준비', wake: '일어나기', dress: '옷 입기', eat: '아침밥', out: '밖으로 나가기',
     goMorning: '{step}을(를) 해요', allDone: '아침 준비를 마쳤어요. 문으로 나가 볼까요!', dawn: '날이 밝았어요',
     tagLive: '주', tagWear: '의', tagFood: '식',
+  },
+  royal_m: {
+    meal: "「수라」라고 부르는 왕의 식사를 했어요. 밥과 국, 색색의 반찬이 놓여요. 전국에서 올라온 식재료를 썼어요.",
+    mealName: "아침 수라(밥·국·반찬)",
   },
   royal: {
     night: '침전에서 궁녀가 불을 끄고 왕실의 하루가 끝났어요. 왕은 자기 전에도 각지의 보고서를 읽기도 했어요.',
@@ -83,6 +91,10 @@ const en = {
     goMorning: 'Time to: {step}', allDone: 'You’re ready for the day. Go out through the door!', dawn: 'Dawn has come',
     tagLive: 'Home', tagWear: 'Clothes', tagFood: 'Food',
   },
+  royal_m: {
+    meal: "You ate the king’s meal, called sura: rice, soup and colorful side dishes, made with food sent from all over the country.",
+    mealName: "Morning sura (rice, soup, side dishes)",
+  },
   royal: {
     night: 'Court ladies put out the lamps in the sleeping hall. The royal day is over — though the king sometimes read reports before bed.',
     wake: 'You woke up in the royal sleeping hall. Ondol heat flows under the floor, and court ladies are getting ready to help you dress.',
@@ -120,6 +132,10 @@ const zh = {
     goMorning: '去{step}吧', allDone: '早晨的准备完成了。从门出去吧！', dawn: '天亮了',
     tagLive: '住', tagWear: '衣', tagFood: '食',
   },
+  royal_m: {
+    meal: "吃了称为“水剌”的国王膳食：米饭、汤和色彩丰富的小菜，食材来自全国各地。",
+    mealName: "早膳水剌（米饭、汤、小菜）",
+  },
   royal: {
     night: '宫女在寝殿熄灭了灯，王室的一天结束了。王在睡前有时也会阅读各地的报告。',
     wake: '在寝殿醒来。温突的热气在地板下流动，身边的宫女（在宫中工作的女性）正准备帮忙梳妆。',
@@ -156,6 +172,10 @@ const vi = {
     title: 'Chuẩn bị buổi sáng', wake: 'Thức dậy', dress: 'Mặc áo', eat: 'Bữa sáng', out: 'Ra ngoài',
     goMorning: 'Hãy {step}', allDone: 'Đã chuẩn bị xong buổi sáng. Ra cửa thôi!', dawn: 'Trời đã sáng',
     tagLive: 'Ở', tagWear: 'Mặc', tagFood: 'Ăn',
+  },
+  royal_m: {
+    meal: "Bạn dùng bữa ăn của vua gọi là “sura”: cơm, canh và các món ăn kèm nhiều màu sắc, làm từ thực phẩm gửi về từ khắp cả nước.",
+    mealName: "Bữa sura sáng (cơm, canh, món ăn kèm)",
   },
   royal: {
     night: 'Cung nữ tắt đèn trong tẩm điện, một ngày của hoàng tộc kết thúc. Có khi vua còn đọc tấu chương trước khi ngủ.',
