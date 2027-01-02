@@ -19,7 +19,7 @@ const YANGBAN_WOMAN = makeMan({ META, BIN, IMG }, {
   // 手のしぐさは、骨の姿（gest の1こまずつ）で記録してある。顔は、目 e_ と口 m_ を別々に動かす
   gest: ['raise', 'wave_a', 'wave_b', 'talk_a', 'talk_b', 'bow', 'read'], arm: { R: armOf('R'), L: armOf('L') },
   face: { smile: { e_smile: 1, m_grin: 1 }, talk: { m_talk: 1 }, close: { e_close: 1 }, read: { e_down: 1 } },
-  thin: /^(Mouth_Open|Hair|Jacket|Skirt|Collar|Sleeve|Ribbon|Flower|Night_|N_|P_Guest_|P_Desk_|P_Dinner_|P_Sleep_)/,
+  thin: /^(Mouth_Open|Hair|Jacket|Skirt|Collar|Sleeve|Ribbon|Flower|Night_|N_|P_Guest_|P_Desk_|P_Dinner_|P_Sleep_|P_Rite_(Screen|Tablet_Text))/,
   clear: ['blush', 'glyph', 'tablet'],
   // 寝るとき：寝巻きに着がえて、まげと髪飾りをとる
   nightCloth: () => null, nightOn: () => true, dayAtNight: () => false,
