@@ -101,6 +101,8 @@ uniform sampler2D clayBump;
 uniform vec4 clayShape;
 uniform vec2 clayLook;
 uniform mat3 normalMatrix;
+uniform vec4 claySee;
+uniform vec3 clayUp;
 vec3 clayGrad = vec3(0.0);
 float clayHigh = 0.5;
 float clayBlot = 0.5;
@@ -133,6 +135,16 @@ vec3 clayColor(vec3 c) {
   float shade = (clayBlot - 0.5) * 2.0 + (clayHigh - 0.48) * 0.8;
   return max(vec3(0.0), c * (1.0 + clayShape.z * shade * vec3(1.0, 1.05, 1.15)));
 }
+// カメラと人物のあいだにある屋根や壁は、人物のまわりだけ丸くあける（claySee=人物の胸の位置と穴の大きさ。人物の胸より低い物は消さない）
+void claySeeThrough() {
+  if (claySee.w <= 0.0) return;
+  vec3 at = -vViewPosition;
+  float near = -at.z, far = -claySee.z;
+  if (near > far - 0.9 || dot(at - claySee.xyz, clayUp) < 0.3) return;
+  float r = length(at.xy * (far / near) - claySee.xy);
+  float keep = min(smoothstep(claySee.w * 0.8, claySee.w, r), smoothstep(1.7, 2.0, near));
+  if (keep < 0.02 + 0.96 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))) discard;
+}
 void main() {`;
 
 const cut = (code, tag, text) => {
@@ -140,10 +152,11 @@ const cut = (code, tag, text) => {
   return code.replace(tag, () => text);
 };
 function surface(shader) {
-  Object.assign(shader.uniforms, numbers(this.userData.clay || guess(this)));
+  Object.assign(shader.uniforms, numbers(this.userData.clay || guess(this)), { claySee: this.userData.see ? see : unseen, clayUp: up });
   shader.vertexShader = cut(cut(shader.vertexShader, 'void main() {', VERTEX_HEAD), '#include <begin_vertex>', VERTEX);
   let f = cut(shader.fragmentShader, 'void main() {', FRAGMENT_HEAD);
   f = cut(f, '#include <color_fragment>', `#include <color_fragment>
+claySeeThrough();
 claySurface();
 clayRelief = sqrt(max(0.0, dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11))));
 diffuseColor.rgb = clayColor(diffuseColor.rgb);`);
@@ -167,6 +180,25 @@ if (clayShape.w > 0.0) {
   shader.fragmentShader = f;
 }
 
+// 人物が建物のかげに入ったときに、透かして見せる。seeThrough(組) で印をつけた物だけが対象（人物は対象にしない）
+const see = { value: new THREE.Vector4(0, 0, 0, 0) }, unseen = { value: new THREE.Vector4(0, 0, 0, 0) }, up = { value: new THREE.Vector3(0, 1, 0) };
+function seeThrough(group, skip = []) {
+  const walk = (o) => {
+    if (skip.includes(o) || o.userData.anim) return;
+    if (o.isMesh) for (const m of [].concat(o.material)) if (m.isMeshStandardMaterial) m.userData.see = true;
+    o.children.forEach(walk);
+  };
+  walk(group);
+}
+// 毎フレーム、描く直前に人物の位置（世界座標）を入れる。at が null なら透かさない
+function seeAt(at, camera, radius = 1.15) {
+  if (!at) { see.value.w = 0; return; }
+  camera.updateMatrixWorld();
+  const v = at.clone().applyMatrix4(camera.matrixWorldInverse);
+  see.value.set(v.x, v.y, v.z, radius);
+  up.value.set(0, 1, 0).transformDirection(camera.matrixWorldInverse);
+}
+
 // 種類が書かれていない材質は、つやと色から見当をつける
 function guess(m) {
   if (m.metalness > 0.15) return 'metal';
@@ -184,4 +216,4 @@ function clay(m, kind) { m.userData.clay = kind; return m; }
 
 THREE.MeshStandardMaterial.prototype.onBeforeCompile = surface;
 
-export { clay, kindOf, time as clayTime };
+export { clay, kindOf, time as clayTime, seeThrough, seeAt };

@@ -1,7 +1,7 @@
 // キャラクターの形とアニメーション
 // 体は断面曲線から作る回転体（服と体がひと続きの有機的な形）。頭は大きめでやわらかい印象に。
 import * as THREE from '../lib/three.module.min.js';
-import { mat, sphere, smoothLathe, mesh, cylinder, roundBox, blobSphere, torus, capsule } from './geo.js';
+import { forPeople, mat, sphere, smoothLathe, mesh, cylinder, roundBox, blobSphere, torus, capsule } from './geo.js';
 import { buildPrincess, posePrincess, finishArms, princessBow } from './princess.js';
 import { YANGBAN, buildFarmer, poseFarmer } from './yangban-man.js';
 import { CHUNGIN } from './chungin-man.js';
@@ -245,6 +245,10 @@ function addHat(head, r, look) {
 
 // 1人分のキャラクターを作る
 function buildCharacter(look) {
+  const was = forPeople(true);
+  try { return build(look); } finally { forPeople(was); }
+}
+function build(look) {
   if (look.model === 'princess') return buildPrincess(look, reachTo);
   if (look.model === 'yangbanMan') return YANGBAN.build(look);
   if (look.model === 'chunginMan') return CHUNGIN.build(look);
