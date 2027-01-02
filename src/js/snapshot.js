@@ -3,6 +3,7 @@ import * as THREE from '../lib/three.module.min.js';
 import { mat, mesh, roundBox, cylinder, sphere, smoothLathe, blobSphere, TEX, texMat } from './geo.js';
 import { buildCharacter, animateCharacter, attachEating } from './character.js';
 import { lookFor, NPC_LOOKS } from './data.js';
+import { buildServant } from './servants.js';
 import { dish, table } from './meals.js';
 import { World } from './world.js';
 
@@ -93,6 +94,45 @@ function person(role, x, z, ry = 0, pose = null, cls = null, gen = '') {
   ch.position.set(x, 0, z);
   ch.rotation.y = ry;
   CUR.chars.push({ ch, pose, seed: CUR.chars.length * 0.37 });
+  return ch;
+}
+// 宮女（王宮の使用人のモデル）。clip: 'basic' 立つ | 'bow' お辞儀、from〜to: その場面の何秒目から何秒目まで
+function maid(x, z, ry, clip = 'basic', from = 0, to = 0) {
+  const ch = buildServant('courtlady'), M = ch.userData.servantModel, P = ch.userData.servant;
+  ch.position.set(x, 0, z); ch.rotation.y = ry;
+  const at = (t) => { P.act = null; P.react = clip === 'basic' ? null : clip; ch.userData.anim.t = t * Math.PI; M.pose(ch, clip === 'basic' ? 0 : from + (to - from) * (0.5 - 0.5 * Math.cos(t * Math.PI * 2)), 0); };
+  CUR.fns.push((t) => at(FRAMES > 1 ? t : 0.5));
+  return ch;
+}
+// 腕の節を、手が to（体の真ん中から見た位置）に届くように曲げる
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _t = new THREE.Vector3(), _r = new THREE.Quaternion(), _w = new THREE.Quaternion();
+function reach(ch, side, to) {
+  const N = ch.userData.servant.nodes, hand = N['Hand_' + side];
+  ch.updateMatrixWorld(true);
+  N.Body_Pivot.localToWorld(_t.copy(to));
+  for (let k = 0; k < 10; k++) for (let i = 6; i >= 0; i--) {
+    const j = N[`Arm_${side}_${i}`];
+    j.worldToLocal(_a.setFromMatrixPosition(hand.matrixWorld)).normalize(); j.worldToLocal(_b.copy(_t)).normalize();
+    j.quaternion.multiply(_r.setFromUnitVectors(_a, _b).slerp(_w.identity(), 0.6));
+    j.updateMatrixWorld(true);
+  }
+}
+// 気味：宮女が、左手の器からさじで少しすくって、王より先に味をみる
+function taster(x, z, ry) {
+  const ch = maid(x, z, ry), body = ch.userData.servant.nodes.Body_Pivot, head = ch.userData.servant.nodes.Head_Pivot;
+  const brass = mat(0xd7b25a, { metalness: 0.5 }), bowl = mesh(smoothLathe([[0.001, 0], [0.06, 0], [0.1, 0.05], [0.115, 0.1], [0.1, 0.1], [0.085, 0.055], [0.001, 0.045]], 24, 6, 'tbowl'), brass), soup = mesh(cylinder(0.095, 0.095, 0.01, 20), mat(0xd9a066));
+  soup.position.y = 0.08; bowl.add(soup);
+  const sp = new THREE.Group(), stem = mesh(cylinder(0.01, 0.01, 0.2, 8), brass), cup = mesh(sphere(0.035, 14, 10), brass);
+  stem.rotation.x = Math.PI / 2; stem.position.z = -0.1; cup.scale.set(1, 0.4, 1.3); sp.add(stem, cup); body.add(bowl, sp);
+  const low = new THREE.Vector3(-0.02, 0.33, 0.42), high = new THREE.Vector3(-0.02, 0.585, 0.43), tip = new THREE.Vector3(), hand = new THREE.Vector3();
+  CUR.fns.push((t) => {
+    const k = FRAMES > 1 ? Math.min(1, Math.max(0, 1.5 - Math.abs(t - 0.5) * 5)) : 1, e = k * k * (3 - 2 * k);
+    bowl.position.set(0.06, 0.22, 0.42);
+    tip.lerpVectors(low, high, e); hand.copy(tip).add(_a.set(-0.19, -0.03 - 0.02 * e, 0.06));
+    sp.position.copy(tip); sp.rotation.set(0, Math.atan2(tip.x - hand.x, tip.z - hand.z), 0);
+    head.rotation.x += 0.1 * (1 - e);
+    reach(ch, 'L', _b.set(0.17, 0.24, 0.42).clone()); reach(ch, 'R', hand.clone());
+  });
   return ch;
 }
 // 手に持つ物
@@ -193,9 +233,9 @@ const SCENES = {
     () => { const sc = stage(); const t = table('royal'); sc.add(t); const y = t.userData.top; [['rice', -0.2, 0.25], ['soup', 0.2, 0.25], ['kimchi', -0.35, -0.2], ['fish', 0, -0.3], ['namul', 0.35, -0.15], ['jeon', 0.1, 0.0]].forEach(([k, x, z]) => { const d = dish(k, 'brass'); d.position.set(x, y, z); t.add(d); }); { const k = person(null, 0, -1.2, 0, 'eat', 'royal', 'm'); attachEating(k, { kind: 'spoon', bowl: false }); sc.add(k); } return shot(sc, [0, 2.3, 2.6], [0, 0.6, -0.3]); },
     () => { const sc = stage(); const t = table('royal'); sc.add(t); const y = t.userData.top; const kinds = ['fish', 'namul', 'jjim', 'jeon', 'jeotgal', 'meat', 'sprouts', 'kimchi', 'egg', 'stirfry', 'raw', 'gim'];
       kinds.forEach((k, i) => { const a = (i / kinds.length) * Math.PI * 2; const r = i % 2 ? 0.48 : 0.3; const d = dish(k, 'brass'); d.position.set(Math.cos(a) * r, y, Math.sin(a) * r); t.add(d); });
-      const rc = dish('rice', 'brass'); rc.position.set(0, y, 0); t.add(rc); { const cl = person('courtlady', -1.0, -0.2, Math.PI / 2, 'offer'); sc.add(cl); } return shot(sc, [0, 2.2, 1.9], [-0.2, 0.4, 0]); },
+      const rc = dish('rice', 'brass'); rc.position.set(0, y, 0); t.add(rc); sc.add(maid(-1.3, -0.35, Math.PI / 2, 'bow', 0.1, 0.9)); return shot(sc, [0, 2.2, 1.9], [-0.2, 0.4, 0]); },
     () => { const sc = stage(); const t = table('royal'); t.position.x = 0.6; sc.add(t); const y = t.userData.top; ['soup', 'kimchi', 'fish'].forEach((k, i) => { const d = dish(k, 'brass'); d.position.set(-0.3 + i * 0.3, y, 0); t.add(d); });
-      { const cl = person('courtlady', -0.7, 0.2, Math.PI / 2 + 0.5, 'eat'); attachEating(cl, { kind: 'spoon', bowlColor: 0xd7b25a, food: 0xd9a066 }); sc.add(cl); } return shot(sc, [0.1, 1.6, 3.2], [0, 0.8, 0]); },
+      sc.add(taster(-0.75, 0.1, 0.75)); return shot(sc, [0.1, 1.6, 3.2], [0, 0.8, 0]); },
   ],
   yangban_1: [
     () => { const sc = stage(); const tb = table('doksang'); tb.scale.setScalar(1.6); sc.add(tb); const ob = openBook(); ob.position.y = 0.72; ob.scale.setScalar(0.6); sc.add(ob); const br = brush(0.6); br.position.set(0.55, 0.78, 0.1); br.rotation.z = 0.5; sc.add(br); animFn((t) => { br.position.set(0.35 + Math.sin(t * Math.PI * 2) * 0.12, 0.8 + Math.abs(Math.cos(t * Math.PI * 4)) * 0.04, -0.1 + t * 0.3); }); return shot(sc, [0, 2.0, 1.6], [0, 0.6, 0]); },

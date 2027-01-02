@@ -133,6 +133,16 @@ class PathGuide {
     this.last = new THREE.Vector2(1e9, 1e9);
     this.dist = 0;
   }
+  // 道具が出たり、しまわれたりした所を調べなおす
+  refresh(boxes) {
+    for (const b of boxes) {
+      const R = this.clear + this.cell, i1 = Math.min(this.nx - 1, Math.floor((b.x1 + R - this.x0) / this.cell)), j1 = Math.min(this.nz - 1, Math.floor((b.z1 + R - this.z0) / this.cell));
+      for (let j = Math.max(0, Math.floor((b.z0 - R - this.z0) / this.cell)); j <= j1; j++) for (let i = Math.max(0, Math.floor((b.x0 - R - this.x0) / this.cell)); i <= i1; i++) {
+        this.free[j * this.nx + i] = this.sys.overlaps(this.x0 + (i + 0.5) * this.cell, this.z0 + (j + 0.5) * this.cell, this.clear) ? 0 : 1;
+      }
+    }
+    this.path = null; this.timer = 0; this.last.set(1e9, 1e9);
+  }
   idx(x, z) {
     const i = Math.floor((x - this.x0) / this.cell), j = Math.floor((z - this.z0) / this.cell);
     if (i < 0 || j < 0 || i >= this.nx || j >= this.nz) return -1;

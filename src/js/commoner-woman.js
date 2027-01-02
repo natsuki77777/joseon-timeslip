@@ -15,7 +15,7 @@ const COMMONER = makeMan({ META, BIN, IMG }, {
   fade: 0.35,                 // 動作の切りかわりにかける秒数
   sleep: { asleep: 130 / FPS, from: 172 / FPS, to: 206 / FPS, up: 40 / FPS, swing: true },   // 就寝：眠る時刻、そのあと息をくり返す区間（行ったり来たり）、起きるときに戻る所（秒）
   talk: ['talk_a', 'talk_b'], hold: 'read', bow: 'bow', bookScene: 'basic', leaf: null,
-  thin: /^(Mouth_Open|Jacket|Skirt|Under_|Ribbon|Collar|Night_|Sleeve|N_|P_Sell_|P_Sleep_|P_Meal_|P_Wash_|P_Loom_)/,
+  thin: /^(Mouth_Open|Jacket|Skirt|Under_|Ribbon|Collar|Night_|Sleeve|N_|P_Sell_|P_Sleep_|P_Meal_|P_Wash_|P_Loom_|P_Prep_|P_Draw_|P_Mend_)/,
   clear: ['blush'],
   // 寝巻き：昼の衣と同じ形で、布だけを生成りの麻に替える（袖も同じ色）。胸のリボンは、寝巻きの小さな結び紐に替える
   nightCloth: (p) => (p.tag !== 'day' ? null : DAYWEAR.test(p.name) ? { color: '#e4d5ba' } : /^Collar/.test(p.name) ? { color: '#eee3ce' } : null),

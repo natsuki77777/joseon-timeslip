@@ -34,6 +34,7 @@ class StaticCollider {
   }
   // 円（中心p・半径rad）との衝突。重なっていれば押し出しベクトル {nx,nz,depth} を返す
   contact(px, pz, rad) {
+    if (this.off) return null;      // しまってある道具
     if (this.shape === 'circle') {
       const dx = px - this.x, dz = pz - this.z;
       const d = Math.hypot(dx, dz), min = this.r + rad;
@@ -63,6 +64,7 @@ class StaticCollider {
   }
   // 光線（2D始点・方向、高さ付き）との交差距離。当たらなければ Infinity
   raycast(o, dir, maxT) {
+    if (this.off) return Infinity;
     // 高さ方向のスラブ
     let tmin = 0, tmax = maxT;
     if (Math.abs(dir.y) < 1e-6) { if (o.y < 0 || o.y > this.h) return Infinity; }

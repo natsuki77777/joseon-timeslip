@@ -19,7 +19,7 @@ const KIND = {
   read: 'book', study: 'brush', poem: 'brush', docs: 'brush', doc: 'brush', account: 'brush', house: 'brush', brief: 'book',
   keunjeol: 'flower', rite: 'flower', munan: 'flower',
   greet: 'people', envoy: 'people', direct: 'people', report: 'people', court: 'people', gift: 'people',
-  trade: 'coin', sell: 'coin', sew: 'needle', weave: 'needle', fire: 'fire', inspect: 'field', hoe: 'field', wash: 'water',
+  trade: 'coin', sell: 'coin', sew: 'needle', weave: 'needle', loom: 'needle', fire: 'fire', inspect: 'field', hoe: 'field', wash: 'water',
 };
 function missionSVG(act) { return `<svg viewBox="0 0 48 48">${P[KIND[act] || 'flower']}</svg>`; }
 
