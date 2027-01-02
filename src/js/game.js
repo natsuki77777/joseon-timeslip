@@ -8,6 +8,7 @@ import { startScene, stopScene, sceneLength, princessBed, SLEEP } from './prince
 import { World } from './world.js';
 import { buildInterior, addMorning, softQuilt, gardenLight, ROOM } from './interiors.js';
 import { palaceLight } from './palace.js';
+import { moveDoors } from './yangban.js';
 import { buildMeal } from './meals.js';
 import { CollisionSystem, DynamicCollider, buildDebugView } from './collision.js';
 import { Multiplayer } from './multiplayer.js';
@@ -633,8 +634,9 @@ class Game {
     scene.add(g);
     seeThrough(g, Object.values(sets || {}));
     if (ROOM_STEAM[b.interior]) scene.add(this.roomSteam = buildSteam(ROOM_STEAM[b.interior]));
-    const host = new Npc({ role: b.host, x: g.userData.host.x, z: g.userData.host.z, fixed: true, yaw: 0 }, { resolve() {}, move() {} });
-    scene.add(host.model);
+    // host が null の建物（祠堂）には、だれもいない
+    const host = new Npc({ role: b.host || 'scholar', x: g.userData.host.x, z: g.userData.host.z, fixed: true, yaw: 0 }, { resolve() {}, move() {} });
+    if (b.host) scene.add(host.model); else host.model.position.set(1000, 0, 1000);
     if (this.role === 'royal_m' && b.interior === 'daebi') host.model.visible = false;   // 王の時は、座にすわった大妃がいる
     const iPlayer = buildCharacter(b.home && !b.night ? sleepLook(lookFor(this.cls, this.gender)) : lookFor(this.cls, this.gender));
     iPlayer.position.copy(g.userData.spawn);
@@ -660,7 +662,7 @@ class Game {
       const box = collision.box((c.x0 + c.x1) / 2, (c.z0 + c.z1) / 2, c.x1 - c.x0, c.z1 - c.z0, 3, 0, 'furniture');
       if (c.set) (c.set.userData.cols ||= []).push(box);     // 出たり、しまわれたりする道具
     }
-    collision.circle(g.userData.host.x, g.userData.host.z, 0.35, 2, 'npc');
+    if (b.host) collision.circle(g.userData.host.x, g.userData.host.z, 0.35, 2, 'npc');
     this.interior = { b, scene, room: g, host, player: iPlayer, colliders: g.userData.colliders, collision, iSun, iHemi, lamp, ownBed, spots };
     // 部屋の中の仕事の場所（床の輪）
     const iring = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.72, 40), new THREE.MeshBasicMaterial({ color: 0xf6a96b, transparent: true, opacity: 0.85, depthWrite: false }));
@@ -807,7 +809,11 @@ class Game {
       this.putOut(u.shoes, on);
       u.shoes.userData.light.intensity = on ? 2.2 : 0;
     }
-    if (it.ownBed && mo && !(mo.stand > 0 && mo.stand < 1) && mo.step !== 0 && !it.lying) it.ownBed.visible = mo.step !== 3;
+    if (!it.lying && !(mo && (mo.step === 0 || (mo.stand > 0 && mo.stand < 1)))) {
+      const out = !!mo && mo.step !== 3, bed = u.sets && u.sets.bed;
+      if (it.ownBed) it.ownBed.visible = out;
+      if (bed) this.putOut(bed, out && it.ownBed === bed);
+    }
   }
   // 中人の女性の部屋：寝る時だけ、たたんである家のふとんを敷く。釜のふたは、料理のあいだだけ取る
   updateOwnRoom() {
@@ -2019,6 +2025,7 @@ class Game {
     if (ranks) { poseRanks(ranks, dt); it.host.model.visible = !ranks.visible; }     // 朝議の官僚が並んでいるあいだは、案内役は下がっている
     this.tickTime(dt);
     if (!it.collider) it.collider = new DynamicCollider(0.45, 'player');
+    if (it.room.userData.autoDoors) moveDoors(it.room.userData.autoDoors, it.player.position, dt);
     if (this.action) {
       this.updateOwnRoom();
       if (it.ring) it.ring.visible = false;
@@ -2210,7 +2217,7 @@ class Game {
       if (Math.hypot(spot.x - p.x, spot.z - p.z) < 1.5) near = { type: 'morning', step: mo.step === 1 ? 'dress' : 'eat', pos: mo.step === 1 ? spot : mo.spots.mealAt, h: 1.9 };
     }
     // 書斎の席は机や屏風にかこまれているので、少し離れた所からでも座れる
-    if (!near && this.goal && this.goal.kind === 'task' && this.goal.inner && Math.hypot(this.goal.x - p.x, this.goal.z - p.z) < (this.cls === 'jungin' ? 1.7 : 1.2)) near = { type: 'task', idx: this.goal.idx, pos: p, h: 1.9 };
+    if (!near && this.goal && this.goal.kind === 'task' && this.goal.inner && Math.hypot(this.goal.x - p.x, this.goal.z - p.z) < (this.cls === 'jungin' ? 1.7 : 1.5)) near = { type: 'task', idx: this.goal.idx, pos: p, h: 1.9 };
     if (near) { /* 朝の準備・仕事を優先 */ }
     else if (Math.hypot(hp.x - p.x, hp.z - p.z) < 2.2) near = { type: 'host', npc: it.host, pos: hp, h: 2.2 };
     else if (p.distanceTo(it.room.userData.exit) < 1.1) near = { type: 'exit', pos: it.room.userData.exit, h: 1.2 };

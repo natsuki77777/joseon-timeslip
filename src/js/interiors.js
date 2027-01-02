@@ -8,7 +8,7 @@ import { palaceRoom, clearDesk } from './palace.js';
 import { yangbanRoom } from './yangban.js';
 import { chunginRoom } from './chungin-house.js';
 import { commonerRoom } from './commoner-house.js';
-import { MEN, manRoomRole, placeManSets } from './man-sets.js';
+import { MEN, manRoomRole, placeManSets, footprint } from './man-sets.js';
 import { COMMONER } from './commoner-woman.js';
 import { COMMONER_MAN } from './commoner-man.js';
 import { lookFor } from './data.js';
@@ -447,7 +447,7 @@ const YANGBAN_ROOMS = {
   yangban: { host: [-1.2, -2.2], lamps: [[-5.25, 0], [0, 0.28], [5.25, 0]], extra: [], spawnZ: 0.77, frontZ: 1.68 },
   anchae: { host: [5.72, -2.1], lamps: [[-8.4, 0], [-3.08, 0], [2.94, 0], [8.82, 0]], extra: [], door: 2.94, spawnZ: 1.33, frontZ: 1.96 },
   ykitchen: { host: [3.29, 0.28], lamps: [[-2.1, 0], [2.24, 0]], extra: [], door: -0.84, spawnZ: 1.26 },
-  sadang: { host: [3.36, 1.26], lamps: [[-1.82, -0.14], [1.82, -0.14]], extra: [], spawnZ: 1.05, exitZ: 1.89 },
+  sadang: { host: [3.36, 1.26], lamps: [[-1.82, -0.14], [1.82, -0.14]], extra: [], spawnZ: 1.6, exitZ: 1.89 },
   ystore: { host: [0, -0.84], lamps: [[0, 0]], extra: [], spawnZ: 1.12, exitZ: 1.82 },
   gwang: { host: [0, -0.84], lamps: [[0, 0]], extra: [], spawnZ: 0.98, exitZ: 1.82 },
   bakkat: { host: [-0.84, 0.56], lamps: [[-2.1, 0], [1.96, 0]], extra: [], door: 1.4, spawnZ: 0.98, exitZ: 1.82 },
@@ -552,7 +552,34 @@ function buildPalaceRoom(type, home, role) {
   return g;
 }
 
+// 家具の当たり判定のもれを、形そのものから補う：床から 0.2〜1.5m に物がある所で、まだ当たり判定のない所を歩けなくする
+// （0.2m より低い座布団・敷物・敷居は、上を歩ける。前の壁・天井・人は数えない）
+// 時間によって出したりしまったりする道具の分には、その道具を set に書いておく（しまってあるあいだは、ぶつからない）
+function fillColliders(g) {
+  const u = g.userData, timed = new Set(Object.values(u.sets || {}).concat(u.shoes || []).filter((o) => !o.userData.keep));
+  fillFrom(g, g, null, timed);
+  for (const o of timed) if (!o.userData.stay) fillFrom(g, o, o, new Set());
+}
+function fillFrom(g, from, set, not) {
+  const u = g.userData, cols = u.colliders, away = new Set([u.frontWall, u.ceilingGroup, ...(u.actors || []), ...not]);
+  g.updateMatrixWorld(true);
+  const open = (x, z) => cols.some((c) => (!c.set || c.set === set) && x > c.x0 - 0.02 && x < c.x1 + 0.02 && z > c.z0 - 0.02 && z < c.z1 + 0.02);
+  const more = footprint(from, 0.06, { lo: 0.2, hi: 1.5, skip: (o) => away.has(o) }).filter(([x0, x1, z0, z1]) => { for (let x = x0 + 0.03; x < x1; x += 0.06) if (!open(x, (z0 + z1) / 2)) return true; return false; });
+  // 奥行き方向に続く同じ幅の帯は、1つの四角にまとめる
+  const last = new Map();
+  for (const [x0, x1, z0, z1] of more.sort((a, b) => a[2] - b[2])) {
+    const k = x0.toFixed(2) + ',' + x1.toFixed(2), q = last.get(k);
+    if (q && Math.abs(q.z1 - z0) < 0.01) { q.z1 = z1; continue; }
+    const c = { x0, x1, z0, z1, h: 0, set: set || undefined };
+    last.set(k, c); cols.push(c);
+  }
+}
 function buildInterior(type, home = false, role = '') {
+  const g = buildRoom(type, home, role);
+  fillColliders(g);
+  return g;
+}
+function buildRoom(type, home, role) {
   if (PALACE_ROOMS[type] || YANGBAN_ROOMS[type] || CHUNGIN_ROOMS[type] || COMMONER_ROOMS[type]) return buildPalaceRoom(type, home, role);
   const g = new THREE.Group();
   const cols = [];
@@ -565,7 +592,7 @@ function buildInterior(type, home = false, role = '') {
   const hp = hostAt[type] || [0, -1.3];
   g.userData.host = new THREE.Vector3(hp[0], 0, hp[1]);
   g.userData.hostAtDesk = type === 'seodang';
-  g.userData.spawn = new THREE.Vector3(0, 0, D / 2 - 2.4);
+  g.userData.spawn = new THREE.Vector3(0, 0, D / 2 - (type === 'seodang' ? 1.8 : 2.4));
   return g;
 }
 const ROOM = { w: W, d: D };
@@ -573,7 +600,7 @@ const ROOM = { w: W, d: D };
 // 朝のはじまり用の家具：寝ている布団、着がえる衣桁（횃대）、朝ご飯のお膳
 const MORNING = {
   chimjeon: { bed: [0, -3.7, 0.34], bedBuilt: true, rack: [-2.4, -1.9], meal: [2.2, -0.9] },
-  yangban: { bed: [3.95, -0.75, 0], bedBuilt: true, rack: [7.15, 0.7], meal: [6.0, -0.9] },
+  yangban: { bed: [3.85, -0.75, 0], bedBuilt: true, rack: [7.15, 0.7], meal: [6.3, -0.9] },
   anchae: { bed: [-8.9, -1.0, 0], bedBuilt: true, rack: [-10.9, 1.2], meal: [4.9, -0.34] },
   janchae: { bed: [-3.7, -1.9, 0], bedBuilt: true, rack: [-7.6, -0.5], meal: [-6.0, 1.3] },
   jhome: { bed: [-2.6, -2.2, 0], rack: [-5.3, 1.2], meal: [2.4, 0.6] },
