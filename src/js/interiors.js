@@ -445,7 +445,7 @@ function gardenView(w) {
 // door=出入口の x, spawnZ=入った所の z, frontZ=前の壁の z（縁側のある棟）, wide=横に長い棟
 const YANGBAN_ROOMS = {
   yangban: { host: [-1.2, -2.2], lamps: [[-5.25, 0], [0, 0.28], [5.25, 0]], extra: [], spawnZ: 0.77, frontZ: 1.68 },
-  anchae: { host: [2.94, -2.45], lamps: [[-8.4, 0], [-3.08, 0], [2.94, 0], [8.82, 0]], extra: [], door: 2.94, spawnZ: 1.33, frontZ: 1.96 },
+  anchae: { host: [5.72, -2.1], lamps: [[-8.4, 0], [-3.08, 0], [2.94, 0], [8.82, 0]], extra: [], door: 2.94, spawnZ: 1.33, frontZ: 1.96 },
   ykitchen: { host: [3.29, 0.28], lamps: [[-2.1, 0], [2.24, 0]], extra: [], door: -0.84, spawnZ: 1.26 },
   sadang: { host: [3.36, 1.26], lamps: [[-1.82, -0.14], [1.82, -0.14]], extra: [], spawnZ: 1.05, exitZ: 1.89 },
   ystore: { host: [0, -0.84], lamps: [[0, 0]], extra: [], spawnZ: 1.12, exitZ: 1.82 },
@@ -574,7 +574,7 @@ const ROOM = { w: W, d: D };
 const MORNING = {
   chimjeon: { bed: [0, -3.7, 0.34], bedBuilt: true, rack: [-2.4, -1.9], meal: [2.2, -0.9] },
   yangban: { bed: [3.95, -0.75, 0], bedBuilt: true, rack: [7.15, 0.7], meal: [6.0, -0.9] },
-  anchae: { bed: [-8.7, -0.6, 0], rack: [-10.9, 1.2], meal: [2.94, -0.8] },
+  anchae: { bed: [-8.9, -1.0, 0], bedBuilt: true, rack: [-10.9, 1.2], meal: [4.9, -0.34] },
   janchae: { bed: [-3.7, -1.9, 0], bedBuilt: true, rack: [-7.6, -0.5], meal: [-6.0, 1.3] },
   jhome: { bed: [-2.6, -2.2, 0], rack: [-5.3, 1.2], meal: [2.4, 0.6] },
   house: { bed: [3.3, -1.0, 0], rack: [-0.7, -2.95], meal: [1.0, -0.9] },

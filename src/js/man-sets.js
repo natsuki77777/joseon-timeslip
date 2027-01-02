@@ -1,10 +1,11 @@
-// 両班男性・中人の男性と女性の仕事の道具（机・茶器・お膳とご飯・布団など）を、はじめから部屋や外に置いておく
+// 両班の男性と女性・中人の男性と女性の仕事の道具（机・茶器・お膳とご飯・布団など）を、はじめから部屋や外に置いておく
 import * as THREE from '../lib/three.module.min.js';
 import { YANGBAN } from './yangban-man.js';
 import { CHUNGIN } from './chungin-man.js';
 import { WOMAN } from './chungin-woman.js';
 import { COMMONER } from './commoner-woman.js';
 import { COMMONER_MAN } from './commoner-man.js';
+import { YANGBAN_WOMAN } from './yangban-woman.js';
 import { KING } from './king.js';
 import { TASKS } from './daily.js';
 import { lookFor } from './data.js';
@@ -13,6 +14,8 @@ import { lookFor } from './data.js';
 // （両班男性の祖先への礼は祠堂の中の祭壇に向かって行うので、何も置かない）
 const MEN = {
   yangban_m: { man: YANGBAN, cls: 'yangban', room: 'yangban', home: 'yangban', bed: [3.95, -0.75], scenes: { read: 'read', poem: 'poem', greet: 'guest', inspect: 'land', eat: 'meal' } },
+  // 両班の女性。仕事の道具は、みな안채に置いておく。breakfast: 朝ご飯も、夕食のお膳で食べる（朝の礼は祠堂の中、家の指図は안채の前で行うので、何も置かない）
+  yangban: { man: YANGBAN_WOMAN, cls: 'yangban', sex: 'f', breakfast: true, room: [], home: 'anchae', bed: [-8.9, -1.0], scenes: { greet: 'guest', account: 'desk', rite: 'rite', eat: 'meal' } },
   jungin_m: { man: CHUNGIN, cls: 'jungin', room: 'interp', home: 'janchae', bed: [-3.7, -1.9], scenes: { docs: 'docs', envoy: 'envoy', trade: 'market', brief: 'report', eat: 'meal' } },
   // 中人の女性。仕事が2つの場面に分かれるときは、続けて行う（場所が変わるときは daily.js の then）
   jungin: { man: WOMAN, cls: 'jungin', sex: 'f', own: true, room: ['jkitchen'], home: 'janchae', bed: [-3.7, -1.9], scenes: { study: ['desk'], cook: ['cook', 'tidk'], sew: ['emb', 'emb'], lunch: ['meal'], trade: ['price', 'buy'], house: ['account', 'tids'] } },

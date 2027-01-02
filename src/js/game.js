@@ -276,16 +276,21 @@ const COMMONER_BOY = {
   ...MEN.commoner_m.man, sleepScene: 'bed', wake: 1.6, mealScene: 'breakfast',
   sit: 0.55, mealY: 0.05, side: [0.35, 1.25], bedAt: [0, 0], bedX: 0, state: (ch) => ch.userData.commonerM,
 };
+const YANGBAN_LADY = {
+  acts: { keunjeol: ['bow'], direct: ['order'], greet: ['guest'], account: ['desk'], rite: ['rite'], eat: ['meal'] },
+  ...MEN.yangban.man, sleepScene: 'bed', wake: 1.6,
+  sit: 0.66, mealSet: 'meal', side: [1.25, 0.3], bedAt: [0, 0], bedX: 0, state: (ch) => ch.userData.yangbanF,
+};
 const THE_KING = {
   acts: MEN.royal_m.scenes,
   ...MEN.royal_m.man, sleepScene: 'bed', wakeScene: 'wake', wake: 1.5, mealScene: 'breakfast',
   sit: MEAL_SIT, side: [0, 2.0], bedAt: [0, 0.3], bedX: 0, bedYaw: MEN.royal_m.bed[3], bedCam: [1.9, 3.7, 0.75], state: (ch) => ch.userData.king,
 };
-const modelOf = (ch) => (!ch ? null : ch.userData.princess ? PRINCESS : ch.userData.yangban ? YANGBAN_MAN : ch.userData.chungin ? CHUNGIN_MAN : ch.userData.chunginF ? CHUNGIN_WOMAN : ch.userData.commonerF ? COMMONER_GIRL : ch.userData.commonerM ? COMMONER_BOY : ch.userData.king ? THE_KING : null);
-const isMan = (ch) => !!ch && !!(ch.userData.yangban || ch.userData.chungin || ch.userData.chunginF || ch.userData.commonerF || ch.userData.commonerM || ch.userData.king);   // 両班男性・中人の男性と女性・庶民の女の子と男の子・王（同じしくみで動く人）
+const modelOf = (ch) => (!ch ? null : ch.userData.princess ? PRINCESS : ch.userData.yangban ? YANGBAN_MAN : ch.userData.chungin ? CHUNGIN_MAN : ch.userData.chunginF ? CHUNGIN_WOMAN : ch.userData.commonerF ? COMMONER_GIRL : ch.userData.commonerM ? COMMONER_BOY : ch.userData.yangbanF ? YANGBAN_LADY : ch.userData.king ? THE_KING : null);
+const isMan = (ch) => !!ch && !!(ch.userData.yangban || ch.userData.chungin || ch.userData.chunginF || ch.userData.commonerF || ch.userData.commonerM || ch.userData.yangbanF || ch.userData.king);   // 両班の男性と女性・中人の男性と女性・庶民の女の子と男の子・王（同じしくみで動く人）
 const _sway = new THREE.Quaternion(), _up = new THREE.Vector3(0, 1, 0);
 const WALK_V = 1.7;   // 仕事の場面のあいだに歩く速さ（1秒に何m）
-const BEDTIME = { royal: 22, royal_m: 17, yangban: 22, jungin: 17, commoner: 21, commoner_m: 21, yangban_m: 19, jungin_m: 19 };
+const BEDTIME = { royal: 22, royal_m: 17, yangban: 19, jungin: 17, commoner: 21, commoner_m: 21, yangban_m: 19, jungin_m: 19 };
 function p_outside(p, a) { return p.x < a.x0 || p.x > a.x1 || p.z < a.z0 || p.z > a.z1; }
 
 // 清紗灯籠の材質（夜に明るくする）
@@ -773,8 +778,8 @@ class Game {
     const M = modelOf(pl);
     if (M) {
       // 王女と両班男性は、お膳の前に座って食べる（部屋のお膳のかわりに、動作に合わせたお膳を使う）
-      const back = pl.position.clone(), room = it.room.userData.meal;
-      if (M === COMMONER_GIRL || M === COMMONER_BOY || M === THE_KING) pl.rotation.y = 0;   // 庶民の家は手前に壁がないので、奥の壁を背にして座る
+      const back = pl.position.clone(), room = M.mealSet ? (it.room.userData.sets || {})[M.mealSet] : it.room.userData.meal;
+      if (M === COMMONER_GIRL || M === COMMONER_BOY || M === YANGBAN_LADY || M === THE_KING) pl.rotation.y = 0;   // 庶民の家は手前に壁がないので、奥の壁を背にして座る
       const at = it.morning && it.morning.spots.mealAt;
       if (at) pl.position.set(at.x - Math.sin(pl.rotation.y) * M.sit, M.mealY || 0, at.z - Math.cos(pl.rotation.y) * M.sit);
       if (room) room.visible = false;
@@ -1249,19 +1254,24 @@ class Game {
         set.visible = false;
         extras.push({ obj: { parent: null }, end: () => { set.visible = true; } });
       }
-    } else if (act === 'direct') {
+    }
+    if (act === 'direct') {
       // 안채で使用人に指図する：使用人がおじぎをして、かごを運んでいく
       const sv = buildCharacter(NPC_LOOKS.villager);
       sv.position.set(pl.position.x + fxv * 1.5, 0, pl.position.z + fzv * 1.5);
       sv.rotation.y = pl.rotation.y + Math.PI;
       const bk = mesh(smoothLathe([[0.001, 0], [0.2, 0], [0.26, 0.14], [0.27, 0.16], [0.001, 0.05]], 20, 6, 'sbask'), mat(0xc8a46e));
-      bk.position.set(0, 1.55, 0); sv.add(bk);
+      bk.position.set(0, 1.5, 0); sv.add(bk);
       SC.add(sv);
+      if (sv.userData.head) { sv.updateWorldMatrix(true, true); sv.userData.head.attach(bk); }   // おじぎのとき、かごだけ宙に残らないように
+      const T = scene ? 2.9 : 1.1;     // 指図を聞いてから、おじぎをして行く時刻
       extras.push({ obj: sv, tick: (t) => {
         const a = sv.userData.anim;
-        if (t < 1.1) { a.bow = Math.sin(Math.min(1, t / 1.1) * Math.PI); animateCharacter(sv, 0.016, 0); }
+        if (t < T) { a.bow = Math.sin(Math.min(1, Math.max(0, (t - T + 1.1) / 1.1)) * Math.PI) * 0.35; animateCharacter(sv, 0.016, 0); }
         else { a.bow = 0; sv.rotation.y = pl.rotation.y + Math.PI / 2; sv.position.x += Math.cos(pl.rotation.y) * 0.035; sv.position.z -= Math.sin(pl.rotation.y) * 0.035; animateCharacter(sv, 0.016, 0.8); }
       } });
+    } else if (scene && isMan(pl)) {
+      // 場面の道具だけを使う
     } else if (act === 'jar' && face) {
       // 甕のふたを持ち上げて、横に置く
       const lid = mesh(smoothLathe([[0.001, 0.08], [0.06, 0.08], [0.07, 0.05], [0.24, 0.03], [0.28, 0], [0.26, -0.01], [0.001, 0.02]], 24, 6, 'jlid2'), mat(0x8a5a3a, { roughness: 0.4 }));
