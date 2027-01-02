@@ -108,11 +108,12 @@ function yangbanColliders(w) {
   for (const x of [X0, X1]) box(x - 0.6, x + 0.6, YS - 0.6, YS + 0.6, 3);
   // 庭の物
   prop(17.35, 23.25, -5.1, -2.7, 1.3, 'jar');                     // 甕置き場
-  circle(16, -11.6, 1.05, 1, 'stone');                           // 井戸
+  circle(16, -11.6, 1.72, 1, 'stone');                           // 井戸
   for (const s of [-1, 1]) w.collide(toX(16) + s * 0.9, toZ(-11.6), 0.2, 0.4, 2.4, 0, 'pillar');
   prop(21, 22.8, 7.1, 8.1, 1, 'stone');                           // 外のかまど
   prop(-15.75, -13.65, 3.95, 5.45, 1.2, 'jar');
   prop(2.0, 3.8, 0.9, 1.5, 1.7, 'fence'); prop(-8.1, -6.3, -13.9, -13.3, 1.7, 'fence');   // 物干し
+  for (const [x, z, r] of [[-67, 9.85, 0.5], [-58.9, -16.5, 0.45], [-19.8, 10.05, 0.45], [-38.35, -8.35, 0.4], [-49.25, 6.2, 0.35], [-66.95, 1.8, 0.5], [-49.6, 2.8, 0.35], [-35.85, -8.7, 0.25]]) w.collideCircle(x, z, r, 0.6, 'rock');   // 庭石
   for (const [x, y, r] of [[-6, -11, 0.35], [-10, -13.4, 0.5], [4.6, 0.6, 0.45], [-15.6, -13.3, 0.45], [9.2, -15, 0.85], [20.2, -15.2, 0.3], [17.6, -12.4, 0.25], [14.3, -12.2, 0.35], [-19.3, -3.6, 0.5]]) circle(x, y, r, 0.9, 'jar');
   // 畑の柵：北側の口から入れる
   const FX0 = FIELD_X - 24.9, FX1 = FIELD_X - 6.4, FZ0 = FIELD_Z + 28.7, FZ1 = FIELD_Z + 54.6;
@@ -125,13 +126,14 @@ function yangbanColliders(w) {
 // 間仕切りと前の壁（x0, x1, z0, z1）。家具の当たり判定は書き出したデータにある
 const WALLS = {
   yangban: [[-3.08, -2.8, -3.36, 1.76], [2.8, 3.08, -3.36, 1.76], [-7.56, -6.02, 1.6, 1.76], [-4.48, -2.8, 1.6, 1.76], [-2.8, -1.01, 1.6, 1.76], [1.01, 2.8, 1.6, 1.76], [2.8, 4.48, 1.6, 1.76], [6.02, 7.56, 1.6, 1.76]],
-  anchae: [[-5.74, -5.46, -3.64, 1.82], [-0.7, -0.42, -3.64, 1.82], [6.3, 6.58, -3.64, 1.82], [-5.6, -4.34, 1.74, 1.9], [-1.82, -0.56, 1.74, 1.9]],
+  anchae: [[-5.74, -5.46, -3.64, 1.82], [-0.7, -0.42, -3.64, 1.82], [6.3, 6.58, -3.64, 1.82], [-5.6, -4.17, 1.74, 1.9], [-1.99, -0.56, 1.74, 1.9], [-0.56, 1.4, 1.74, 1.9], [4.48, 6.44, 1.74, 1.9], [6.44, 7.87, 1.74, 1.9], [10.05, 11.48, 1.74, 1.9]],
   haengnang: [[-4.76, -4.48, -2.52, 1.26], [-0.14, 0.14, -2.52, 1.26], [4.48, 4.76, -2.52, 1.26]],
   bakkat: [[-0.14, 0.14, -2.52, -0.56]],
 };
 // 舎廊채：両班男性の仕事の道具（man-sets.js）を置く所 [x0, x1, z0, z1]。もとの机や座布団はしまう
 // 안채：両班の女性の道具を置く所（大庁と、そのとなりの部屋の文机）
-const CLEAR = { anchae: [[-0.35, 5.1, -3.45, 1.3], [5.1, 6.15, -2.75, 1.3], [-3.9, -1.7, -1.4, 0.4]], yangban: [[-7.0, -3.3, -1.5, 1.1], [-1.6, 2.35, -1.7, -0.1], [3.15, 7.1, -2.0, 0.9]] };
+const CLEAR = { anchae: [[-0.35, 5.1, -3.45, 1.3], [5.1, 6.15, -2.75, 1.3], [-3.9, -1.7, -1.4, 0.4]], yangban: [[-7.0, -3.3, -1.38, 1.1], [-1.6, 2.35, -1.7, -0.1], [3.15, 7.1, -2.0, 0.9]] };
+const CLEAR_TOP = 1.75;   // しまう物の高さ（立てた屏風の上のふちまで）。低いと、ふちだけが宙に残る
 function clear(g, areas) {
   g.updateMatrixWorld(true);
   const v = new THREE.Vector3();
@@ -142,7 +144,7 @@ function clear(g, areas) {
       let hit = false;
       for (let k = 0; k < 3 && !hit; k++) {
         v.fromBufferAttribute(pos, ix.getX(i + k)).applyMatrix4(o.matrixWorld);
-        hit = v.y > 0.012 && v.y < 1.2 && areas.some(([x0, x1, z0, z1]) => v.x > x0 && v.x < x1 && v.z > z0 && v.z < z1);
+        hit = v.y > 0.012 && v.y < CLEAR_TOP && areas.some(([x0, x1, z0, z1]) => v.x > x0 && v.x < x1 && v.z > z0 && v.z < z1);
       }
       if (!hit) keep.push(ix.getX(i), ix.getX(i + 1), ix.getX(i + 2));
     }
@@ -151,10 +153,11 @@ function clear(g, areas) {
     o.geometry.setIndex(keep);
   });
 }
-// 物を少し動かす：部屋の [x0, x1, z0, z1] にまるごと入っている形を、z の向きに dz だけ
+// 物を少し動かす：部屋の [x0, x1, z0, z1] にまるごと入っている形を、x に dx、z に dz だけ
 // 祠堂：前の小さな台は、両班男性が礼をするときに頭が当たらないよう、供え物の台に寄せる
-const SHIFT = { sadang: { area: [-0.45, 0.45, 0.7, 1.2], dz: -0.24 } };
-function shift(g, { area: [x0, x1, z0, z1], dz }) {
+const SHIFT = { sadang: { area: [-0.45, 0.45, 0.7, 1.2], dx: 0, dz: -0.24 },
+  ykitchen: { area: [-1.3, -0.3, -0.95, 0.15], dx: -1.2, dz: 0 } };   // 台所の桶：かまどの前を通れるように、左へ
+function shift(g, { area: [x0, x1, z0, z1], dx, dz }) {
   g.updateMatrixWorld(true);
   const v = new THREE.Vector3(), inside = () => v.x > x0 && v.x < x1 && v.z > z0 && v.z < z1 && v.y < 1.2;
   g.traverse((o) => {
@@ -167,8 +170,24 @@ function shift(g, { area: [x0, x1, z0, z1], dz }) {
     if (!move.size) return;
     o.geometry = o.geometry.clone();
     const to = o.geometry.attributes.position, inv = o.matrixWorld.clone().invert();
-    for (const j of move) { v.fromBufferAttribute(pos, j).applyMatrix4(o.matrixWorld); v.z += dz; v.applyMatrix4(inv); to.setXYZ(j, v.x, v.y, v.z); }
+    for (const j of move) { v.fromBufferAttribute(pos, j).applyMatrix4(o.matrixWorld); v.x += dx; v.z += dz; v.applyMatrix4(inv); to.setXYZ(j, v.x, v.y, v.z); }
   });
+}
+// 部屋の前の引き戸：ふだんは閉まっていて、人が近づくと、まん中の2枚が左右へ滑って開く [名前, 真ん中の x, 1枚の幅]
+const AUTO_DOORS = { anchae: { z: 1.82, list: [['ko', -3.08, 1.085], ['dae', 2.94, 1.54], ['up', 8.96, 1.085]] } };
+function autoDoors(id, key, front) {
+  const A = AUTO_DOORS[id];
+  return !A ? null : A.list.map(([n, x, w]) => {
+    const leaves = ['L', 'R'].map((s) => { const g = group(`idoor_${key}_${n}_${s}`, { cast: false }); front.add(g); return g; });
+    return { x, z: A.z, w, leaves, open: 0 };
+  });
+}
+function moveDoors(doors, p, dt) {
+  for (const d of doors) {
+    const near = Math.abs(p.x - d.x) < d.w + 0.5 && Math.abs(p.z - d.z) < 1.15;
+    d.open += ((near ? 1 : 0) - d.open) * Math.min(1, dt * 7);
+    d.leaves.forEach((g, i) => { g.position.x = (i ? 1 : -1) * d.open * d.w * 0.94; g.position.z = -0.09 * Math.min(1, d.open * 4); });
+  }
 }
 const WALK_OVER = ['米の籠', '硯', '針箱', '針山', '本', '桶'];
 // rooms: 原点は部屋の真ん中の床、奥が -z。morning=true のときは、朝の布団とお膳を置く所の家具をしまう
@@ -185,9 +204,10 @@ function yangbanRoom(id, morning) {
   if (S) shift(g, S);
   const front = group('front_' + key, { cast: false }), ceil = group('ceil_' + key, { cast: false });
   g.add(front, ceil);
+  g.userData.autoDoors = autoDoors(id, key, front);
   const cols = META.cols[key].filter(([n, m]) => !(m && morning) && !WALK_OVER.includes(n)).map((c) => c.slice(2)).filter(([x0, x1, z0, z1]) => !areas.some((a) => (x0 + x1) / 2 > a[0] && (x0 + x1) / 2 < a[1] && (z0 + z1) / 2 > a[2] && (z0 + z1) / 2 < a[3])).concat(WALLS[id] || [])
-    .map((c) => (S && c[0] > S.area[0] && c[1] < S.area[1] && c[2] > S.area[2] && c[3] < S.area[3] ? [c[0], c[1], c[2] + S.dz, c[3] + S.dz] : c));
+    .map((c) => (S && c[0] > S.area[0] && c[1] < S.area[1] && c[2] > S.area[2] && c[3] < S.area[3] ? [c[0] + S.dx, c[1] + S.dx, c[2] + S.dz, c[3] + S.dz] : c));
   return { group: g, front, ceil, w: info.w, d: info.d, h: info.hc, cols };
 }
 
-export { buildYangban, yangbanRoom };
+export { buildYangban, yangbanRoom, moveDoors };

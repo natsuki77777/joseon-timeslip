@@ -104,7 +104,7 @@ const BUILDINGS = [
   { id: 'yangban', name: 'bld_yangban', x: -57.1, z: 10, r: 2.8, kind: 'enter', interior: 'yangban', host: 'scholar', exp: { cls: 'yangban', n: 2 }, exit: { x: -57.1, z: 11.5 } },
   { id: 'anchae', name: 'bld_anchae', x: -32.8, z: -12.7, r: 2.8, kind: 'enter', interior: 'anchae', host: 'lady', exit: { x: -32.8, z: -11.3 } },
   { id: 'ykitchen', name: 'bld_ykitchen', x: -17.6, z: -13.6, r: 2.4, kind: 'enter', interior: 'ykitchen', host: 'villager', exit: { x: -17.6, z: -12.6 } },
-  { id: 'sadang', name: 'bld_sadang', x: -55.3, z: -17.7, r: 2.8, kind: 'enter', interior: 'sadang', host: 'scholar', exit: { x: -55.3, z: -16 } },
+  { id: 'sadang', name: 'bld_sadang', x: -55.3, z: -17.7, r: 2.8, kind: 'enter', interior: 'sadang', host: null, exit: { x: -55.3, z: -16 } },
   { id: 'ystore', name: 'bld_ystore', x: -63.8, z: -9.1, r: 2.4, kind: 'enter', interior: 'ystore', host: 'farmer', exit: { x: -63.8, z: -8 } },
   { id: 'gwang', name: 'bld_gwang', x: -25.1, z: -7.1, r: 2.2, kind: 'enter', interior: 'gwang', host: 'villager', exit: { x: -26.1, z: -7.1, yaw: -Math.PI / 2 } },
   { id: 'bakkat', name: 'bld_bakkat', x: -40.4, z: -7.2, r: 2.2, kind: 'enter', interior: 'bakkat', host: 'villager', exit: { x: -39.4, z: -7.2, yaw: Math.PI / 2 } },

@@ -9,7 +9,9 @@ const { META, group } = library(HOUSE);
 
 // ---- 座標 ----
 // 書き出した形（x=東, y=北、ゲームの人物の大きさにそろえた m）から、ゲームの座標（x=東, z=南）へ。K は図面の m からの倍率
-const OX = 23.5, OZ = 41.5, K = 0.92;
+// 高さ H(z) は、床・戸・軒・棟がほかの家とそろうように決めてある（gexp.py の ZM）
+const OX = 23.5, OZ = 41.5, K = META.KO;
+const H = (z) => { const L = META.zm; let i = 0; while (i < L.length - 2 && z > L[i + 1][0]) i++; const [a, p] = L[i], [b, q] = L[i + 1]; return p + (q - p) * (z - a) / (b - a); };
 const toX = (x) => OX + x * K, toZ = (y) => OZ - y * K;
 
 // ---------------- 外観 ----------------
@@ -33,9 +35,9 @@ function buildCommonerHouse(world) {
   }
   world.dynamic.add(g);
   (world.doors || (world.doors = {})).house = { group: g, leaves, open: 0, target: 0, closeAt: 0 };
-  world.sign('초가 草家', toX(3.45), 3.55, toZ(-1.42), 0);
+  world.sign('초가 草家', toX(3.45), H(3.86), toZ(-1.42), 0);
   // 煙突の煙（場所は world.js の mergeStatic でまとめて作る煙と同じ）
-  world.group.add(buildSteam([[toX(-9.67), 2.75, toZ(-0.35), 0.34, 2.8, 0.55]]));
+  world.group.add(buildSteam([[toX(-9.67), H(2.99), toZ(-0.35), 0.31, 2.8, 0.55]]));
   colliders(world);
 }
 
@@ -46,17 +48,19 @@ function colliders(w) {
   const floor = (x0, x1, y0, y1, h) => w.addFloor(toX(x0), toX(x1), toZ(y1), toZ(y0), h);
   const circle = (x, y, r, h, tag) => w.collideCircle(toX(x), toZ(y), r * K, h, tag);
   const roof = (x0, x1, y0, y1, h0, h1) => (w.roofBoxes || (w.roofBoxes = [])).push({ x0: toX(x0), x1: toX(x1), z0: toZ(y1), z1: toZ(y0), y0: h0, y1: h1 });
-  box(-7.5, -2.8, -1.5, 4.5, 3.4);              // 台所（縁側の前の線まで）
-  box(-2.8, 6.3, -0.15, 4.6, 4.6);              // 居室と収納
+  box(-7.5, -2.8, -1.5, 4.5, 2.8);              // 台所（縁側の前の線まで）
+  box(-2.8, 6.3, -0.15, 4.6, 4);              // 居室と収納
   box(5.93, 6.25, -1.4, -0.1);                  // 縁側の東の端の壁
   // 縁側：まん中の踏み石から上がる
   floor(-2.8, 6.0, -1.42, 0, FL);
   const step = (yA, yB, hA, hB) => w.addRamp(toX(-1.41), toX(1.92), toZ(yA), toZ(yB), hA, hB);
-  step(-2.55, -2.25, 0, 0.36); step(-2.25, -1.9, 0.36, 0.36); step(-1.9, -1.7, 0.36, 0.77); step(-1.7, -1.6, 0.77, 0.77); step(-1.6, -1.38, 0.77, FL);
+  const s1 = H(0.39), s2 = H(0.84);
+  step(-2.55, -2.25, 0, s1); step(-2.25, -1.9, s1, s1); step(-1.9, -1.7, s1, s2); step(-1.7, -1.6, s2, s2); step(-1.6, -1.38, s2, FL);
   box(-2.8, -1.45, -2.3, -1.3, FL, 'terrace'); box(1.96, 5.93, -1.46, -1.3, FL, 'terrace'); box(1.96, 3.6, -2.3, -1.46, 0.5, 'terrace');
   circle(6.05, -1.25, 0.5, 1, 'pillar');
-  roof(-8.3, -2.9, -2.2, 5.1, 2.9, 4.9);
-  roof(-4.1, 7.35, -2.4, 5.35, 4.2, 7.6);
+  w.collideCircle(29, 42.5, 0.45, 1, 'pillar');
+  roof(-8.3, -2.9, -2.2, 5.1, H(3.15), H(5.33));
+  roof(-4.1, 7.35, -2.4, 5.35, H(4.57), H(8.2));
   // 煙突・煙道・甕・臼・桶
   circle(-9.67, -0.35, 0.95, 3, 'pillar'); box(-9, -7.4, -0.75, 0.15, 2, 'pillar');
   for (const [x, y, r] of [[-7.81, -2.15, 0.56], [-6.87, -2.55, 0.42], [-6.17, -2.45, 0.32]]) circle(x, y, r, 1.2, 'jar');

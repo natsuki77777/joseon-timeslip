@@ -13,7 +13,7 @@ import { lookFor } from './data.js';
 // 予定表の種類 → 人物、仕事の部屋 room、寝起きする部屋 home、布団の位置、仕事の種類ごとの場面の名前
 // （両班男性の祖先への礼は祠堂の中の祭壇に向かって行うので、何も置かない）
 const MEN = {
-  yangban_m: { man: YANGBAN, cls: 'yangban', room: 'yangban', home: 'yangban', bed: [3.95, -0.75], scenes: { read: 'read', poem: 'poem', greet: 'guest', inspect: 'land', eat: 'meal' } },
+  yangban_m: { man: YANGBAN, cls: 'yangban', room: 'yangban', home: 'yangban', bed: [3.85, -0.75], scenes: { read: 'read', poem: 'poem', greet: 'guest', inspect: 'land', eat: 'meal' } },
   // 両班の女性。仕事の道具は、みな안채に置いておく。breakfast: 朝ご飯も、夕食のお膳で食べる（朝の礼は祠堂の中、家の指図は안채の前で行うので、何も置かない）
   yangban: { man: YANGBAN_WOMAN, cls: 'yangban', sex: 'f', breakfast: true, room: [], home: 'anchae', bed: [-8.9, -1.0], scenes: { greet: 'guest', account: 'desk', rite: 'rite', eat: 'meal' } },
   jungin_m: { man: CHUNGIN, cls: 'jungin', room: 'interp', home: 'janchae', bed: [-3.7, -1.9], scenes: { docs: 'docs', envoy: 'envoy', trade: 'market', brief: 'report', eat: 'meal' } },
@@ -76,19 +76,20 @@ function placeManSets(role, room, home_ = false) {
 }
 
 // 道具が床をふさいでいる所（高さ 0.2〜1m）を、小さなますに分けて調べ、横に続くますを1つの四角にまとめる。人が囲まれて座る場面でも、まわりを歩けるように
-function footprint(g, S = 0.16) {
+// lo: これより低い物（敷物・座布団）は数えない。skip(物): 数えない物
+function footprint(g, S = 0.16, { lo = 0.2, hi = 1, skip = () => false } = {}) {
   const cells = new Set(), A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), q = new THREE.Vector3();
   g.traverse((o) => {
-    if (!o.isMesh) return;
-    for (let p = o; p; p = p.parent) if (g.userData.people.includes(p) || !p.visible) return;
+    if (!o.isMesh || !o.geometry.index) return;
+    for (let p = o; p; p = p.parent) if ((g.userData.people || []).includes(p) || !p.visible || skip(p)) return;
     const pos = o.geometry.attributes.position, ix = o.geometry.index.array;
     for (let i = 0; i < ix.length; i += 3) {
       A.fromBufferAttribute(pos, ix[i]).applyMatrix4(o.matrixWorld); B.fromBufferAttribute(pos, ix[i + 1]).applyMatrix4(o.matrixWorld); C.fromBufferAttribute(pos, ix[i + 2]).applyMatrix4(o.matrixWorld);
-      if (Math.max(A.y, B.y, C.y) < 0.2 || Math.min(A.y, B.y, C.y) > 1) continue;
+      if (Math.max(A.y, B.y, C.y) < lo || Math.min(A.y, B.y, C.y) > hi) continue;
       const n = Math.ceil(Math.max(A.distanceTo(B), B.distanceTo(C), C.distanceTo(A)) / S) + 1;
       for (let a = 0; a <= n; a++) for (let b = 0; b <= n - a; b++) {
         q.set(0, 0, 0).addScaledVector(A, a / n).addScaledVector(B, b / n).addScaledVector(C, 1 - (a + b) / n);
-        if (q.y > 0.2 && q.y < 1) cells.add(Math.floor(q.x / S) + ',' + Math.floor(q.z / S));
+        if (q.y > lo && q.y < hi) cells.add(Math.floor(q.x / S) + ',' + Math.floor(q.z / S));
       }
     }
   });
@@ -110,4 +111,4 @@ function kingBreakfast() {
   return g;
 }
 
-export { MEAL_SIT, kingBreakfast, MEN, manRoomRole, sexOf, placeManSets };
+export { MEAL_SIT, kingBreakfast, MEN, manRoomRole, sexOf, placeManSets, footprint };

@@ -7,6 +7,7 @@ import { startScene, stopScene, sceneLength, princessBed, SLEEP } from './prince
 import { World } from './world.js';
 import { buildInterior, addMorning, softQuilt, gardenLight, ROOM } from './interiors.js';
 import { palaceLight } from './palace.js';
+import { moveDoors } from './yangban.js';
 import { buildMeal } from './meals.js';
 import { CollisionSystem, DynamicCollider, buildDebugView } from './collision.js';
 import { Multiplayer } from './multiplayer.js';
@@ -629,8 +630,9 @@ class Game {
     scene.add(g);
     seeThrough(g, Object.values(sets || {}));
     if (ROOM_STEAM[b.interior]) scene.add(this.roomSteam = buildSteam(ROOM_STEAM[b.interior]));
-    const host = new Npc({ role: b.host, x: g.userData.host.x, z: g.userData.host.z, fixed: true, yaw: 0 }, { resolve() {}, move() {} });
-    scene.add(host.model);
+    // host が null の建物（祠堂）には、だれもいない
+    const host = new Npc({ role: b.host || 'scholar', x: g.userData.host.x, z: g.userData.host.z, fixed: true, yaw: 0 }, { resolve() {}, move() {} });
+    if (b.host) scene.add(host.model); else host.model.position.set(1000, 0, 1000);
     if (this.role === 'royal_m' && b.interior === 'daebi') host.model.visible = false;   // 王の時は、座にすわった大妃がいる
     const iPlayer = buildCharacter(b.home && !b.night ? sleepLook(lookFor(this.cls, this.gender)) : lookFor(this.cls, this.gender));
     iPlayer.position.copy(g.userData.spawn);
@@ -652,7 +654,7 @@ class Game {
     // 室内の当たり判定：壁と家具を Static Collider に、案内役も動かない円として登録
     const collision = new CollisionSystem();
     for (const c of g.userData.colliders) collision.box((c.x0 + c.x1) / 2, (c.z0 + c.z1) / 2, c.x1 - c.x0, c.z1 - c.z0, 3, 0, 'furniture');
-    collision.circle(g.userData.host.x, g.userData.host.z, 0.35, 2, 'npc');
+    if (b.host) collision.circle(g.userData.host.x, g.userData.host.z, 0.35, 2, 'npc');
     this.interior = { b, scene, room: g, host, player: iPlayer, colliders: g.userData.colliders, collision, iSun, iHemi, lamp, ownBed, spots };
     // 部屋の中の仕事の場所（床の輪）
     const iring = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.72, 40), new THREE.MeshBasicMaterial({ color: 0xf6a96b, transparent: true, opacity: 0.85, depthWrite: false }));
@@ -1972,6 +1974,7 @@ class Game {
     it.player.userData.indoors = true;     // 中人男性は、部屋の中では帽子をぬぐ
     this.tickTime(dt);
     if (!it.collider) it.collider = new DynamicCollider(0.45, 'player');
+    if (it.room.userData.autoDoors) moveDoors(it.room.userData.autoDoors, it.player.position, dt);
     if (this.action) {
       this.updateOwnRoom();
       if (it.ring) it.ring.visible = false;
