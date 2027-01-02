@@ -778,8 +778,13 @@ class World {
   }
 
   // カメラが建物に埋まらないよう、視線上の最初の箱までの距離を返す
-  cameraClamp(from, to) {
-    let best = this.collision.raycast(from, to, 2);
+  // カメラから人物までのあいだに、建物・屋根・塀がないか（木と柱は数えない）
+  viewClear(from, to) {
+    const len = Math.hypot(to.x - from.x, to.y - from.y, to.z - from.z);
+    return this.cameraClamp(from, to, ['tree', 'pillar', 'jar', 'rock']) >= len - 0.05;
+  }
+  cameraClamp(from, to, skip = []) {
+    let best = this.collision.raycast(from, to, 2, skip);
     const d = { x: to.x - from.x, y: to.y - from.y, z: to.z - from.z };
     const len = Math.hypot(d.x, d.y, d.z) || 1;
     for (const b of this.roofBoxes || []) {

@@ -20,7 +20,7 @@ const TASKS = {
   royal_m: [
     { block: 0, at: [0, -79.1], act: 'munan', face: [0, -90], inside: 'daebi', inAt: [0, 0.75], inFace: [0, -2.9], inCam: [0.15, 1, 0.5, 6.2, 2.1, 0.75] },
     { block: 1, at: [-31.8, -47.4], act: 'read', face: [-31.8, -40], inside: 'study', inAt: [-3.7, -2.39], inFace: [0, -2.39], mark: [-2.2, -2.1], inCam: [1, -0.5, 0.45, 3.9, 0.4, 0.8] },
-    { block: 2, at: [0, -56.3], act: 'court', face: [0, -40], inside: 'hall', inAt: [0, -3.45], inFace: [0, 3], mark: [0, 0.9], inCam: [1, 0.25, 0.22, 7.2, 0.8, 2.0] },
+    { block: 2, at: [0, -56.3], act: 'court', face: [0, -40], inside: 'hall', inAt: [0, -3.45], inFace: [0, 3], mark: [0, 0.9], inCam: [1, 0.05, 0.45, 6.4, 3.0, 1.0] },
     { block: 3, at: [-26.9, -70.1], act: 'lunch', face: [-26.9, -60], inside: 'chimjeon', inAt: [2.2, -1.57], inFace: [2.2, 3], inCam: [0.9, -0.5, 0.6, 4.1, 0.5, 0.85] },
     { block: 4, at: [-26.9, -70.1], act: 'doc', face: [-26.9, -60], inside: 'chimjeon', inAt: [0, 1.67], inFace: [0, -3], inCam: [0.9, 0.6, 0.55, 4.1, 0.5, 0.85] },
     { block: 5, at: [0, -47.5], act: 'gift', face: [0, -40], inCam: [1, 0.15, 0.2, 4.2, 0.3, 0.8] },
@@ -71,7 +71,7 @@ const TASKS = {
   // 庶民の女性
   commoner: [
     { block: 0, at: [24.1, 44.6], act: 'fire', face: [24.1, 41], inside: 'house', inAt: [-7.06, 1.42], inFace: [-6.31, 2.42], inCam: [0.15, 1, 0.45], then: { inAt: [-5.6, 0.2], inFace: [-5.6, 3], inCam: [0.45, 1, 0.6, 2.9, 0.35, 0.4], via: [[-6.4, 0.6]] } },
-    { block: 1, at: [6, 38.53], act: 'wash', face: [6, 39.6], inCam: [0.55, 1, 0.5, 3.9, 0.5, 0.7], then: { inAt: [7.6, 41.2], inFace: [7.6, 45], inCam: [0.9, 0.6, 0.5], via: [[7.4, 38.9]] } },
+    { block: 1, at: [6, 38.53], act: 'wash', face: [6, 39.6], inCam: [0.55, 1, 0.5, 3.9, 0.5, 0.7], then: { inAt: [7.6, 41.2], inFace: [7.6, 45], inCam: [0.9, -0.6, 0.5], via: [[7.4, 38.9]] } },
     { block: 2, at: [24.1, 44.6], act: 'loom', face: [24.1, 41], inside: 'house', inAt: [-1.6, 0.1], inFace: [-1.6, 0.8], inCam: [0.05, 1, 0.5, 3.1] },
     { block: 3, at: [-7.9, 34.7], act: 'eat', face: [-4, 36.5], inCam: [1, -0.5, 0.45, 3.9, 0.3, 0.7] },
     { block: 4, at: [32.2, 18.55], act: 'sell', face: [32.2, 27], inCam: [1, 0.35, 0.22] },

@@ -188,13 +188,13 @@ class CollisionSystem {
     return pos;
   }
   // カメラ用：from→to の線上で最初に当たる距離
-  raycast(from, to, minH = 2) {
+  raycast(from, to, minH = 2, skip = []) {
     const dir = { x: to.x - from.x, y: to.y - from.y, z: to.z - from.z };
     const len = Math.hypot(dir.x, dir.y, dir.z);
     dir.x /= len; dir.y /= len; dir.z /= len;
     let best = len;
     for (const c of this.statics) {
-      if (c.h < minH) continue;
+      if (c.h < minH || skip.includes(c.tag)) continue;
       const t = c.raycast(from, dir, best);
       if (t > 0.3 && t < best) best = t;
     }
