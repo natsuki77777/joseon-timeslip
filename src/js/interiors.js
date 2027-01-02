@@ -6,7 +6,7 @@ import { NPC_LOOKS } from './data.js';
 import { palaceRoom } from './palace.js';
 import { yangbanRoom } from './yangban.js';
 import { chunginRoom } from './chungin-house.js';
-import { manRoomRole, placeManSets } from './man-sets.js';
+import { MEN, manRoomRole, placeManSets } from './man-sets.js';
 
 const W = 12, D = 9, H = 3.4;
 
@@ -502,8 +502,8 @@ const YANGBAN_ROOMS = {
 const CHUNGIN_ROOMS = {
   interp: { host: [-2.7, 0.9], lamps: [[-3.5, -2.3], [2.4, 0.4]], extra: [] },
   janchae: { host: [2.1, 2.3], lamps: [[-7.4, 1.9], [0.95, 1.4], [5, -1]], extra: [], door: -4.13 },
-  jkitchen: { host: [0.5, -0.9], hostF: [2.5, 1.2], lamps: [[-1.8, -1], [1.4, 0]], extra: [], door: -0.84 },
-  jstore: { host: [0.5, -0.9], hostF: [0, -1.15], lamps: [[-1.5, -0.5], [1.5, -0.5]], extra: [] },
+  jkitchen: { host: [0.5, -0.9], hostF: [0.6, -2.3], lamps: [[-1.8, -1], [1.4, 0]], extra: [], door: -0.84 },
+  jstore: { host: [0.5, -0.9], lamps: [[-1.5, -0.5], [1.5, -0.5]], extra: [] },
 };
 function buildPalaceRoom(type, home, role) {
   if (type === 'yangban') home = false;   // 舎廊채は、朝も昼も同じ家具
@@ -563,6 +563,9 @@ function buildPalaceRoom(type, home, role) {
     const M = placeManSets(owner, type);
     g.add(M.group);
     g.userData.sets = M.sets;
+    // 料理のあいだは釜のふたを取り、生活用品の整理のあいだは裁縫台の布を場面の布と入れかえる
+    const own = g.userData.own;
+    if (MEN[owner].own && own) for (const [scene, n] of [['cook', 'lid'], ['tids', 'cloth']]) if (own[n]) { own[n].userData.people = []; M.sets[scene] = own[n]; }
     g.userData.owner = owner;
     g.userData.colliders.push(...M.cols.map(([x0, x1, z0, z1]) => ({ x0, x1, z0, z1, h: 0 })));
   }
