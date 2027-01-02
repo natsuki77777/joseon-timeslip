@@ -4,6 +4,8 @@ import { getLang } from './i18n.js';
 const ja = {
   official: ['朝は正殿の前で「朝参」があります。品階石の前に、位の順に並ぶのです。', '私は文班なので東側に立ちます。武班は西側です。両班という言葉はここから来ました。'],
   cook: ['王様のお食事は「水剌」と呼びます。水剌床には12品のおかずが並びますよ。', '尚宮が先に味見をして、毒や傷みがないか確かめてから王様にお出しします。'],
+  naesi: ['内侍は「内侍府」という役所に属します。王の命令を伝えるのも私たちの務めです。', '宮中の食べ物を見守り、宮殿の門の番や掃除もいたします。'],
+  subok: ['守僕は、先祖をまつる場所や王の墓で、祭礼の手伝いと掃除を受けもちます。', '「守僕」というよび名は、世宗大王の時代の1438年に決まりました。'],
   courtlady: ['宮女は小さいころから宮廷に入り、仕事や礼儀を学びます。', '寝殿のオンドルの火を絶やさないようにするのも大切な仕事です。'],
   guard: ['正門は王族と官僚のための門です。勝手に入ってはいけません。', '夜は交代で門を守ります。都の門は夜になると閉まるのです。'],
   scholar: ['科挙の文科に合格すると官僚になれます。最後の殿試は王様の前で行われるのです。', '舎廊채では友と儒学を語り、詩を作ります。'],
@@ -21,6 +23,8 @@ const ja = {
 const ko = {
   official: ['아침에는 정전 앞에서 「조참」이 있어요. 품계석 앞에 품계 순서대로 서지요.', '저는 문반이라 동쪽에 서요. 무반은 서쪽이고요. 양반이라는 말은 여기서 왔어요.'],
   cook: ['임금님의 식사는 「수라」라고 불러요. 수라상에는 반찬 12가지가 올라가요.', '상궁이 먼저 맛을 보고 독이나 상한 데가 없는지 확인한 뒤 올려요.'],
+  naesi: ['내시는 「내시부」라는 관청에 속해요. 왕명을 전하는 것도 저희 일이지요.', '궁궐의 음식을 살피고, 궐문을 지키고 청소하는 일도 해요.'],
+  subok: ['수복은 조상을 모신 사당이나 왕릉에서 제사 일을 돕고 청소를 맡아요.', '「수복」이라는 이름은 세종대왕 때인 1438년에 정해졌어요.'],
   courtlady: ['궁녀는 어릴 때 궁에 들어와 일과 예절을 배워요.', '침전의 온돌 불을 꺼뜨리지 않는 것도 중요한 일이에요.'],
   guard: ['정문은 왕실과 관리를 위한 문이에요. 함부로 들어오면 안 돼요.', '밤에는 교대로 문을 지켜요. 도성의 문은 밤이 되면 닫혀요.'],
   scholar: ['과거의 문과에 합격하면 관리가 될 수 있어요. 마지막 전시는 임금님 앞에서 치러요.', '사랑채에서 벗과 유학을 이야기하고 시를 지어요.'],
@@ -38,6 +42,8 @@ const ko = {
 const en = {
   official: ['Each morning there is a court assembly before the throne hall. We line up by rank at the pumgyeseok stones.', 'I am a civil official, so I stand on the east; military officials stand on the west. That is where the word yangban comes from.'],
   cook: ['The king’s meal is called sura. The surasang table holds twelve side dishes.', 'A court lady tastes the food first to check for poison or spoilage before it goes to the king.'],
+  naesi: ['Eunuchs belong to an office called the Naesibu. Delivering the king’s orders is one of our duties.', 'We also watch over the palace food, guard the palace gates and clean.'],
+  subok: ['Subok help with rites and cleaning at ancestral shrines and royal tombs.', 'The name “subok” was chosen in 1438, in the time of King Sejong.'],
   courtlady: ['Court ladies enter the palace young and learn their duties and manners.', 'Keeping the ondol fire in the sleeping hall burning is an important job.'],
   guard: ['The main gate is for the royal family and officials. No one may enter freely.', 'We guard the gate in shifts at night. The capital’s gates close after dark.'],
   scholar: ['Pass the civil exam of the gwageo and you become an official. The final round is held before the king.', 'In the sarangchae I discuss Confucian learning with friends and write poems.'],
@@ -55,6 +61,8 @@ const en = {
 const zh = {
   official: ['早上在正殿前有“朝参”。大家按品阶站在品阶石前。', '我是文班，所以站在东边；武班站在西边。“两班”这个词就是从这里来的。'],
   cook: ['王的饭叫“水剌”。水剌床上摆着12样小菜。', '尚宫先尝一尝，确认没有毒、没有变质，再端给王。'],
+  naesi: ['内侍属于叫“内侍府”的官署。传达王命也是我们的职责。', '我们还照看宫中的饮食，看守宫门，打扫宫殿。'],
+  subok: ['守仆在祠庙和王陵帮忙办祭礼、做打扫。', '“守仆”这个名称是1438年世宗大王时定下的。'],
   courtlady: ['宫女从小进宫，学习工作和礼仪。', '让寝殿温突的火不熄灭，也是重要的工作。'],
   guard: ['正门是王室和官员走的门，不能随便进去。', '晚上轮流守门。都城的城门到了晚上就会关闭。'],
   scholar: ['科举的文科考中了就能当官。最后的殿试在王的面前举行。', '我在舍廊채和朋友谈论儒学、作诗。'],
@@ -72,6 +80,8 @@ const zh = {
 const vi = {
   official: ['Mỗi sáng có buổi chầu trước chính điện. Chúng tôi đứng theo thứ bậc trước phẩm giai thạch.', 'Tôi là quan văn nên đứng phía đông; quan võ đứng phía tây. Từ yangban bắt nguồn từ đây.'],
   cook: ['Bữa ăn của vua gọi là sura. Mâm surasang có 12 món phụ.', 'Thượng cung nếm trước để xem có độc hay hỏng không rồi mới dâng vua.'],
+  naesi: ['Nội thị thuộc cơ quan gọi là Nội thị phủ. Truyền lệnh vua cũng là việc của chúng tôi.', 'Chúng tôi còn trông coi đồ ăn trong cung, canh cổng và quét dọn.'],
+  subok: ['Subok giúp việc tế lễ và quét dọn ở nơi thờ tổ tiên và lăng mộ hoàng gia.', 'Tên gọi “subok” được đặt năm 1438, thời vua Sejong.'],
   courtlady: ['Cung nữ vào cung từ nhỏ để học việc và lễ nghi.', 'Giữ lửa ondol trong tẩm điện không tắt cũng là việc quan trọng.'],
   guard: ['Cổng chính dành cho hoàng tộc và quan lại. Không được tự ý vào.', 'Ban đêm chúng tôi thay phiên canh cổng. Cổng kinh thành đóng khi trời tối.'],
   scholar: ['Đỗ văn khoa trong khoa cử là được làm quan. Vòng cuối điện thí diễn ra trước mặt vua.', 'Ở sarangchae tôi cùng bạn bàn Nho học và làm thơ.'],

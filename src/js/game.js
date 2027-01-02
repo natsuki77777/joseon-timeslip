@@ -2,6 +2,7 @@
 import * as THREE from '../lib/three.module.min.js';
 import { buildTextures, mat, mesh, smoothLathe, roundBox, cylinder, sphere, withDetail } from './geo.js';
 import { buildCharacter, animateCharacter, startEmote, attachEating } from './character.js';
+import { buildServant, servantSpeed, isBowing, RUN_SPEED } from './servants.js';
 import { startScene, stopScene, sceneLength, princessBed, SLEEP } from './princess.js';
 import { World } from './world.js';
 import { buildInterior, addMorning, softQuilt, gardenLight, ROOM } from './interiors.js';
@@ -120,7 +121,9 @@ class Input {
 class Npc {
   constructor(def, world) {
     this.def = def;
-    this.model = withDetail(0.55, () => buildCharacter(NPC_LOOKS[def.role]));
+    const servant = buildServant(def.role);      // 王宮の使用人（宮女・内侍・守僕）
+    this.servant = !!servant;
+    this.model = servant || withDetail(0.55, () => buildCharacter(NPC_LOOKS[def.role]));
     // 立ち止まっているときにする仕事（畑を耕す・料理をする・布を織る など）
     this.work = def.work || (def.seller ? 'offer' : NPC_WORK[def.role] || null);
     if (this.work === 'hoe' && !this.model.userData.farmer) {
@@ -191,7 +194,9 @@ class Npc {
     if (this.world.groundHeight) p.y = this.world.groundHeight(p.x, p.z);
     const toPlayer = Math.hypot(playerPos.x - p.x, playerPos.z - p.z);
     let speed = 0;
-    if (this.talking && this.talkFacing != null) {
+    if (this.servant && isBowing(this.model)) {
+      // お辞儀が終わるまで、その場を動かない
+    } else if (this.talking && this.talkFacing != null) {
       this.facing = this.talkFacing;
     } else if (toPlayer < 3 || this.talking) {
       // プレイヤーが近いと立ち止まって振り向く
@@ -203,6 +208,7 @@ class Npc {
           // 行き先は、物に重ならず、まっすぐ歩いて障害物に当たらない場所だけを選ぶ
           this.target = this.pickTarget();
           this.stuck = 0;
+          if (this.servant && this.target) this.pace = servantSpeed(Math.hypot(this.target.x - p.x, this.target.y - p.z));
           if (!this.target) this.wait = 1 + Math.random() * 2;
         }
       } else {
@@ -212,7 +218,7 @@ class Npc {
           this.target = null;
           this.wait = 2 + Math.random() * 4;
         } else {
-          const v = 1.6;
+          const v = this.servant ? this.pace : 1.6;
           // 前にほかの人がいたら、ぶつからないように待つ
           if (others) for (const o of others) {
             if (o === this || !o.model.visible) continue;
@@ -224,7 +230,7 @@ class Npc {
           this.world.move(p, (dx / d) * v * dt, (dz / d) * v * dt, this.collider.radius);
           if (before.distanceTo(p) < v * dt * 0.3) this.stuck += dt; else this.stuck = 0;
           this.facing = Math.atan2(dx, dz);
-          speed = 0.75;
+          speed = this.servant ? (v === RUN_SPEED ? 1.7 : 1) : 0.75;
         }
       }
     }
@@ -237,7 +243,7 @@ class Npc {
 }
 // 部屋の広さ（王宮の部屋は建物ごとに違う）
 const roomSize = (room) => (room && room.userData.size) || ROOM;
-const NPC_WORK = { farmer: 'hoe', cook: 'crouch', villager: 'weave', junginwoman: 'crouch', scholar: 'read', courtlady: 'hold' };
+const NPC_WORK = { farmer: 'hoe', villager: 'weave', junginwoman: 'crouch', scholar: 'read' };
 
 // 寝巻き（白い木綿の上下。冠や帽子はとる）
 function sleepLook(look) {
@@ -924,7 +930,7 @@ class Game {
     // 話している人の口を動かす（会話の文が出てから数秒）
     if (this.talkTarget && this.ui.isModalOpen()) {
       const a = this.talkTarget.userData.anim;
-      this.talkTime = (this.talkTime || 0) + 0.016;
+      if (!isBowing(this.talkTarget)) this.talkTime = (this.talkTime || 0) + 0.016;      // 使用人は、お辞儀をしてから話しはじめる
       if (a) a.talk = this.talkTime < (this.talkLen || 3) ? 1 : 0;
     } else if (this.talkTime) {
       this.talkTime = 0;

@@ -136,6 +136,7 @@ const CLINIC_YARD = { x0: 6, x1: 16, z0: -6, z1: 5 };                   // 医�
 const HOUSE_YARD = { x0: 24, x1: 37.5, z0: -11.5, z1: -6 };             // 中人の家の中庭
 // 王女の居室の前
 const CHIMJEON = { x0: -34, x1: -20, z0: -68, z1: -62 };
+const DAEBI_YARD = { x0: -12, x1: 12, z0: -77, z1: -68 };     // 大妃殿の前
 const COURT = { x0: -20, x1: 20, z0: -51.5, z1: -36 };        // 中庭
 const KITCHEN_YARD = { x0: 25, x1: 41, z0: -46, z1: -43 };   // 水刺間の前
 const STREET = { x0: 5, x1: 35, z0: 21.2, z1: 25.2 };                    // 市場の通り
@@ -160,6 +161,9 @@ const NPCS = [
   { role: 'official', x: 10, z: -48, wander: COURT, plan: [[5, 19, COURT]] },
   { role: 'cook', x: 30, z: -44.5, wander: KITCHEN_YARD, plan: [[4, 21, KITCHEN_YARD]] },
   { role: 'courtlady', x: -23, z: -67, wander: CHIMJEON },
+  // 王宮の使用人：内侍は正殿の前、守僕は大妃殿の前
+  { role: 'naesi', x: 4, z: -46, wander: COURT, plan: [[5, 21, COURT]] },
+  { role: 'subok', x: 6, z: -74, wander: DAEBI_YARD, plan: [[5, 20, DAEBI_YARD]] },
   { role: 'scholar', x: -49.6, z: 14.3, wander: YARD, plan: [[5, 22, YARD]] },
   { role: 'lady', x: -32.8, z: -5.7, wander: INNER_YARD, plan: [[6, 21, INNER_YARD]] },
   { role: 'villager', x: -22.1, z: 14.8, wander: WORK_YARD, plan: [[5, 20, WORK_YARD]] },
