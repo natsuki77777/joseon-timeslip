@@ -7,6 +7,7 @@ import { YANGBAN, buildFarmer, poseFarmer } from './yangban-man.js';
 import { CHUNGIN } from './chungin-man.js';
 import { WOMAN } from './chungin-woman.js';
 import { COMMONER } from './commoner-woman.js';
+import { COMMONER_MAN } from './commoner-man.js';
 import { KING } from './king.js';
 
 const BLACK = 0x2a2220;
@@ -247,6 +248,7 @@ function buildCharacter(look) {
   if (look.model === 'chunginMan') return CHUNGIN.build(look);
   if (look.model === 'chunginWoman') return WOMAN.build(look);
   if (look.model === 'commonerWoman') return COMMONER.build(look);
+  if (look.model === 'commonerMan') return COMMONER_MAN.build(look);
   if (look.model === 'king') return KING.build(look);
   if (look.model === 'farmer') return buildFarmer(look);
   const root = new THREE.Group();
@@ -654,6 +656,7 @@ function animateCharacter(ch, dt, speed) {
   if (ch.userData.chungin) { CHUNGIN.pose(ch, dt, sp); return; }
   if (ch.userData.chunginF) { WOMAN.pose(ch, dt, sp); return; }
   if (ch.userData.commonerF) { COMMONER.pose(ch, dt, sp); return; }
+  if (ch.userData.commonerM) { COMMONER_MAN.pose(ch, dt, sp); return; }
   if (ch.userData.king) { KING.pose(ch, dt, sp); return; }
   // 農民（小作人）も同じ
   if (ch.userData.farmer) { poseFarmer(ch, dt, sp); return; }

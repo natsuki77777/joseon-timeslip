@@ -169,11 +169,13 @@ function palaceLight(up) {
 }
 
 // 長い塀を四つの区画に分ける。見えない区画は描かれないので軽くなる（頂点は共有したまま）
-function splitByPlace(g) {
+// skip(x, z) が true の所の面は出さない
+function splitByPlace(g, skip = null) {
   for (const m of [...g.children]) {
     const { index, attributes } = m.geometry, p = attributes.position, parts = [[], [], [], []];
     for (let i = 0; i < index.count; i += 3) {
       const a = index.getX(i), b = index.getX(i + 1), c = index.getX(i + 2);
+      if (skip && skip((p.getX(a) + p.getX(b) + p.getX(c)) / 3, (p.getZ(a) + p.getZ(b) + p.getZ(c)) / 3)) continue;
       parts[(p.getX(a) > 0 ? 1 : 0) + (p.getZ(a) > 0 ? 2 : 0)].push(a, b, c);
     }
     g.remove(m);
