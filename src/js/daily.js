@@ -27,12 +27,12 @@ const TASKS = {
   ],
   // 両班の男性（女性は下の yangban）
   yangban_m: [
-    { block: 0, at: [-55.3, -16], act: 'keunjeol', face: [-55.3, -20.7], inside: 'sadang', inAt: [0, 1.93], inFace: [0, -2], inCam: [-0.15, 1] },
+    { block: 0, at: [-55.3, -16], act: 'keunjeol', face: [-55.3, -20.7], inside: 'sadang', inAt: [0, 2.12], inFace: [0, -2], inCam: [-0.15, 1] },
     { block: 1, at: [-57.1, 11.5], act: 'read', face: [-57.1, 6.8], inside: 'yangban', inAt: [-6.3, 0.3], inFace: [-6.3, -3] },
     { block: 2, at: [-57.1, 11.5], act: 'poem', face: [-57.1, 6.8], inside: 'yangban', inAt: [-4.25, 0.3], inFace: [-4.25, -3] },
     { block: 3, at: [-57.1, 11.5], act: 'greet', face: [-57.1, 6.8], inside: 'yangban', inAt: [1.55, -0.95], inFace: [-3, -0.95] },
     { block: 4, at: [-1.3, 41], act: 'inspect', face: [-7, 41] },
-    { block: 5, at: [-57.1, 11.5], act: 'eat', face: [-57.1, 6.8], inside: 'yangban', inAt: [6.0, -1.55], inFace: [6.0, 3] },
+    { block: 5, at: [-57.1, 11.5], act: 'eat', face: [-57.1, 6.8], inside: 'yangban', inAt: [6.3, -1.55], inFace: [6.3, 3] },
   ],
   // 中人の男性（通訳官）
   jungin_m: [
@@ -70,7 +70,7 @@ const TASKS = {
   ],
   // 庶民の女性
   commoner: [
-    { block: 0, at: [24.1, 44.6], act: 'fire', face: [24.1, 41], inside: 'house', inAt: [-7.06, 1.42], inFace: [-6.31, 2.42], inCam: [0.15, 1, 0.45] },
+    { block: 0, at: [24.1, 44.6], act: 'fire', face: [24.1, 41], inside: 'house', inAt: [-7.27, 1.14], inFace: [-6.52, 2.14], inCam: [0.15, 1, 0.45] },
     { block: 1, at: [7.6, 41.2], act: 'wash', face: [7.6, 45], inCam: [0.9, 0.6, 0.5] },
     { block: 2, at: [-3.2, 38.4], act: 'eat', face: [-6, 38.4], inCam: [0.8, 0.7, 0.45] },
     { block: 3, at: [32.2, 18.55], act: 'sell', face: [32.2, 27], inCam: [1, 0.35, 0.22] },

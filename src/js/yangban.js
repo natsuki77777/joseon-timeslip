@@ -152,10 +152,11 @@ function clear(g, areas) {
     o.geometry.setIndex(keep);
   });
 }
-// 物を少し動かす：部屋の [x0, x1, z0, z1] にまるごと入っている形を、z の向きに dz だけ
+// 物を少し動かす：部屋の [x0, x1, z0, z1] にまるごと入っている形を、x に dx、z に dz だけ
 // 祠堂：前の小さな台は、両班男性が礼をするときに頭が当たらないよう、供え物の台に寄せる
-const SHIFT = { sadang: { area: [-0.45, 0.45, 0.7, 1.2], dz: -0.24 } };
-function shift(g, { area: [x0, x1, z0, z1], dz }) {
+const SHIFT = { sadang: { area: [-0.45, 0.45, 0.7, 1.2], dx: 0, dz: -0.24 },
+  ykitchen: { area: [-1.3, -0.3, -0.95, 0.15], dx: -1.2, dz: 0 } };   // 台所の桶：かまどの前を通れるように、左へ
+function shift(g, { area: [x0, x1, z0, z1], dx, dz }) {
   g.updateMatrixWorld(true);
   const v = new THREE.Vector3(), inside = () => v.x > x0 && v.x < x1 && v.z > z0 && v.z < z1 && v.y < 1.2;
   g.traverse((o) => {
@@ -168,7 +169,7 @@ function shift(g, { area: [x0, x1, z0, z1], dz }) {
     if (!move.size) return;
     o.geometry = o.geometry.clone();
     const to = o.geometry.attributes.position, inv = o.matrixWorld.clone().invert();
-    for (const j of move) { v.fromBufferAttribute(pos, j).applyMatrix4(o.matrixWorld); v.z += dz; v.applyMatrix4(inv); to.setXYZ(j, v.x, v.y, v.z); }
+    for (const j of move) { v.fromBufferAttribute(pos, j).applyMatrix4(o.matrixWorld); v.x += dx; v.z += dz; v.applyMatrix4(inv); to.setXYZ(j, v.x, v.y, v.z); }
   });
 }
 // 部屋の前の引き戸：ふだんは閉まっていて、人が近づくと、まん中の2枚が左右へ滑って開く [名前, 真ん中の x, 1枚の幅]
@@ -204,7 +205,7 @@ function yangbanRoom(id, morning) {
   g.add(front, ceil);
   g.userData.autoDoors = autoDoors(id, key, front);
   const cols = META.cols[key].filter(([n, m]) => !(m && morning) && !WALK_OVER.includes(n)).map((c) => c.slice(2)).filter(([x0, x1, z0, z1]) => !areas.some((a) => (x0 + x1) / 2 > a[0] && (x0 + x1) / 2 < a[1] && (z0 + z1) / 2 > a[2] && (z0 + z1) / 2 < a[3])).concat(WALLS[id] || [])
-    .map((c) => (S && c[0] > S.area[0] && c[1] < S.area[1] && c[2] > S.area[2] && c[3] < S.area[3] ? [c[0], c[1], c[2] + S.dz, c[3] + S.dz] : c));
+    .map((c) => (S && c[0] > S.area[0] && c[1] < S.area[1] && c[2] > S.area[2] && c[3] < S.area[3] ? [c[0] + S.dx, c[1] + S.dx, c[2] + S.dz, c[3] + S.dz] : c));
   return { group: g, front, ceil, w: info.w, d: info.d, h: info.hc, cols };
 }
 
