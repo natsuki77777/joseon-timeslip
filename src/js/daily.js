@@ -5,6 +5,7 @@ import { SCHEDULE_HOURS } from './life-text.js';
 
 // then: 続けて行う2つめの場面の場所（via: そこまで歩く道）
 // 仕事の場所（x, z）。f は女性のときの場所（なければ同じ）
+// inCam: カメラの向き [前, 横, 高さ]
 // block は SCHEDULE_HOURS の何番目の時間帯か
 const TASKS = {
   royal: [
@@ -46,12 +47,21 @@ const TASKS = {
     { block: 4, at: [11.5, 20.6], act: 'trade', face: [11.5, 10], inCam: [0.3, -1] },
     { block: 5, at: [24.1, -12.8], act: 'house', face: [24.1, -18], inside: 'janchae', inAt: [-1.9, 0.6], inFace: [-1.9, 4], inCam: [1, 0.3], then: { inAt: [4.456, 0.108], inFace: [4.456, 4], inCam: [1, 0.3], via: [[-1.0, -0.2], [3.4, -0.5]] } },
   ],
-  commoner: [
-    { block: 0, at: [21.4, 43.9], act: 'fire', face: [21.4, 41], inside: 'house', inAt: [-2.5, -2.05], inFace: [-2.5, -2.84] },
-    { block: 1, at: [-8.6, 40.5], f: [6, 41.7], act: 'hoe', fAct: 'draw', face: [-8.6, 42.5], fFace: [6, 39.6] },
+  // 庶民の男性
+  commoner_m: [
+    { block: 0, at: [21.4, 43.9], act: 'fire', face: [21.4, 41], inside: 'house', inAt: [-2.77, -2.05], inFace: [-2.77, -2.84] },
+    { block: 1, at: [-8.6, 40.5], act: 'hoe', face: [-8.6, 42.5] },
     { block: 2, at: [-3.2, 38.4], act: 'eat', face: [-6, 38.4] },
     { block: 3, at: [24.6, 27.7], act: 'sell', face: [24.6, 25] },
-    { block: 4, at: [21.4, 43.9], act: 'weave', face: [21.4, 41], inside: 'house', inAt: [-4.4, 1.75], inFace: [-4.4, 2.7] },
+    { block: 4, at: [21.4, 43.9], act: 'weave', face: [21.4, 41], inside: 'house', inAt: [-4.4, 1.9], inFace: [-4.4, 2.7] },
+  ],
+  // 庶民の女性
+  commoner: [
+    { block: 0, at: [21.4, 43.9], act: 'fire', face: [21.4, 41], inside: 'house', inAt: [-2.38, -2.55], inFace: [-3.13, -3.55], inCam: [0.15, 1, 0.45] },
+    { block: 1, at: [7.6, 41.2], act: 'wash', face: [7.6, 45], inCam: [0.9, 0.6, 0.5] },
+    { block: 2, at: [-3.2, 38.4], act: 'eat', face: [-6, 38.4], inCam: [0.8, 0.7, 0.45] },
+    { block: 3, at: [30, 19.2], act: 'sell', face: [30, 27], inCam: [1, 0.35, 0.22] },
+    { block: 4, at: [21.4, 43.9], act: 'weave', face: [21.4, 41], inside: 'house', inAt: [-4.4, 2.0], inFace: [-4.4, 2.7], inCam: [0.25, 1, 0.55] },
   ],
 };
 const TASK_COINS = 5;
@@ -60,8 +70,8 @@ const MISSION_COINS = 10;
 const START_COINS = 30;
 const MARKET_OPEN = [6, 19];
 
-// 予定表の種類：両班と中人の男性は、女性とちがう予定がある
-function roleOf(cls, gender) { return (cls === 'yangban' || cls === 'jungin') && gender !== 'f' ? cls + '_m' : cls; }
+// 予定表の種類：王族のほかは、男性と女性で予定がちがう
+function roleOf(cls, gender) { return cls !== 'royal' && gender !== 'f' ? cls + '_m' : cls; }
 function taskHours(cls, i) { return SCHEDULE_HOURS[cls][TASKS[cls][i].block]; }
 function inHours([a, b], h) { return a < b ? h >= a && h < b : h >= a || h < b; }
 function taskSpot(cls, i, gender) { const t = TASKS[cls][i]; return (gender === 'f' && t.f) || t.at; }
@@ -402,6 +412,7 @@ const vi = {
   },
 };
 const D = { ja, ko, en, zh, vi };
+for (const l of Object.values(D)) l.task.commoner_m = l.task.commoner;   // 庶民の文は、男性と女性の分を1つの表に書いてある
 function L() { return D[getLang()] || D.ja; }
 function dt(key, vars) {
   let s = key.split('.').reduce((o, k) => (o == null ? o : o[k]), L());

@@ -322,12 +322,9 @@ class World {
     rope.position.y = 1.4; g.add(rope);
     const bucket = mesh(cylinder(0.17, 0.13, 0.26, 16), mat(C.wood));
     bucket.position.y = 0.85; g.add(bucket);
-    // 洗濯だらい
-    const tub = mesh(smoothLathe([[0.001, 0], [0.45, 0], [0.55, 0.22], [0.5, 0.24], [0.001, 0.08]], 28, 8, 'tub'), mat(0xb27c56));
-    tub.position.set(1.5, 0, 0.7); g.add(tub);
+    // 洗濯だらいは、庶民の女の子の場面の道具（水がゆれる）を man-sets.js で置く
     this.add(g, x, 0, z);
     this.collideCircle(x, z, 1.0, 1, 'rock');
-    this.collideCircle(x + 1.5, z + 0.7, 0.5, 0.3, 'jar');
   }
 
   // 開く扉（両開き）。中央の柱に寄せず、建物の正面中央に置く。mergeStatic で動く部品として取り出す

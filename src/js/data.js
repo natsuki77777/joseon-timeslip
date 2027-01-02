@@ -40,6 +40,7 @@ const LOOKS8 = {
     top: 0xf2e9d6, topTrim: 0xd9cbb0, bottom: 0xebe0c8, hem: 0xd9cbb0, hat: 'headband', accessory: 'basket', height: 0.86,
   },
   commoner_f: {
+    model: 'commonerWoman', // 庶民の女の子の3Dモデル（commoner-woman.js）
     gender: 'f', skin: 0xf0c4a0, hair: 0x2f231d, hairStyle: 'bun',
     top: 0xf0e4cd, topTrim: 0x9a7b5c, bottom: 0xa07e5d, hem: 0x86684b, hat: null, accessory: null, height: 0.84,
   },

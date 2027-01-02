@@ -10,6 +10,7 @@ const SCHEDULE_HOURS = {
   yangban: [[5, 7], [7, 11], [11, 15], [15, 19], [19, 23]],
   jungin: [[5, 7], [7, 9], [9, 11], [11, 13], [13, 15], [15, 17], [17, 19]],   // 中人の女性
   commoner: [[3, 5], [5, 11], [11, 13], [13, 18], [18, 21], [21, 3]],
+  commoner_m: [[3, 5], [5, 11], [11, 13], [13, 18], [18, 21], [21, 3]],   // 庶民の男性
 };
 
 const ja = {
@@ -424,6 +425,7 @@ const vi = {
 
 const LT = { ja, ko, en, zh, vi };
 function lt(path) {
+  path = path.replace('sched.commoner_m', 'sched.commoner');   // 庶民の予定の文は、男性と女性で同じ
   const get = (obj) => path.split('.').reduce((o, k) => (o == null ? o : o[k]), obj);
   const v = get(LT[getLang()]);
   return v == null ? get(LT.ja) : v;

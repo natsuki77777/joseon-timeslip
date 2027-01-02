@@ -260,11 +260,16 @@ const CHUNGIN_WOMAN = {
   ...MEN.jungin.man, sleepScene: 'bed', wake: 1.6,
   sit: 0.62, side: [0.35, 1.25], bedAt: [0, 0], bedX: 0.3, state: (ch) => ch.userData.chunginF,
 };
-const modelOf = (ch) => (!ch ? null : ch.userData.princess ? PRINCESS : ch.userData.yangban ? YANGBAN_MAN : ch.userData.chungin ? CHUNGIN_MAN : ch.userData.chunginF ? CHUNGIN_WOMAN : null);
-const isMan = (ch) => !!ch && !!(ch.userData.yangban || ch.userData.chungin || ch.userData.chunginF);   // 両班男性・中人の男性と女性（同じしくみで動く人）
+const COMMONER_GIRL = {
+  acts: MEN.commoner.scenes,
+  ...MEN.commoner.man, sleepScene: 'bed', wake: 1,
+  sit: 0.62, side: [0.35, 1.25], bedAt: [0, 0], bedX: 0, state: (ch) => ch.userData.commonerF,
+};
+const modelOf = (ch) => (!ch ? null : ch.userData.princess ? PRINCESS : ch.userData.yangban ? YANGBAN_MAN : ch.userData.chungin ? CHUNGIN_MAN : ch.userData.chunginF ? CHUNGIN_WOMAN : ch.userData.commonerF ? COMMONER_GIRL : null);
+const isMan = (ch) => !!ch && !!(ch.userData.yangban || ch.userData.chungin || ch.userData.chunginF || ch.userData.commonerF);   // 両班男性・中人の男性と女性・庶民の女の子（同じしくみで動く人）
 const _sway = new THREE.Quaternion(), _up = new THREE.Vector3(0, 1, 0);
 const WALK_V = 1.7;   // 仕事の場面のあいだに歩く速さ（1秒に何m）
-const BEDTIME = { royal: 22, yangban: 22, jungin: 17, commoner: 21, yangban_m: 19, jungin_m: 19 };
+const BEDTIME = { royal: 22, yangban: 22, jungin: 17, commoner: 21, commoner_m: 21, yangban_m: 19, jungin_m: 19 };
 function p_outside(p, a) { return p.x < a.x0 || p.x > a.x1 || p.z < a.z0 || p.z > a.z1; }
 
 // 清紗灯籠の材質（夜に明るくする）
@@ -718,6 +723,7 @@ class Game {
         const here = mine && i >= 0 && inHours(taskHours(role, i), this.hour) && !done.includes(i);
         // 市場の商人は、仕事の前もあとも、いつも屋台に立っている（立っているあいだは、少し体を動かす）
         const seller = !room && MEN[role].scenes.trade && [].concat(MEN[role].scenes.trade).includes(name);
+        if (name === 'meal' && !room && MEN[role].own) g.visible = here;   // 畑の昼ご飯は、その時間だけ運んである
         g.userData.people.forEach((o, n) => {
           o.visible = here || !!seller;
           if (!seller) return;
@@ -745,6 +751,7 @@ class Game {
     if (M) {
       // 王女と両班男性は、お膳の前に座って食べる（部屋のお膳のかわりに、動作に合わせたお膳を使う）
       const back = pl.position.clone(), room = it.room.userData.meal;
+      if (M === COMMONER_GIRL) pl.rotation.y = 0;   // 庶民の家は手前に壁がないので、奥の壁を背にして座る
       const at = it.morning && it.morning.spots.mealAt;
       if (at) pl.position.set(at.x - Math.sin(pl.rotation.y) * M.sit, 0, at.z - Math.cos(pl.rotation.y) * M.sit);
       if (room) room.visible = false;
@@ -1127,6 +1134,7 @@ class Game {
       const showSet = (n, on) => { if (allSets[n]) allSets[n].visible = on; };
       if (scene !== 'land') rugOn();
       M.start(pl, scene);
+      if (pl.userData.commonerF && this.mode === 'interior') this.houseWork(scene, extras);
       const dow = act === 'munan' && this.interior && this.interior.b.host === 'dowager' ? this.interior.host : null;
       let nod = false;
       extras.push({ obj: { parent: null }, tick: (t) => {
@@ -1537,6 +1545,20 @@ class Game {
     pl.userData.anim.pose = scene || NOPOSE.includes(act) ? null : act === 'direct' ? 'point' : act === 'jar' ? 'lift' : act;
     if (act === 'bow') startEmote(pl, 'bow');
   }
+  // 庶民の女の子：家のかまどの火を大きくする、家の機を動かす
+  houseWork(scene, extras) {
+    const u = this.interior.room.userData;
+    if (scene === 'fire') {
+      const fires = u.stoveFires || [], fire = fires[1];
+      extras.push({ obj: { parent: null }, tick: (t) => {
+        const k = 0.35 + 0.85 * Math.min(1, t / 5);
+        if (fire) fire.scale.set(k * (1 + 0.08 * Math.sin(t * 9)), k * (1.1 + 0.2 * Math.sin(t * 13)), k);
+      }, end: () => { if (fire) fire.scale.setScalar(1); } });
+    } else if (scene === 'loom' && u.loom) {
+      u.loom.visible = false;   // 場面のあいだは、動く機（同じ所にある）と入れかえる
+      extras.push({ obj: { parent: null }, end: () => { u.loom.visible = true; } });
+    }
+  }
   updateAction(dt) {
     const a = this.action, pl = this.activePlayer();
     a.t += dt;
@@ -1612,9 +1634,9 @@ class Game {
       const SIDE = ['keunjeol', 'munan', 'herbs', 'pulse', 'fire', 'goods', 'sell', 'report'];
       const cands = SIDE.includes(a.act) ? [[0.25, 1], [0.25, -1], [0.7, 1], [0.7, -1], [-0.4, 1]] : a.act === 'jar' || a.act === 'grind' || a.act === 'greet' || a.act === 'weave' ? [[-0.5, 1], [-0.5, -1], [0.3, 1], [0.3, -1]] : [[1, 1], [1, -1], [-0.6, 1], [-0.6, -1]];
       // 両班男性・中人男性：顔と相手が見えるように、左の前から
-      for (const [fr, side] of a.cam ? [a.cam] : man ? [[0.55, 1], [0.15, 1], [0.9, 1], [0.55, -1], [-0.4, 1]] : cands) {
+      for (const [fr, side, up] of a.cam ? [a.cam] : man ? [[0.55, 1], [0.15, 1], [0.9, 1], [0.55, -1], [-0.4, 1]] : cands) {
         const R = man || ['jar', 'grind', 'pulse', 'direct', 'greet', 'inspect', 'hoe', 'report', 'munan', 'keunjeol', 'herbs', 'goods', 'fire', 'sell', 'weave'].includes(a.act) ? (man ? 3.9 : 3.4) : 2.6;
-        const dir = new THREE.Vector3(fx * 1.1 * fr + sx * side * 1.25, R > 3 ? 0.65 : 0.4, fz * 1.1 * fr + sz * side * 1.25).normalize();
+        const dir = new THREE.Vector3(fx * 1.1 * fr + sx * side * 1.25, up ?? (R > 3 ? 0.65 : 0.4), fz * 1.1 * fr + sz * side * 1.25).normalize();
         const far = look.clone().addScaledVector(dir, R);
         const d = Math.min(R, (this.mode === 'interior' ? Math.min(this.roomClamp(look, far), this.partitionClamp(look, far)) : this.world.cameraClamp(look, far)) - 0.25);
         if (!best || d > best.d) best = { d, dir };
@@ -1911,7 +1933,7 @@ class Game {
       setTimeout(() => { if (this.interior) this.interior.player.userData.anim.bow = 0; }, 500);
       const show = () => this.ui.onMorning(near.step, this.cls, () => {
         if (!this.interior || this.interior.morning !== mo) return;
-        mo.step = near.step === 'dress' && !MEN[this.role] ? 2 : 3;   // 両班男性・中人男性の食事は夕食だけ
+        mo.step = near.step === 'dress' && (!MEN[this.role] || MEN[this.role].breakfast) ? 2 : 3;   // 両班男性・中人男性の食事は夕食だけ
         if (mo.step === 3 && currentTask(this.role, this.hour) < 0) this.advanceTime();   // 仕事の時間までまだなら、時間を進める
         this.ui.onMorningStep && this.ui.onMorningStep(mo.step);
       });

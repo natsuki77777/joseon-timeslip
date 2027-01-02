@@ -3,6 +3,7 @@ import * as THREE from '../lib/three.module.min.js';
 import { YANGBAN } from './yangban-man.js';
 import { CHUNGIN } from './chungin-man.js';
 import { WOMAN } from './chungin-woman.js';
+import { COMMONER } from './commoner-woman.js';
 import { TASKS } from './daily.js';
 import { lookFor } from './data.js';
 
@@ -13,6 +14,8 @@ const MEN = {
   jungin_m: { man: CHUNGIN, cls: 'jungin', room: 'interp', home: 'janchae', bed: [-3.7, -1.9], scenes: { docs: 'docs', envoy: 'envoy', trade: 'market', brief: 'report', eat: 'meal' } },
   // 中人の女性。仕事が2つの場面に分かれるときは、続けて行う（場所が変わるときは daily.js の then）
   jungin: { man: WOMAN, cls: 'jungin', sex: 'f', own: true, room: ['jkitchen'], home: 'janchae', bed: [-3.7, -1.9], scenes: { study: ['desk'], cook: ['cook', 'tidk'], sew: ['emb', 'emb'], lunch: ['meal'], trade: ['price', 'buy'], house: ['account', 'tids'] } },
+  // 庶民の女の子。家の中では家のかまどと機を使うので、部屋には何も置かない（home なし）。外に置くのは、井戸端のたらい・畑の昼ご飯・市場の屋台。breakfast: 朝ご飯も食べる
+  commoner: { man: COMMONER, cls: 'commoner', sex: 'f', own: true, breakfast: true, room: [], home: null, bed: null, scenes: { fire: ['fire'], wash: ['wash'], eat: ['meal'], sell: ['sell'], weave: ['loom'] } },
 };
 // 部屋の種類 → その部屋の道具を使う人の予定表。中人の女性の道具は、本人のときだけ置く（アンチェは中人の男性と同じ部屋なので）
 const usesRoom = (r, type) => [MEN[r].home].concat(MEN[r].room).includes(type);
