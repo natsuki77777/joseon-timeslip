@@ -42,11 +42,14 @@ const TASKS = {
     { block: 5, at: [24.9, 2.3], act: 'brief', face: [24.9, -2], inside: 'interp', inAt: [0.9, 1.3], inFace: [4, 1.3], inCam: [0.3, 1] },
     { block: 6, at: [24.1, -12.8], act: 'eat', face: [24.1, -18], inside: 'janchae', inAt: [-6.0, 0.4], inFace: [-6.0, 3] },
   ],
+  // 両班の女性
   yangban: [
     { block: 0, at: [-55.3, -16], act: 'keunjeol', face: [-55.3, -20.7], inside: 'sadang', inAt: [0, 2.05], inFace: [0, -2], inCam: [-0.15, 1] },
-    { block: 1, at: [-57.1, 11.5], f: [-32.8, -10.2], act: 'read', fAct: 'direct', face: [-57.1, 6.8], fFace: [-32.8, -3.2], inside: 'yangban', inAt: [-5.25, 0.1], inFace: [-5.25, -0.63], inCam: [0.3, -1] },
-    { block: 2, at: [-57.1, 11.5], f: [-16.8, 0.5], act: 'greet', fAct: 'jar', face: [-38.9, 18.8], fFace: [-16.8, 2.3], inside: 'yangban', inAt: [0, 0.1], inFace: [0, 3] },
-    { block: 3, at: [-1.3, 41], act: 'inspect', face: [-7, 41] },
+    { block: 1, at: [-32.8, -10.2], act: 'direct', face: [-32.8, -3.2] },
+    { block: 2, at: [-32.8, -11.3], act: 'greet', face: [-32.8, -16], inside: 'anchae', inAt: [1.5, -0.3], inFace: [0.81, 0.42], inCam: [0.65, 0.55, 0.5, 4.0, 0.5, 0.6] },
+    { block: 3, at: [-32.8, -11.3], act: 'account', face: [-32.8, -16], inside: 'anchae', inAt: [-2.9, -1.0], inFace: [-2.9, 3], inCam: [1, 0.3, 0.55, 3.4, 0.35, 0.6] },
+    { block: 4, at: [-32.8, -11.3], act: 'rite', face: [-32.8, -16], inside: 'anchae', inAt: [2.94, -2.2], inFace: [2.94, -4], inCam: [-0.35, 1, 0.5, 3.7, 0.3, 0.75] },
+    { block: 5, at: [-32.8, -11.3], act: 'eat', face: [-32.8, -16], inside: 'anchae', inAt: [4.9, -1.0], inFace: [4.9, 3], inCam: [1, 0.3, 0.6, 3.5, 0.4, 0.6] },
   ],
   // 中人の女性
   jungin: [
@@ -59,19 +62,19 @@ const TASKS = {
   ],
   // 庶民の男性
   commoner_m: [
-    { block: 0, at: [21.4, 43.9], act: 'fire', face: [21.4, 41], inside: 'house', inAt: [-2.88, -2.1], inFace: [-2.88, -2.84], inCam: [-0.5, 1, 0.42, 3.2] },
+    { block: 0, at: [24.1, 44.6], act: 'fire', face: [24.1, 41], inside: 'house', inAt: [-6.56, 0.97], inFace: [-6.56, 1.71], inCam: [-0.5, 1, 0.42, 3.2] },
     { block: 1, at: [-8.6, 40.5], act: 'hoe', face: [-8.6, 42.5], inCam: [0.8, 0.8, 0.4] },
     { block: 2, at: [-3.2, 38.4], act: 'eat', face: [-6, 38.4], inCam: [0.9, -0.6, 0.5] },
     { block: 3, at: [34.9, 28.0], act: 'sell', face: [34.9, 26.1], inCam: [1, 0.35, 0.22] },
-    { block: 4, at: [21.4, 43.9], act: 'weave', face: [21.4, 41], inside: 'house', inAt: [-4.4, 2.2], inFace: [-4.4, 3.4], inCam: [1, 0.35, 0.4, 3.0, 0.3, 0.5] },
+    { block: 4, at: [24.1, 44.6], act: 'weave', face: [24.1, 41], inside: 'house', inAt: [-0.95, -0.25], inFace: [-0.95, 1], inCam: [1, 0.35, 0.4, 3.0, 0.3, 0.5] },
   ],
   // 庶民の女性
   commoner: [
-    { block: 0, at: [21.4, 43.9], act: 'fire', face: [21.4, 41], inside: 'house', inAt: [-2.38, -2.55], inFace: [-3.13, -3.55], inCam: [0.15, 1, 0.45] },
+    { block: 0, at: [24.1, 44.6], act: 'fire', face: [24.1, 41], inside: 'house', inAt: [-7.06, 1.42], inFace: [-6.31, 2.42], inCam: [0.15, 1, 0.45] },
     { block: 1, at: [7.6, 41.2], act: 'wash', face: [7.6, 45], inCam: [0.9, 0.6, 0.5] },
     { block: 2, at: [-3.2, 38.4], act: 'eat', face: [-6, 38.4], inCam: [0.8, 0.7, 0.45] },
     { block: 3, at: [32.2, 18.55], act: 'sell', face: [32.2, 27], inCam: [1, 0.35, 0.22] },
-    { block: 4, at: [21.4, 43.9], act: 'weave', face: [21.4, 41], inside: 'house', inAt: [-4.4, 2.0], inFace: [-4.4, 2.7], inCam: [0.25, 1, 0.55] },
+    { block: 4, at: [24.1, 44.6], act: 'weave', face: [24.1, 41], inside: 'house', inAt: [-1.6, 0.1], inFace: [-1.6, 0.8], inCam: [0.05, 1, 0.5, 3.1] },
   ],
 };
 const TASK_COINS = 5;
@@ -152,10 +155,12 @@ const ja = {
       ["夕食・就寝", "お膳いっぱいの夕食を食べました。このあとは布団で休みます。"],
     ],
     yangban: [
-      ['祖先へのあいさつ', '祠堂で祖先の位牌にあいさつをしました。儒教では祖先をまつることがとても大切でした。'],
-      ['科挙の勉強', '舎廊채で儒学の本を読み、科挙（官僚になる試験）の勉強をしました。', '家の仕事の指図', '안채で、衣食の用意や使用人への指図など、家の仕事を取り仕切りました。'],
-      ['客を迎える', '客「ごぶさたしております。」――大門で客を迎え、舎廊채へ案内しました。客と学問や政治を語り合います。', '장독대の手入れ', '장독대で、醤油やみその甕のふたを開けて、日に当てました。'],
-      ['小作人の田畑', '小作人「旦那様、今年の稲はよく育っています。」――村の田畑へ行き、小作人の働きぶりと作物の育ち方を見回りました。両班の多くは土地を持つ地主でした。'],
+      ['祖先への礼', '祠堂の中で、祖先の位牌の前にひざをつき、深く頭を下げて礼をしました。儒教では祖先をまつることがとても大切でした。'],
+      ['家の指図', '안채の前で、衣食の用意や家の仕事を使用人に指図しました。両班の家では、家の中の仕事を取り仕切るのは女主人の役目でした。'],
+      ['客人への対応', '안채に女性の客を迎え、向かい合って座り、お茶をすすめながら話をしました。男性の客は舎廊채、女性の客は안채と、迎える場所も分かれていました。'],
+      ['家計管理', '帳面に米や布の出入りを筆で書き、そろばんで計算しました。大きな家の蓄えや支出を管理することは、女主人の大切な仕事でした。'],
+      ['祭祀の準備', '祭壇を整え、なつめを盛った器を供えて礼をしました。祖先の祭祀（제사）の供え物を用意することは、両班の家の女性の大切な務めでした。'],
+      ['夕食・就寝', 'お膳の前に座って夕食を食べました。このあとは寝巻きに着がえ、布団で休みます。'],
     ],
     jungin: [
       ['文字を書く', '文机の前に座って、帳面に筆で文字を書きました。中人の家では、医学・外国語・法律などの専門の仕事のために、読み書きを大切にしました。紙・筆・墨・硯は「文房四友」とよばれました。'],
@@ -224,10 +229,12 @@ const ko = {
       ["저녁 식사·취침", "상 가득 차린 저녁을 먹었어요. 이제 이불에서 쉬어요."],
     ],
     yangban: [
-      ['조상께 인사', '사당에서 조상의 신주에 인사를 드렸어요. 유교에서는 조상을 모시는 일이 매우 중요했어요.'],
-      ['과거 공부', '사랑채에서 유학 책을 읽으며 과거(관리가 되는 시험) 공부를 했어요.', '집안일 지휘', '안채에서 옷과 음식 준비, 하인들에게 일을 시키는 등 집안 살림을 맡았어요.'],
-      ['손님 맞이', '손님 「오랜만에 뵙습니다.」――대문에서 손님을 맞아 사랑채로 안내했어요. 손님과 학문과 정치를 이야기해요.', '장독대 손질', '장독대에서 간장과 된장 독의 뚜껑을 열어 햇볕을 쬐었어요.'],
-      ['소작인의 논밭', '소작인 「나으리, 올해 벼가 잘 자라고 있습니다.」――마을 논밭에 가서 소작인이 일하는 모습과 곡식이 자라는 모습을 둘러보았어요. 많은 양반은 땅을 가진 지주였어요.'],
+      ['조상께 드리는 예', '사당 안에서 조상의 신주 앞에 무릎을 꿇고 깊이 절을 올렸어요. 유교에서는 조상을 모시는 일이 매우 중요했어요.'],
+      ['집안일 지휘', '안채 앞에서 옷과 음식 준비, 집안일을 하인에게 일렀어요. 양반 집에서는 안주인이 집안 살림을 맡아 다스렸어요.'],
+      ['손님 맞이', '안채에 여자 손님을 맞아 마주 앉아 차를 권하며 이야기를 나누었어요. 남자 손님은 사랑채, 여자 손님은 안채로, 맞이하는 곳도 나뉘어 있었어요.'],
+      ['살림 돈 관리', '장부에 쌀과 베가 들고 난 것을 붓으로 적고 주판으로 계산했어요. 큰 집의 재물과 지출을 관리하는 일은 안주인의 중요한 일이었어요.'],
+      ['제사 준비', '제상을 차리고 대추를 담은 그릇을 올린 뒤 절을 했어요. 조상의 제사에 올릴 음식을 준비하는 일은 양반 집 여성의 중요한 책임이었어요.'],
+      ['저녁 식사·취침', '상 앞에 앉아 저녁을 먹었어요. 이제 잠옷으로 갈아입고 이불에서 쉬어요.'],
     ],
     jungin: [
       ['글쓰기', '책상 앞에 앉아 공책에 붓으로 글을 썼어요. 중인 집안은 의학·외국어·법률 같은 전문 일을 위해 읽고 쓰기를 소중히 여겼어요. 종이·붓·먹·벼루는 \'문방사우\'라고 불렸어요.'],
@@ -296,10 +303,12 @@ const en = {
       ["Dinner and sleep", "You ate dinner from a table full of dishes. Now it is time to rest."],
     ],
     yangban: [
-      ['Greeting the ancestors', 'At the sadang shrine you bowed to the ancestral tablets. Honoring ancestors was central to Confucianism.'],
-      ['Exam study', 'In the sarangchae you read Confucian books and studied for the gwageo civil service exam.', 'Running the household', 'In the anchae you managed clothes, food and the servants’ work — the whole household.'],
-      ['Welcoming guests', 'Guest: “It has been a long time.” — You welcomed a guest at the main gate and led him to the sarangchae to talk about learning and politics.', 'Caring for the jars', 'At the jangdokdae you opened the soy sauce and bean paste jars to let in the sun.'],
-      ['Tenant fields', 'Tenant farmer: “Master, the rice is growing well this year.” — You visited the village fields to check the tenant farmers and the crops. Many yangban were landowners.'],
+      ['Honoring the ancestors', 'Inside the sadang shrine you knelt before the ancestral tablets and bowed deeply. Honoring ancestors was central to Confucianism.'],
+      ['Directing the household', 'In front of the anchae you told a servant what to do about clothes, food and housework. In a yangban home, the lady of the house was in charge of everything inside it.'],
+      ['Receiving a guest', 'You welcomed a lady to the anchae, sat face to face and talked over tea. Male guests were received in the sarangchae and female guests in the anchae.'],
+      ['Household accounts', 'You wrote down the rice and cloth coming in and going out with a brush, and added it up on an abacus. Managing a large home’s stores and spending was important work for its lady.'],
+      ['Preparing the ancestral rite', 'You set the altar, offered a dish of jujubes and bowed. Preparing the offerings for jesa, the ancestral rite, was an important duty for women of yangban families.'],
+      ['Dinner and sleep', 'You sat down at the table and ate dinner. Now change into your nightclothes and rest.'],
     ],
     jungin: [
       ['Writing', 'You sat at the writing desk and wrote in a notebook with a brush. Jungin families valued literacy, because their specialist work in medicine, foreign languages and law depended on it. Paper, brush, ink stick and inkstone were called the "four friends of the study".'],
@@ -368,10 +377,12 @@ const zh = {
       ["晚餐·就寝", "吃了满满一桌的晚餐。接下来就在被褥里休息。"],
     ],
     yangban: [
-      ['拜见祖先', '在祠堂向祖先的牌位行礼。儒教非常重视祭祀祖先。'],
-      ['准备科举', '在舍廊채读儒学书籍，准备科举（成为官员的考试）。', '主持家务', '在안채安排衣食、指挥仆人，主持全家的事务。'],
-      ['迎接客人', '客人：“好久不见。”——在大门迎接客人并带到舍廊채，与客人谈论学问和政治。', '照料酱缸', '在酱缸台打开酱油和大酱缸的盖子晒太阳。'],
-      ['佃农的田地', '佃农：“老爷，今年的稻子长得很好。”——到村里的田地查看佃农的劳作和庄稼的生长。许多两班是拥有土地的地主。'],
+      ['祭拜祖先', '在祠堂里，跪在祖先的牌位前深深低头行礼。儒教非常重视祭祀祖先。'],
+      ['主持家务', '在안채前，吩咐仆人准备衣食、做家务。在两班家里，家中的事务由女主人主持。'],
+      ['接待客人', '在안채迎接女客，面对面坐下，一边请茶一边聊天。男客在舍廊채接待，女客在안채接待，地方是分开的。'],
+      ['管理家计', '用毛笔在账本上记下米和布的收支，再用算盘计算。管理大家庭的积蓄和开支，是女主人的重要工作。'],
+      ['准备祭祀', '布置祭坛，供上一盘红枣并行礼。准备祭祀祖先的供品，是两班家女性的重要职责。'],
+      ['晚餐·就寝', '坐在饭桌前吃了晚餐。接下来换上睡衣，在被褥里休息。'],
     ],
     jungin: [
       ['写字', '坐在书桌前，用毛笔在本子上写字。中人家庭从事医学、外语、法律等专业工作，所以很重视读写。纸、笔、墨、砚被称为“文房四友”。'],
@@ -440,10 +451,12 @@ const vi = {
       ["Bữa tối và đi ngủ", "Bạn ăn bữa tối với mâm cơm đầy món. Giờ là lúc nghỉ ngơi."],
     ],
     yangban: [
-      ['Chào tổ tiên', 'Ở từ đường, bạn cúi chào bài vị tổ tiên. Thờ cúng tổ tiên rất quan trọng trong Nho giáo.'],
-      ['Học thi khoa cử', 'Ở sarangchae, bạn đọc sách Nho học và ôn thi khoa cử (kỳ thi làm quan).', 'Quán xuyến việc nhà', 'Ở anchae, bạn lo cái ăn cái mặc và sai bảo người hầu — quán xuyến cả nhà.'],
-      ['Đón khách', 'Khách: “Lâu lắm mới gặp.” — Bạn đón khách ở cổng lớn và mời vào sarangchae để bàn về học vấn và chính sự.', 'Chăm chum tương', 'Ở chỗ đặt chum, bạn mở nắp chum xì dầu và tương cho phơi nắng.'],
-      ['Ruộng tá điền', 'Tá điền: “Thưa ông, năm nay lúa lên tốt lắm ạ.” — Bạn ra ruộng làng xem tá điền làm việc và lúa lớn. Nhiều yangban là địa chủ.'],
+      ['Lễ tổ tiên', 'Trong từ đường, bạn quỳ trước bài vị tổ tiên và cúi lạy thật sâu. Thờ cúng tổ tiên rất quan trọng trong Nho giáo.'],
+      ['Sai bảo việc nhà', 'Trước anchae, bạn dặn người hầu lo áo quần, cơm nước và việc nhà. Trong nhà yangban, bà chủ là người quán xuyến mọi việc bên trong.'],
+      ['Tiếp khách', 'Bạn đón một vị khách nữ ở anchae, ngồi đối diện, mời trà và trò chuyện. Khách nam được tiếp ở sarangchae, khách nữ ở anchae.'],
+      ['Quản lý chi tiêu', 'Bạn dùng bút lông ghi gạo và vải nhập xuất vào sổ rồi tính bằng bàn tính. Quản lý của cải và chi tiêu của một gia đình lớn là việc quan trọng của bà chủ.'],
+      ['Chuẩn bị lễ cúng', 'Bạn bày bàn thờ, dâng đĩa táo tàu rồi cúi lạy. Chuẩn bị đồ cúng tổ tiên (jesa) là bổn phận quan trọng của phụ nữ nhà yangban.'],
+      ['Bữa tối và đi ngủ', 'Bạn ngồi vào mâm ăn tối. Sau đó thay đồ ngủ và nghỉ ngơi.'],
     ],
     jungin: [
       ['Viết chữ', 'Bạn ngồi trước bàn viết và viết chữ vào sổ bằng bút lông. Nhà trung nhân làm các nghề chuyên môn như y học, ngoại ngữ, luật pháp nên rất coi trọng việc đọc viết. Giấy, bút, mực và nghiên được gọi là "bốn người bạn của phòng văn".'],

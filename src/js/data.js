@@ -23,8 +23,9 @@ const LOOKS8 = {
     top: 0x35487c, topTrim: 0x24345e, bottom: 0x35487c, hem: 0x2a3a66, hat: 'gat', accessory: 'book', height: 1.0,
   },
   yangban_f: {
-    gender: 'f', skin: 0xf6d2b6, hair: 0x2b201c, hairStyle: 'bun',
-    top: 0xc4dca2, topTrim: 0x7c5aa6, bottom: 0x8d6fbd, hem: 0x6f529a, hat: null, accessory: 'binyeo', height: 0.94,
+    model: 'yangbanWoman', // 両班の女性の3Dモデル（yangban-woman.js）
+    gender: 'f', skin: 0xf6d2b6, hair: 0x3a2620, hairStyle: 'bun',
+    top: 0x8f4453, topTrim: 0xf1e2c8, bottom: 0x8a3f50, hem: 0x7a3546, hat: null, accessory: 'binyeo', height: 0.94,
   },
   jungin_m: {
     model: 'chunginMan', // 中人男性（通訳官）の3Dモデル（chungin-man.js）
@@ -119,7 +120,7 @@ const BUILDINGS = [
   { id: 'jkitchen', name: 'bld_jkitchen', x: 34.7, z: -14.5, r: 2.4, kind: 'enter', interior: 'jkitchen', host: 'villager', exit: { x: 34.7, z: -13.2 } },
   { id: 'jstore', name: 'bld_jstore', x: 43.4, z: -0.9, r: 2.4, kind: 'enter', interior: 'jstore', host: 'villager', exit: { x: 43.4, z: 0.6 } },
   { id: 'shop', name: 'bld_shop', x: 21.6, z: 17.6, r: 2.6, kind: 'enter', interior: 'shop', host: 'merchant', exp: { cls: 'commoner', n: 1 }, exit: { x: 21.6, z: 18.6 } },
-  { id: 'house', name: 'bld_house', x: 24, z: 44, r: 5, kind: 'enter', interior: 'house', host: 'villager', exp: { cls: 'commoner', n: 2 } },
+  { id: 'house', name: 'bld_house', x: 24.1, z: 43, r: 3.2, kind: 'enter', interior: 'house', host: 'villager', exp: { cls: 'commoner', n: 2 }, exit: { x: 24.1, z: 44.6 } },
 ];
 
 // 王宮に入れない身分（門番に止められる）

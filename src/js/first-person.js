@@ -7,7 +7,7 @@ const TURN = 0.0042, KEY_TURN = 2.0;            // ドラッグと ← → キ�
 const UP = 1.15, DOWN = -1.2, REST = -0.1;      // 見上げる・見下ろす限界と、ふだんの目の向き
 // 仕事や食事のあいだは、手もとが見えるように少し下を見る。相手がいるときは、顔が見えるように前を見る
 const HANDS = -0.62, FACES = -0.1;
-const WITH_PEOPLE = /^(munan|report|direct|greet|inspect|pulse|goods|sell|court|gift|guest|land|envoy|trade|brief|keunjeol)$/;
+const WITH_PEOPLE = /^(munan|report|direct|greet|inspect|pulse|goods|sell|court|gift|guest|land|envoy|trade|brief|keunjeol|rite)$/;
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ');
 const FLIP = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);   // 人物は +z、カメラは -z を向く
@@ -174,6 +174,8 @@ class FirstPerson {
     const fires = a.act === 'fire' && g.mode === 'interior' && g.interior.room.userData.stoveFires;
     if (fires && fires[1]) return { at: fires[1].getWorldPosition(new THREE.Vector3()), k: 1, back: old ? 0.15 : 0 };
     const f = { x: Math.sin(pl.rotation.y), z: Math.cos(pl.rotation.y) };
+    // 両班女性の祭祀の準備：位牌に近づきすぎず、供え物と手もとを見る
+    if (a.act === 'rite' && !old) return { at: new THREE.Vector3(pl.position.x + f.x * 0.85, 0.42, pl.position.z + f.z * 0.85), k: 1 };
     if (a.act === 'jar' && a.face) return { at: new THREE.Vector3(a.face[0], 0.75, a.face[1]), k: 1, back: 0.45 };
     if (a.act === 'weave' && old) return { at: new THREE.Vector3(pl.position.x + f.x * 0.9, 0.55, pl.position.z + f.z * 0.9), k: 1, back: 0.5 };
     return null;
