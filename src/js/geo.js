@@ -5,8 +5,11 @@ import { clay } from './clay.js';
 import { RoundedBoxGeometry } from '../lib/RoundedBoxGeometry.js';
 
 const matCache = new Map();
+let people = false;
+// 人物の材質は、建物の材質と分けて作る（建物だけを透かすことがあるため。clay.js の seeThrough）
+function forPeople(on) { const was = people; people = on; return was; }
 function mat(color, opts = {}) {
-  const key = color + JSON.stringify(opts);
+  const key = (people ? 'p' : '') + color + JSON.stringify(opts);
   if (matCache.has(key)) return matCache.get(key);
   const { kind, ...rest } = opts;
   const m = new THREE.MeshStandardMaterial({ color, roughness: 0.82, metalness: 0, ...rest });
@@ -317,6 +320,7 @@ function mesh(geo, material, { cast = true, receive = true } = {}) {
 
 
 export {
+  forPeople,
   mat,
   roundBox,
   withDetail,

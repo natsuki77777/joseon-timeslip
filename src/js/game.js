@@ -14,7 +14,8 @@ import { Multiplayer } from './multiplayer.js';
 import { PathGuide, ROUTES } from './guide.js';
 import { FirstPerson } from './first-person.js';
 import { ClayPost } from './clay-post.js';
-import { clayTime } from './clay.js';
+import { clayTime, seeThrough } from './clay.js';
+import { ViewCam } from './view.js';
 import { buildSteam, ROOM_STEAM } from './steam.js';
 import { MEN, MEAL_SIT, kingBreakfast, manRoomRole, sexOf, placeManSets } from './man-sets.js';
 import { TASKS, STALLS, roleOf, inHours, taskSpot, currentTask, taskAction, taskHours } from './daily.js';
@@ -291,11 +292,12 @@ const YANGBAN_LADY = {
 const THE_KING = {
   acts: MEN.royal_m.scenes,
   ...MEN.royal_m.man, sleepScene: 'bed', wakeScene: 'wake', wake: 1.5, mealScene: 'breakfast',
-  sit: MEAL_SIT, side: [0, 2.0], bedAt: [0, 0.3], bedX: 0, bedYaw: MEN.royal_m.bed[3], bedCam: [1.9, 3.7, 0.75], state: (ch) => ch.userData.king,
+  sit: MEAL_SIT, side: [0, 2.0], bedAt: [0, 0.3], bedX: 0, bedYaw: MEN.royal_m.bed[3], state: (ch) => ch.userData.king,
 };
 const modelOf = (ch) => (!ch ? null : ch.userData.princess ? PRINCESS : ch.userData.yangban ? YANGBAN_MAN : ch.userData.chungin ? CHUNGIN_MAN : ch.userData.chunginF ? CHUNGIN_WOMAN : ch.userData.commonerF ? COMMONER_GIRL : ch.userData.commonerM ? COMMONER_BOY : ch.userData.yangbanF ? YANGBAN_LADY : ch.userData.king ? THE_KING : null);
 const isMan = (ch) => !!ch && !!(ch.userData.yangban || ch.userData.chungin || ch.userData.chunginF || ch.userData.commonerF || ch.userData.commonerM || ch.userData.yangbanF || ch.userData.king);   // 両班の男性と女性・中人の男性と女性・庶民の女の子と男の子・王（同じしくみで動く人）
 const _sway = new THREE.Quaternion(), _up = new THREE.Vector3(0, 1, 0);
+const SELECT_EYE = 1.0;   // 人物を選ぶ画面での、目の高さ
 const WALK_V = 1.7;   // 仕事の場面のあいだに歩く速さ（1秒に何m）
 const BEDTIME = { royal: 22, royal_m: 17, yangban: 19, jungin: 17, commoner: 21, commoner_m: 21, yangban_m: 19, jungin_m: 19 };
 function p_outside(p, a) { return p.x < a.x0 || p.x > a.x1 || p.z < a.z0 || p.z > a.z1; }
@@ -363,6 +365,7 @@ class Game {
     this.post = new ClayPost(this.renderer); // すき間の影・遠くのぼけ（clay-post.js）
     this.camera = new THREE.PerspectiveCamera(50, 1, 0.1, 900);
     this.fp = new FirstPerson(this);
+    this.view = new ViewCam(this);
     this.clock = new THREE.Clock();
     this.input = new Input(canvas, document.getElementById('joystick'));
     this.mode = 'none';
@@ -381,7 +384,7 @@ class Game {
     const w = innerWidth, h = innerHeight;
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
-    this.camera.fov = w < h ? 62 : 50;
+    this.view.lens();
     this.camera.updateProjectionMatrix();
     this.fp.resize(w, h);
   }
@@ -420,9 +423,8 @@ class Game {
     floor.position.y = -0.31;
     scene.add(floor);
     this.selChars = CLASSES.map((cls, i) => {
-      const ch = buildCharacter(lookFor(cls, genders[cls]));
-      ch.userData.smallHat = true;   // 両班男性の笠は、この画面では小さめに見せる
-      ch.position.set(-3.3 + i * 2.2, 0, (i % 2) * -0.3);
+      const ch = this.selectFigure(lookFor(cls, genders[cls]));
+      ch.position.set(-3.3 + i * 2.2, 0, 0);
       ch.userData.cls = cls;
       scene.add(ch);
       const ring = mesh(new THREE.TorusGeometry(0.62, 0.05, 12, 48), mat(0x7fbf6a, { emissive: 0x7fbf6a, emissiveIntensity: 0.5 }), { cast: false });
@@ -437,6 +439,7 @@ class Game {
     this.selFocus = null;
     this.camera.position.set(0, 2.2, 8.4);
     this.camera.lookAt(0, 1.0, 0);
+    this.view.lens();
     this.scene = scene;
     // 舞台上のキャラクターを押して選べる
     this.selClick = (e) => {
@@ -453,13 +456,22 @@ class Game {
     };
     this.canvas.addEventListener('click', this.selClick);
   }
+  // 選択画面の人物。身分や性別で背の高さがちがうので、目の高さがそろう大きさにする
+  selectFigure(look) {
+    const ch = buildCharacter(look);
+    ch.userData.smallHat = true;   // 両班男性の笠は、この画面では小さめに見せる
+    animateCharacter(ch, 0, 0);
+    const { head, at } = this.fp.eye(ch);
+    head.updateWorldMatrix(true, false);
+    ch.scale.setScalar(SELECT_EYE / head.localToWorld(at.clone()).y);
+    return ch;
+  }
   // 選択画面で性別を切り替えたときに、その人物だけ作り直す
   setSelectGender(cls, g) {
     const i = (this.selChars || []).findIndex((c) => c.userData.cls === cls);
     if (i < 0) return;
     const old = this.selChars[i];
-    const ch = buildCharacter(lookFor(cls, g));
-    ch.userData.smallHat = true;
+    const ch = this.selectFigure(lookFor(cls, g));
     ch.position.copy(old.position);
     ch.rotation.copy(old.rotation);
     ch.userData.cls = cls;
@@ -499,6 +511,7 @@ class Game {
         for (const [x0, x1, z0, z1] of M.cols) this.world.collide((x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0, 0.6, 0, 'furniture');
       }
       scene.add(this.world.group);
+      seeThrough(this.world.group);
       this.npcs = NPCS.map((d) => new Npc(d, this.world));
       this.npcs.forEach((n) => scene.add(n.model));
       // 朝の儀式（朝参）：正殿の前の品階石のわきに官僚が2列に並び、王に向かってそろっておじぎをする
@@ -543,7 +556,7 @@ class Game {
     this.worldScene.add(this.player);
     // 自分の体験場所に目印
     this.refreshMarkers();
-    this.cam = { yaw: 0, pitch: 0.4, dist: 10.5, targetDist: 10.5 };
+    this.cam = { yaw: 0 };   // 歩く向きの基準。キャラクター目線のときだけ回る
     this.scene = this.worldScene;
     this.mode = 'world';
     this.interior = null;
@@ -608,13 +621,14 @@ class Game {
     const morning = !b.home ? null : spots || addMorning(g, b.interior, this.cls, buildMeal(this.cls), lookFor(this.cls, this.gender));
     if (sets && !(b.home && !b.night) && this.role === owner) for (const c of g.userData.rackClothes || []) c.visible = false;
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0xfff8e6);
+    scene.background = new THREE.Color(0x1c1511);   // 部屋のまわりは暗くして、部屋だけを浮かび上がらせる
     const iSun = this.lights(scene, 10);
     const iHemi = sun_hemi;
     const lamp = new THREE.PointLight(0xffd9a0, 18, 14, 1.6);
     lamp.position.set(0, 3, 0);
     scene.add(lamp);
     scene.add(g);
+    seeThrough(g, Object.values(sets || {}));
     if (ROOM_STEAM[b.interior]) scene.add(this.roomSteam = buildSteam(ROOM_STEAM[b.interior]));
     // host が null の建物（祠堂）には、だれもいない
     const host = new Npc({ role: b.host || 'scholar', x: g.userData.host.x, z: g.userData.host.z, fixed: true, yaw: 0 }, { resolve() {}, move() {} });
@@ -661,25 +675,20 @@ class Game {
       iPlayer.rotation.set(-Math.PI / 2, yaw, 0);
       iPlayer.position.set(morning.bed.x + Math.sin(yaw) * 0.8, morning.bed.y + 0.34, morning.bed.z + Math.cos(yaw) * 0.8);
       if (ownBed) { iPlayer.rotation.set(0, 0, 0); iPlayer.position.copy(morning.bed); const M = modelOf(iPlayer); iPlayer.rotation.y = M.bedYaw || 0; if (M.wakeScene) M.start(iPlayer, M.wakeScene, { at: 0.01, speed: 0 }); else M.start(iPlayer, M.sleepScene, { at: M.sleep.asleep, speed: 0 }); }
-      // 目を開けるところから（自分の目線で天井を見上げる）
+      // 目を開けるところから（キャラクター目線のときは、自分の目で天井を見上げる）
       this.interior.wakeView = { t: 0 };
-      if (this.ui.eyes) this.ui.eyes();
+      if (this.fp.on && this.ui.eyes) this.ui.eyes();
       setTimeout(() => { if (this.interior && this.interior.morning && this.interior.morning.step === 0) this.ui.onMorning('wake', this.cls, () => this.wakeUp()); }, 2300);
     }
     this.returnPos = this.player.position.clone();
     this.mode = 'interior';
     this.scene = scene;
-    // 室内のカメラ：入口のすぐ内側で、人物の後ろから部屋の奥を見る。上を向くと屋根裏が見える
-    this.icam = { yaw: 0, pitch: 0.55, dist: 7, targetDist: 7, minPitch: -0.5, minDist: 0.7, side: 0.3 };
-    if (morning) Object.assign(this.icam, { yaw: b.interior === 'house' ? -0.5 : 0.6, pitch: 0.55, dist: 4.2, targetDist: 4.2, side: 0 });
-    // 正殿：斜め前から天井を見上げる
-    if (g.userData.flatCeil) { Object.assign(this.icam, { yaw: 0.45, pitch: -0.22, dist: 3.2, targetDist: 3.2, lookY: 1.4, side: 0, minPitch: -0.6 }); iPlayer.position.set(0.6, 0, 1.2); }
+    this.icam = { yaw: 0 };
     this.camPos = null;
     this.ui.onEnter(b);
   }
   exitBuilding() {
     if (!this.interior) return;
-    if (this.camera.fov !== 50) { this.camera.fov = 50; this.camera.updateProjectionMatrix(); }
     const b = this.interior.b;
     this.interior = null;
     this.mode = 'world';
@@ -693,22 +702,22 @@ class Game {
     this.player.rotation.y = facing;
     // 出てくるときは扉が開いていて、少しして閉まる
     if (this.world.doors && this.world.doors[b.id]) { this.world.doors[b.id].open = 1; this.world.setDoor(b.id, true, 1.2); }
-    // 建物と重ならないように、建物の外側（正面）から見る
-    this.cam.yaw = facing; this.cam.pitch = 0.4; this.cam.dist = this.cam.targetDist = 8;
+    this.cam.yaw = 0;
     this.camPos = null;
     this.ui.onExit();
   }
 
   // 寝る：暗くなって、次の日の朝に家で目を覚ます
   sleepNight() {
-    // 寝ると1日がおわる。アナウンスして人物を選ぶ画面へ
+    // 寝ると1日がおわる。暗くなったら、すぐに人物を選ぶ画面へもどる
     if (this.ui.fade) this.ui.fade(true);
-    const tasks = (this.dailyState().done || []).length + ' / ' + (TASKS[this.role] || []).length;
+    const it = this.interior;
     setTimeout(() => {
+      if (!it || this.interior !== it) return;   // そのあいだに、ほかの画面へ移った
       if (this.save) this.save.day = (this.save.day || 0) + 1;
       if (this.ui.onNewDay) this.ui.onNewDay();
-      this.ui.onDayEnd ? this.ui.onDayEnd({ tasks }) : this.startMorning();
-    }, 800);
+      this.ui.onDayEnd();
+    }, 600);
   }
   // 指定の時間へ（「この時間へ」）：建物の中にいれば外へ出て、その時間の仕事へ案内する
   jumpToHour(h) {
@@ -818,15 +827,16 @@ class Game {
       animateCharacter(pl, dt, 0);
     }
     pl.visible = true;
-    const cx = bd.x + (M.bedX || 0), [up, back, eye] = M.bedCam || [1.75, 3.0, 0.4], want = new THREE.Vector3(cx + 0.25, bd.y + up, bd.z + back);
-    if (!this.camPos) this.camPos = this.camera.position.clone();
-    this.camPos.lerp(want, Math.min(1, dt * 2.5));
-    this.camera.position.copy(this.camPos);
-    this.camera.lookAt(cx, bd.y + eye, bd.z);
+    this.bedView(bd, dt);
     this.ui.setPrompt(null);
-    if (L.s > M.sleep.asleep + 1 && !L.asked) { L.asked = true; this.ui.onSleep(this.cls, () => this.sleepNight()); }
+    if (L.s > M.sleep.asleep + 1 && !L.asked) { L.asked = true; this.sleepNight(); }
     this.input.consume();
     this.ui.onFrame(this);
+  }
+  // 布団のまわり：寝る・起きるときは、布団と部屋が見える所から写す
+  bedView(bd, dt, rate = 2.5) {
+    const M = modelOf(this.interior.player);
+    this.view.stage('bed', bd, new THREE.Vector3(bd.x + ((M && M.bedX) || 0) * 0.5, bd.y + 0.45, bd.z + 0.1), { pitch: 0.62, dist: 5.6 }, dt, rate);
   }
   // 着がえ：くるっと回って、寝巻きから身分の服になる
   changeClothes(done) {
@@ -841,7 +851,6 @@ class Game {
     it.morning.step = 1;
     it.morning.stand = 0.0001;
     it.player.visible = true;
-    it.pullBack = 2.2; // 目線からゆっくり引いていく
     this.ui.onMorningStep && this.ui.onMorningStep(1);
   }
   morningGoal() {
@@ -879,45 +888,12 @@ class Game {
     if (it.iSun) it.iSun.intensity = 0.25 + 1.85 * up;
     if (it.iHemi) it.iHemi.intensity = 0.25 + 1.0 * up;
     if (it.lamp) it.lamp.intensity = 18 * up;
-    it.scene.background.setRGB(1 - 0.75 * night, 0.97 - 0.75 * night, 0.9 - 0.6 * night);
     for (const [i, f] of (it.room.userData.flames || []).entries()) {
       f.visible = night > 0.3;
       if (f.userData.light) f.userData.light.intensity = night > 0.3 ? 14 * night * (0.9 + 0.1 * Math.sin(t * 13 + i * 2)) : 0;
       f.scale.y = 1.6 + Math.sin(t * 11 + i) * 0.2;
     }
   }
-  // 室内でカメラが壁や天井の外に出ないようにする（届く距離を返す）
-  // 部屋の中の仕切り壁の手前まで（仕事の動作に寄せるカメラが、壁の向こうに出ないように）
-  partitionClamp(look, far, which = 'partitions') {
-    const walls = (this.interior && this.interior.room && this.interior.room.userData[which]) || [];
-    const dx = far.x - look.x, dz = far.z - look.z, L = far.distanceTo(look);
-    let t = 1;
-    for (const [x0, x1, z0, z1] of walls) {
-      const span = (o, d, lo, hi) => (Math.abs(d) < 1e-6 ? (o > lo && o < hi ? [0, 1] : [2, 2]) : [(lo - o) / d, (hi - o) / d].sort((a, b) => a - b));
-      const [ax, bx] = span(look.x, dx, x0, x1), [az, bz] = span(look.z, dz, z0, z1);
-      const near = Math.max(ax, az);
-      if (near > 0 && near <= Math.min(bx, bz)) t = Math.min(t, near);
-    }
-    return t * L;
-  }
-
-  // 後ろから見るカメラ：庶民の家のように部屋が続いている所では、となりの部屋との壁の手前まで
-  orbitClamp(look, far) { return Math.min(this.roomClamp(look, far), this.partitionClamp(look, far, 'sideWalls')); }
-  roomClamp(look, far) {
-    const room = this.interior && this.interior.room;
-    const { w, d: depth } = roomSize(room), W2 = w / 2 - 0.4, D2 = depth / 2 - 0.4;
-    const d = far.clone().sub(look), L = d.length() || 1;
-    let t = 1;
-    if (d.x > 0) t = Math.min(t, (W2 - look.x) / d.x); else if (d.x < 0) t = Math.min(t, (-W2 - look.x) / d.x);
-    const ceilVis = room && ((room.userData.ceilingGroup && room.userData.ceilingGroup.visible) || room.userData.flatCeil);
-    if (d.z > 0) t = Math.min(t, ((ceilVis ? D2 : D2 + 7) - look.z) / d.z); else if (d.z < 0) t = Math.min(t, (-D2 - look.z) / d.z);
-    // 屋根裏が見えているとき（上を向いたとき）は天井の下まで、見えていないときは部屋を上からのぞける
-    const ceilOn = room && room.userData.ceilingGroup && room.userData.ceilingGroup.visible;
-    const top = room && room.userData.flatCeil ? room.userData.flatCeil - 0.4 : ceilOn && room.userData.ceiling ? room.userData.ceiling(THREE.MathUtils.clamp(far.x, -W2, W2)) - 0.3 : 9;
-    if (d.y > 0) t = Math.min(t, (top - look.y) / d.y); else if (d.y < 0) t = Math.min(t, (0.3 - look.y) / d.y);
-    return Math.max(0, t) * L + 0.4;
-  }
-
   teleport(areaId) {
     const a = AREAS.find((x) => x.id === areaId);
     if (!a || this.mode !== 'world') return;
@@ -954,9 +930,10 @@ class Game {
     if (this.mode === 'world' || this.mode === 'interior') this.mp.update(dt);
     if (this.scene) this.render(dt);
   }
-  // キャラクター目線と、後ろから見るいつもの視点を切りかえる
+  // キャラクター目線と、斜め上から見るいつもの視点を切りかえる
   setView(on) {
     this.fp.toggle(on);
+    if (!this.fp.on) for (const c of [this.cam, this.icam]) if (c) c.yaw = 0;
     if (this.ui.onView) this.ui.onView(this.fp.on);
   }
   render(dt) {
@@ -970,6 +947,8 @@ class Game {
       if (n.model.visible && Math.hypot(q.x - c.x, q.z - c.z) > 62) { n.model.visible = false; far.push(n.model); }
     }
     clayTime.value = this.clock.elapsedTime;
+    this.view.lens();
+    this.view.finish(dt);
     if (fp) this.fp.render(dt, (cam) => this.post.render(this.scene, cam));
     else this.post.render(this.scene, this.camera);
     for (const m of far) m.visible = true;
@@ -1004,8 +983,11 @@ class Game {
     }
     const focus = this.selChars.find((c) => c.userData.cls === this.selFocus);
     const narrow = innerWidth < innerHeight;
+    // 縦長の画面では、4人とも入る所まで下がる
+    const wide = Math.max(...this.selChars.map((c) => Math.abs(c.position.x))) + 1.05;
+    const back = Math.max(11, wide / (Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) * this.camera.aspect));
     const tx = focus ? focus.position.x + (narrow ? 0 : 1.25) : 0;
-    const tz = focus ? (narrow ? 6.6 : 5.6) : (narrow ? 11 : 7.2);
+    const tz = focus ? (narrow ? 6.6 : 5.6) : (narrow ? back : 7.2);
     this.camera.position.x += (tx - this.camera.position.x) * Math.min(1, dt * 3);
     this.camera.position.z += (tz - this.camera.position.z) * Math.min(1, dt * 3);
     this.camera.position.y = 1.9;
@@ -1060,91 +1042,42 @@ class Game {
     animateCharacter(model, dt, speed);
   }
 
-  orbit(cam, target, dt, clamp, minDist = 4, maxDist = 16) {
-    const ev = this.input.consume();
-    if (!this.ui.isModalOpen()) {
-      cam.yaw -= ev.look.dx * 0.005;
-      cam.pitch = THREE.MathUtils.clamp(cam.pitch + ev.look.dy * 0.004, cam.minPitch ?? 0.12, 1.2);
-      cam.targetDist = THREE.MathUtils.clamp((cam.targetDist ?? cam.dist) + ev.zoom, minDist, maxDist);
-    }
-    cam.dist += ((cam.targetDist ?? cam.dist) - cam.dist) * Math.min(1, dt * 8);
-    // 体験が成功して飛びはねて喜んでいるところをアップで
-    const me = this.mode === 'interior' && this.interior ? this.interior.player : this.player;
-    if (me && me.userData.celebrate > 0 && !this.ui.isModalOpen()) {
-      const fx = Math.sin(me.rotation.y), fz = Math.cos(me.rotation.y);
-      const lk = new THREE.Vector3(target.x, target.y + 0.95, target.z);
-      const dir = new THREE.Vector3(fx * 2.4 + fz * 0.6, 0.25, fz * 2.4 - fx * 0.6);
-      const far = lk.clone().add(dir);
-      const lim = this.mode === 'interior' ? this.roomClamp(lk, far) : this.world.cameraClamp(lk, far);
-      const dl = dir.length(); const want = lk.clone().addScaledVector(dir.normalize(), Math.max(0.9, Math.min(dl, lim - 0.3)));
-      if (!this.camPos) this.camPos = this.camera.position.clone();
-      this.camPos.lerp(want, Math.min(1, dt * 6));
-      this.camera.position.copy(this.camPos);
-      this.camera.lookAt(target.x, target.y + 0.95, target.z);
+  // いつもの視点。向きは変えず、ホイール（2本指）で距離だけを変えられる
+  orbit(target, dt) {
+    const ev = this.input.consume(), busy = this.ui.isModalOpen(), me = this.activePlayer();
+    const mid = (x, y, z) => new THREE.Vector3(x, y, z);
+    // 体験が成功して飛びはねて喜んでいるときは、少し近づいて、カメラの方を向く
+    if (me.userData.celebrate > 0 && !busy) {
+      if (!this.fp.active) me.rotation.y = lerpAngle(me.rotation.y, 0, Math.min(1, dt * 7));
+      this.view.stage('joy', target, mid(target.x, target.y + 0.8, target.z), { dist: 6.4, pitch: 0.42 }, dt, 5);
       return ev;
     }
-    // 朝ご飯や着がえのときは、お膳や衣桁を近くから写す
-    if (this.focusPoint && this.ui.isModalOpen()) {
+    // 朝ご飯や着がえのあと：人物とお膳・衣桁を、いっしょに写す
+    if (this.focusPoint && busy) {
       const f = this.focusPoint;
-      let dx = target.x - f.x, dz = target.z - f.z;
-      const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
-      const want = new THREE.Vector3(f.x + dx * 1.5 - dz * 0.5, f.y + 1.55, f.z + dz * 1.5 + dx * 0.5);
-      if (!this.camPos) this.camPos = this.camera.position.clone();
-      this.camPos.lerp(want, Math.min(1, dt * 5));
-      this.camera.position.copy(this.camPos);
-      this.camera.lookAt(f.x, f.y - 0.4, f.z);
+      this.view.stage('focus', target, mid((target.x * 2 + f.x) / 3, target.y + 0.7, (target.z * 2 + f.z) / 3), { dist: 5.6, pitch: 0.48 }, dt, 5);
       return ev;
     }
-    if (this.focusPoint && !this.ui.isModalOpen()) this.focusPoint = null;
-    // 話している間は、2人の顔が両方見えるように横から写す（向かい合い、少しカメラの方を向く）
-    if (this.talkTarget && this.ui.isModalOpen()) {
-      const tp = this.talkTarget.position;
-      const sc = this.talkTarget.userData.scale || 1;
-      let ux = tp.x - target.x, uz = tp.z - target.z;
-      const L = Math.hypot(ux, uz) || 1;
-      ux /= L; uz /= L;
-      const mx = (tp.x + target.x) / 2, mz = (tp.z + target.z) / 2, my = (tp.y + target.y) / 2;
+    if (!busy) this.focusPoint = null;
+    // 話している間は、2人の顔が見えるように少し横へ回り、2人ともカメラの方を少し向く
+    if (this.talkTarget && busy) {
+      const tp = this.talkTarget.position, L = Math.hypot(tp.x - target.x, tp.z - target.z) || 1;
+      const ux = (tp.x - target.x) / L, uz = (tp.z - target.z) / L;
+      this.view.stage('talk', target, mid((tp.x + target.x) / 2, (tp.y + target.y) / 2 + 0.75, (tp.z + target.z) / 2), { yaw: 0.5 * Math.abs(uz), dist: 5 + L * 0.6, pitch: 0.42 }, dt, 5);
+      const yaw = this.view.pick.yaw || 0.01;
       let px = -uz, pz = ux;
-      if (this.talkSide === undefined) {
-        const c = this.camPos || this.camera.position;
-        this.talkSide = Math.sign((c.x - mx) * px + (c.z - mz) * pz) || 1;
-      }
-      px *= this.talkSide; pz *= this.talkSide;
-      const cd = Math.max(2.6, L * 1.25 + 1.4);
-      const want = new THREE.Vector3(mx + px * cd - ux * 0.25, my + 1.25 * sc, mz + pz * cd - uz * 0.25);
-      if (!this.camPos) this.camPos = this.camera.position.clone();
-      this.camPos.lerp(want, Math.min(1, dt * 5));
-      this.camera.position.copy(this.camPos);
-      this.camera.lookAt(mx, my + 0.95 * sc, mz);
-      // 向かい合いながら、少しカメラの方を向く
+      if (px * Math.sin(yaw) + pz * Math.cos(yaw) < 0) { px = -px; pz = -pz; }
       const cheat = this.fp.active ? 0 : 0.6;   // キャラクター目線では、まっすぐ自分のほうを向く
       const face = (fx, fz) => Math.atan2(fx * Math.cos(cheat) + px * Math.sin(cheat), fz * Math.cos(cheat) + pz * Math.sin(cheat));
       if (this.talkSelf) this.talkSelf.rotation.y = lerpAngle(this.talkSelf.rotation.y, face(ux, uz), Math.min(1, dt * 8));
       if (this.talkNpc) this.talkNpc.talkFacing = face(-ux, -uz);
       return ev;
     }
-    this.talkSide = undefined;
     if (this.talkNpc) { this.talkNpc.talkFacing = null; this.talkNpc = null; }
-    if (this.talkTarget && !this.ui.isModalOpen()) { this.talkTarget = null; }
+    if (!busy) this.talkTarget = null;
     // 建物に入っていくときは、カメラはその場に止めて、人物が扉の中へ歩いていくのを見せる
-    if (this.entering && this.mode === 'world' && this.camPos) {
-      this.camera.position.copy(this.camPos);
-      this.camera.lookAt(target.x, target.y + 1.1, target.z);
-      return ev;
-    }
-    const look = new THREE.Vector3(target.x, target.y + 1.3 + (cam.lookY || 0), target.z);
-    if (cam.side) look.add(new THREE.Vector3(Math.cos(cam.yaw) * cam.side, 0, -Math.sin(cam.yaw) * cam.side));
-    const off = new THREE.Vector3(Math.sin(cam.yaw) * Math.cos(cam.pitch), Math.sin(cam.pitch), Math.cos(cam.yaw) * Math.cos(cam.pitch));
-    let dist = cam.dist;
-    if (clamp) dist = Math.min(dist, clamp(look, look.clone().addScaledVector(off, cam.dist)) - 0.4);
-    dist = Math.max(cam.minDist ?? 1.6, dist);
-    const want = look.clone().addScaledVector(off, dist);
-    if (!this.camPos) this.camPos = want.clone();
-    const pb = this.interior && this.interior.pullBack > 0;
-    if (pb) this.interior.pullBack -= dt;
-    this.camPos.lerp(want, Math.min(1, dt * (pb ? 1.6 : 10)));
-    this.camera.position.copy(this.camPos);
-    this.camera.lookAt(look);
+    if (this.entering && this.mode === 'world' && this.camPos) return ev;
+    this.view.follow(target, dt, busy || this.fp.active ? 0 : ev.zoom);
     return ev;
   }
 
@@ -1676,46 +1609,32 @@ class Game {
     if (best && (bd > S || it.collision.overlaps(p.x, p.z, R))) { p.x = best[0] * S; p.z = best[1] * S; }
   }
   actionCamera(dt) {
-    const a = this.action, pl = this.activePlayer(), p = pl.position;
-    const fx = Math.sin(pl.rotation.y), fz = Math.cos(pl.rotation.y);
-    let want, look;
-    if (a.act === 'draw' && a.face) {
-      // 自分の目線：井戸の中をのぞきこむ
+    const a = this.action, pl = this.activePlayer(), p = pl.position, face = pl.rotation.y;
+    const fx = Math.sin(face), fz = Math.cos(face);
+    if (a.act === 'draw' && a.face && this.fp.on) {
+      // キャラクター目線：井戸の中をのぞきこむ
       pl.visible = false;
-      want = new THREE.Vector3(p.x + fx * 0.15, p.y + 1.45, p.z + fz * 0.15);
-      look = new THREE.Vector3(a.face[0], 0.55, a.face[1]);
-    } else {
-      // 横から少し前に回りこんで、手もとと顔が見えるように
-      const sx = Math.cos(pl.rotation.y), sz = -Math.sin(pl.rotation.y);
-      // 相手や道具があるときは、自分と相手の真ん中を見る
-      const wide = ['jar', 'grind', 'pulse', 'direct', 'greet', 'inspect', 'hoe', 'report', 'munan', 'keunjeol', 'herbs', 'goods', 'fire', 'sell', 'weave'].includes(a.act);
-      const reach = a.act === 'direct' || a.act === 'inspect' ? 0.75 : a.act === 'greet' ? 1.0 : a.act === 'pulse' ? 0.6 : 0.5;
-      const man = a.scene && isMan(pl);
-      look = new THREE.Vector3(p.x + fx * (man ? 0.6 : a.scene ? 0.35 : reach), p.y + (man ? 0.62 : a.scene ? 0.5 : wide ? 0.75 : 0.9), p.z + fz * (man ? 0.6 : a.scene ? 0.35 : reach));
-      if (a.cam && a.cam[4] != null) look.set(p.x + fx * a.cam[4], p.y + (a.cam[5] ?? 0.62), p.z + fz * a.cam[4]);   // 王：見る所（前へ何m・高さ）
-      // 前の斜め横から。建物や屋根にぶつかるなら反対側から
-      let best = null;
-      const SIDE = ['keunjeol', 'munan', 'herbs', 'pulse', 'fire', 'goods', 'sell', 'report'];
-      const cands = SIDE.includes(a.act) ? [[0.25, 1], [0.25, -1], [0.7, 1], [0.7, -1], [-0.4, 1]] : a.act === 'jar' || a.act === 'grind' || a.act === 'greet' || a.act === 'weave' ? [[-0.5, 1], [-0.5, -1], [0.3, 1], [0.3, -1]] : [[1, 1], [1, -1], [-0.6, 1], [-0.6, -1]];
-      // 両班男性・中人男性：顔と相手が見えるように、左の前から
-      for (const [fr, side, up, dist] of a.cam ? [a.cam] : man ? [[0.55, 1], [0.15, 1], [0.9, 1], [0.55, -1], [-0.4, 1]] : cands) {
-        const R = dist || (man || ['jar', 'grind', 'pulse', 'direct', 'greet', 'inspect', 'hoe', 'report', 'munan', 'keunjeol', 'herbs', 'goods', 'fire', 'sell', 'weave'].includes(a.act) ? (man ? 3.9 : 3.4) : 2.6);
-        const dir = new THREE.Vector3(fx * 1.1 * fr + sx * side * 1.25, up ?? (R > 3 ? 0.65 : 0.4), fz * 1.1 * fr + sz * side * 1.25).normalize();
-        const far = look.clone().addScaledVector(dir, R);
-        const d = Math.min(R, (this.mode === 'interior' ? Math.min(this.roomClamp(look, far), this.partitionClamp(look, far)) : this.world.cameraClamp(look, far)) - 0.25);
-        if (!best || d > best.d) best = { d, dir };
-        if (d >= 2.2) break;
-      }
-      want = look.clone().addScaledVector(best.dir, Math.max(1.0, best.d));
+      this.camPos = new THREE.Vector3(p.x + fx * 0.15, p.y + 1.45, p.z + fz * 0.15);
+      this.camera.position.copy(this.camPos);
+      this.camera.lookAt(a.face[0], 0.55, a.face[1]);
+      return;
     }
-    if (!this.camPos) this.camPos = this.camera.position.clone();
-    this.camPos.lerp(want, Math.min(1, dt * (a.act === 'draw' ? 8 : 4)));
-    this.camera.position.copy(this.camPos);
-    this.camera.lookAt(look);
-    // カメラが部屋の中にあるときは、前の壁も見せる
-    const room = this.mode === 'interior' && this.interior.room;
-    if (room && room.userData.frontWall) room.userData.frontWall.visible = this.camPos.z < (room.userData.frontZ ?? roomSize(room).d / 2) - 0.2;
+    // 人物と、その前にある道具や相手が入るように。inCam（daily.js）= [前後, 左右, 高さ, 距離, 見る所の前へ何m, 見る高さ]
+    const [fr = 1, side = 1, up = 0.55, far = 3.9, ahead = 0.6, high = 0.7] = a.cam || [];
+    const pitch = THREE.MathUtils.clamp(Math.atan2(up, Math.hypot(fr * 1.1, side * 1.25)), 0.34, 0.55);
+    // かまどの火は、かまどが手前に来て人がかくれるので、横の高い所から見る
+    const fire = a.act === 'fire' && this.mode === 'interior';
+    this.view.stage(a.cam || a, p, new THREE.Vector3(p.x + fx * ahead, p.y + high, p.z + fz * ahead), { yaw: fire ? 1.6 : this.view.lean(face, side < 0 ? -1 : 1), pitch: fire ? 0.72 : pitch, dist: Math.max(5, far * 1.45), fixed: fire }, dt);
+    this.hideFront();
   }
+  // カメラは部屋の外（手前）にあるので、手前の壁と天井は描かない
+  hideFront() {
+    const u = this.interior && this.interior.room.userData;
+    if (!u) return;
+    if (u.frontWall) u.frontWall.visible = false;
+    if (u.ceilingGroup && !u.ceilingGroup.userData.locked) u.ceilingGroup.visible = false;
+  }
+  roomSize() { return roomSize(this.interior.room); }
   // 体験を終えたときなどに、飛びはねて喜ぶ
   celebrate(sec = 2.2) {
     const model = this.mode === 'interior' && this.interior ? this.interior.player : this.player;
@@ -1855,7 +1774,7 @@ class Game {
     }
     let ev;
     if (this.action) { ev = this.input.consume(); this.actionCamera(dt); }
-    else ev = this.orbit(this.cam, p, dt, (a, b) => this.world.cameraClamp(a, b), 4, 18);
+    else ev = this.orbit(p, dt);
     // 今いるエリア
     const area = AREAS.find((a) => p.x > a.x0 && p.x < a.x1 && p.z > a.z0 && p.z < a.z1);
     const id = area ? area.id : null;
@@ -2073,8 +1992,19 @@ class Game {
     this.updateOwnRoom();
     const mo = it.morning;
     if (mo && mo.step === 0) {
-      // まだ寝ている：自分の目線で、屋根裏（天井）を見上げる
+      // まだ寝ている：布団で寝ている姿を写す。キャラクター目線のときは、屋根裏（天井）を見上げる
       animateCharacter(it.player, dt, 0);
+      if (!this.fp.on) {
+        it.player.visible = true;
+        this.hideFront();
+        this.interiorLight(it, t);
+        this.bedView(mo.spots.bed, dt);
+        this.input.consume();
+        this.ui.setPrompt(null);
+        this.goal = null;
+        this.ui.onFrame(this);
+        return;
+      }
       const yaw = it.ownBed ? Math.PI / 2 : it.player.rotation.y, bd = mo.spots.bed;
       const hx = bd.x - Math.sin(yaw) * 0.45, hz = bd.z - Math.cos(yaw) * 0.45, hy = bd.y + 0.75;
       it.player.visible = false;
@@ -2128,14 +2058,9 @@ class Game {
           if (it.room.userData.ceilingGroup) it.room.userData.ceilingGroup.visible = true;
         }
       }
-      // 上から見下ろすカメラ
-      const want = new THREE.Vector3(bd.x + 1.2, 3.2, bd.z + 2.2);
-      if (!this.camPos) this.camPos = this.camera.position.clone();
-      this.camPos.lerp(want, Math.min(1, dt * 2.5));
-      this.camera.position.copy(this.camPos);
-      this.camera.lookAt(bd.x, 0.4, bd.z);
+      this.bedView(bd, dt);
       this.ui.setPrompt(null);
-      if (L.t > 2.8 && !L.asked) { L.asked = true; this.ui.onSleep(this.cls, () => this.sleepNight()); }
+      if (L.t > 2.8 && !L.asked) { L.asked = true; this.sleepNight(); }
       this.input.consume();
       this.ui.onFrame(this);
       return;
@@ -2144,14 +2069,8 @@ class Game {
       const e = it.eating, pl = it.player;
       e.t += dt;
       animateCharacter(pl, dt, 0);
-      // 顔と手もとが見えるように、前の斜め横から
       const fx = Math.sin(pl.rotation.y), fz = Math.cos(pl.rotation.y);
-      const far = isMan(pl) ? 1.45 : 1;   // 両班男性・中人男性は、丸いお膳の料理も見えるように少し離れる
-      const want = new THREE.Vector3(pl.position.x + (fx * 1.6 + fz * 0.9) * far, 1.35 * far, pl.position.z + (fz * 1.6 - fx * 0.9) * far);
-      if (!this.camPos) this.camPos = this.camera.position.clone();
-      this.camPos.lerp(want, Math.min(1, dt * 4));
-      this.camera.position.copy(this.camPos);
-      this.camera.lookAt(pl.position.x + fx * 0.25, 0.85, pl.position.z + fz * 0.25);
+      this.view.stage('eat', pl.position, new THREE.Vector3(pl.position.x + fx * 0.5, 0.65, pl.position.z + fz * 0.5), { yaw: this.view.lean(pl.rotation.y), dist: 5.2 }, dt);
       this.ui.setPrompt(null);
       if (e.t > e.dur) { e.props.dispose(); it.eating = null; e.done && e.done(); }
       this.input.consume();
@@ -2174,7 +2093,7 @@ class Game {
       }
       animateCharacter(it.player, dt, 0);
       if (sp.t > 1.4) { it.player.userData.anim.cheer = 0; const f = sp.done; it.spin = null; if (f) f(); }
-      this.orbit(this.icam, it.player.position, dt, (look, far) => this.orbitClamp(look, far), 2, 6.5);
+      this.orbit(it.player.position, dt);
       this.ui.onFrame(this);
       return;
     }
@@ -2197,16 +2116,9 @@ class Game {
           pl.rotation.order = 'XYZ'; pl.rotation.set(0, 0, 0);
           pl.position.set(bd.x + M.side[0], 0, bd.z + M.side[1]);
           it.collision.resolve(pl.position, 0.45);
-          this.camPos = null;
         }
-        const cx = bd.x + (M.bedX || 0), [up, back, eye] = M.bedCam || [1.75, 3.0, 0.4], want = new THREE.Vector3(cx + 0.25, bd.y + up, bd.z + back);
-        if (this.camPos) {
-          this.camPos.lerp(want, Math.min(1, dt * 2.5));
-          this.camera.position.copy(this.camPos);
-          this.camera.lookAt(cx, bd.y + eye, bd.z);
-        }
-        if (it.room.userData.ceilingGroup) it.room.userData.ceilingGroup.visible = false;
-        if (it.room.userData.frontWall) it.room.userData.frontWall.visible = false;
+        this.bedView(bd, dt);
+        this.hideFront();
         this.input.consume();
         this.ui.setPrompt(null);
         this.ui.onFrame(this);
@@ -2231,21 +2143,13 @@ class Game {
     // 部屋の中の人たち（書堂で本を読む子どもなど）
     for (const [i, ac] of (it.room.userData.actors || []).entries()) { ac.userData.anim.talk = Math.sin(t * 1.3 + i) > 0 ? 1 : 0; animateCharacter(ac, dt, 0); }
     if (it.room.userData.cradle) it.room.userData.cradle.rotation.z = Math.sin(t * 1.6) * 0.08;
-    // 正殿は広く見わたせるように画角を広げる
-    const wantFov = it.room.userData.flatCeil ? 74 : 50;
-    if (this.camera.fov !== wantFov) { this.camera.fov = wantFov; this.camera.updateProjectionMatrix(); }
-    // 上を向くと屋根裏（天井）が出てくる。ふだんは天井をはずして、部屋の中がよく見えるようにする
-    const cg = it.room.userData.ceilingGroup;
-    if (cg && !cg.userData.locked) cg.visible = this.icam.pitch < 0.12 && !this.ui.isModalOpen();
+    this.hideFront();
     // 仕事の場所の輪
     if (it.ring) { const gg = this.goal; it.ring.visible = !!gg && gg.kind === 'task' && gg.inner && !this.action; if (it.ring.visible) { it.ring.position.set(gg.x, 0.03, gg.z); const k = 1 + Math.sin(t * 3) * 0.08; it.ring.scale.set(k, k, 1); } }
     // 夜はろうそくに火がともる（電気のない時代）
     this.interiorLight(it, t);
-    const ev = this.orbit(this.icam, it.player.position, dt, (look, far) => this.orbitClamp(look, far), 2, 6.5);
-    // カメラが前の壁より外にあるときは、前の壁を消して中をのぞけるようにする
-    if (it.room.userData.frontWall) it.room.userData.frontWall.visible = this.camera.position.z < (it.room.userData.frontZ ?? rs.d / 2) - 0.2;
-    // カメラが頭に近すぎるときは自分の姿を消して、部屋が見えるようにする
-    it.player.visible = this.camera.position.distanceTo(new THREE.Vector3(it.player.position.x, 1.3, it.player.position.z)) > 1.35;
+    const ev = this.orbit(it.player.position, dt);
+    it.player.visible = true;
     const p = it.player.position;
     const hp = it.host.model.position;
     let near = null;

@@ -27,6 +27,8 @@ GitHub Pages でも公開できますが、サーバーが動かないため1人
 | 画面の部品（HTML） | `src/index.html` |
 | 身分・住民・建物のデータ | `src/js/data.js` |
 | 街の3D | `src/js/world.js` |
+| いつもの視点（南がわの斜め上から見る固定カメラ。角度・距離・場面ごとの寄り方） | `src/js/view.js` の `OUT`（外）`IN`（部屋）。建物のかげの人物を丸く透かすのは `src/js/clay.js` の `seeThrough` |
+| 左上のミッション・上の1日の予定・右上のメニュー | `src/js/main.js` の `updateGoal` `updateDay` `menu`、絵は `src/js/hud-icons.js`、言葉は `src/js/extra-text.js` |
 | 粘土の質感と色の落ち着き（木・石・布・瓦・土・わら・肌など、材質ごとの強さ） | `src/js/clay.js` の `KINDS`（新しく作った立体にも自動で入る。種類を選ぶときは `clay(材質, 'wood')`） |
 | すき間の影・遠くのぼけ・四すみの暗さ | `src/js/clay-post.js`（重いときは自動で切れる） |
 | 湯気と煙 | `src/js/steam.js`（室内の場所は `ROOM_STEAM`） |
