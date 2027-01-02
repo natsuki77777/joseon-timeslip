@@ -2,6 +2,7 @@
 // 仕事は予定表（SCHEDULE_HOURS）の時間帯ごとに1つ。その時間に決まった場所へ行って E で行う。
 import { getLang } from './i18n.js';
 import { SCHEDULE_HOURS } from './life-text.js';
+import { MARKET_STALLS } from './data.js';
 
 // then: 続けて行う2つめの場面の場所（via: そこまで歩く道）
 // 仕事の場所（x, z）。f は女性のときの場所（なければ同じ）
@@ -37,7 +38,7 @@ const TASKS = {
   jungin_m: [
     { block: 1, at: [24.9, 2.3], act: 'docs', face: [24.9, -2], inside: 'interp', inAt: [-0.6, -2.0], inFace: [-0.6, 3], inCam: [0.95, 0.5] },
     { block: 2, at: [24.9, 2.3], act: 'envoy', face: [24.9, -2], inside: 'interp', inAt: [2.6, -2.1], inFace: [2.6, 3], inCam: [1, 0.12] },
-    { block: 4, at: [20.2, 26.9], act: 'trade', face: [20.2, 20], inCam: [0.9, 0.6] },
+    { block: 4, at: [28.65, 25.85], act: 'trade', face: [28.65, 33], inCam: [0.9, 0.6] },
     { block: 5, at: [24.9, 2.3], act: 'brief', face: [24.9, -2], inside: 'interp', inAt: [0.9, 1.3], inFace: [4, 1.3], inCam: [0.3, 1] },
     { block: 6, at: [24.1, -12.8], act: 'eat', face: [24.1, -18], inside: 'janchae', inAt: [-6.0, 0.4], inFace: [-6.0, 3] },
   ],
@@ -53,7 +54,7 @@ const TASKS = {
     { block: 1, at: [34.7, -13.2], act: 'cook', face: [34.7, -18], inside: 'jkitchen', inAt: [-1.97, -1.465], inFace: [-5, -1.465], inCam: [0.22, 1], then: { inAt: [2.638, -0.614], inFace: [2.638, 3], inCam: [1, -0.3], via: [[0, -1.0], [2.0, -1.2]] } },
     { block: 2, at: [24.1, -12.8], act: 'sew', face: [24.1, -18], inside: 'janchae', inAt: [3.8, 0.108], inFace: [3.8, 4], inCam: [1, 0.3] },
     { block: 3, at: [24.1, -12.8], act: 'lunch', face: [24.1, -18], inside: 'janchae', inAt: [-1.9, 0.6], inFace: [-1.9, 4], inCam: [1, 0.3] },
-    { block: 4, at: [11.5, 20.6], act: 'trade', face: [11.5, 10], inCam: [0.3, -1] },
+    { block: 4, at: [31.55, 26.25], act: 'trade', face: [31.55, 36], inCam: [0.3, -1] },
     { block: 5, at: [24.1, -12.8], act: 'house', face: [24.1, -18], inside: 'janchae', inAt: [-1.9, 0.6], inFace: [-1.9, 4], inCam: [1, 0.3], then: { inAt: [4.456, 0.108], inFace: [4.456, 4], inCam: [1, 0.3], via: [[-1.0, -0.2], [3.4, -0.5]] } },
   ],
   // 庶民の男性
@@ -61,7 +62,7 @@ const TASKS = {
     { block: 0, at: [21.4, 43.9], act: 'fire', face: [21.4, 41], inside: 'house', inAt: [-2.77, -2.05], inFace: [-2.77, -2.84] },
     { block: 1, at: [-8.6, 40.5], act: 'hoe', face: [-8.6, 42.5] },
     { block: 2, at: [-3.2, 38.4], act: 'eat', face: [-6, 38.4] },
-    { block: 3, at: [24.6, 27.7], act: 'sell', face: [24.6, 25] },
+    { block: 3, at: [34.9, 28.8], act: 'sell', face: [34.9, 26.1], inCam: [0.25, -1] },
     { block: 4, at: [21.4, 43.9], act: 'weave', face: [21.4, 41], inside: 'house', inAt: [-4.4, 1.9], inFace: [-4.4, 2.7] },
   ],
   // 庶民の女性
@@ -69,7 +70,7 @@ const TASKS = {
     { block: 0, at: [21.4, 43.9], act: 'fire', face: [21.4, 41], inside: 'house', inAt: [-2.38, -2.55], inFace: [-3.13, -3.55], inCam: [0.15, 1, 0.45] },
     { block: 1, at: [7.6, 41.2], act: 'wash', face: [7.6, 45], inCam: [0.9, 0.6, 0.5] },
     { block: 2, at: [-3.2, 38.4], act: 'eat', face: [-6, 38.4], inCam: [0.8, 0.7, 0.45] },
-    { block: 3, at: [30, 19.2], act: 'sell', face: [30, 27], inCam: [1, 0.35, 0.22] },
+    { block: 3, at: [32.2, 18.55], act: 'sell', face: [32.2, 27], inCam: [1, 0.35, 0.22] },
     { block: 4, at: [21.4, 43.9], act: 'weave', face: [21.4, 41], inside: 'house', inAt: [-4.4, 2.0], inFace: [-4.4, 2.7], inCam: [0.25, 1, 0.55] },
   ],
 };
@@ -97,17 +98,16 @@ function currentTask(cls, h) {
   return -1;
 }
 
-// 市場の店（屋台の番号 0〜3 は world.js の goods の順：野菜・布・焼き物・果物）
-const STALLS = [
-  { x: 10, z: 14.5, kind: 0 }, { x: 15, z: 14.5, kind: 1 }, { x: 29, z: 14.5, kind: 2 }, { x: 34, z: 14.5, kind: 3 },
-  { x: 10, z: 25.8, kind: 0 }, { x: 15, z: 25.8, kind: 1 }, { x: 29, z: 25.8, kind: 2 }, { x: 34, z: 25.8, kind: 3 },
-].map((s) => ({ ...s, front: [s.x, s.z < 20 ? s.z + 1.75 : s.z - 1.75] }));
+// 市場の店（屋台の場所と種類は data.js の MARKET_STALLS）
+const STALLS = MARKET_STALLS;
 const ITEMS = [
   // [id, 屋台の種類, 値段（文）, 色]
   ['cabbage', 0, 3, '#8fc46f'], ['radish', 0, 2, '#f3efe3'], ['beans', 0, 2, '#c9a35c'],
   ['cotton', 1, 8, '#f6f1e8'], ['silk', 1, 20, '#d94e5a'], ['ramie', 1, 12, '#d8e8e4'],
   ['onggi', 2, 10, '#7a4b34'], ['baekja', 2, 15, '#eef2f6'], ['brush', 2, 6, '#3a3330'],
   ['persimmon', 3, 2, '#f08a3c'], ['pear', 3, 3, '#e8cf6a'], ['jujube', 3, 2, '#a8402f'],
+  ['croaker', 4, 5, '#a9b2ba'], ['rice', 4, 6, '#f4ecd6'], ['redbean', 4, 2, '#98262b'],
+  ['basket', 5, 4, '#d9a866'], ['mat', 5, 7, '#dfc27a'], ['jipsin', 5, 3, '#d8b068'],
 ].map(([id, kind, price, color]) => ({ id, kind, price, color }));
 
 const ja = {
@@ -178,6 +178,8 @@ const ja = {
     cotton: ['木綿の布', '庶民の服の布。税として納めることもあった。'], silk: ['絹の布', '両班や王族の晴れ着に使う高い布。'], ramie: ['苧麻（モシ）の布', '夏用の涼しい布。'],
     onggi: ['甕（オンギ）', '醤油・みそ・キムチを保存する焼き物。'], baekja: ['白磁の器', '朝鮮時代に好まれた白い焼き物。'], brush: ['筆', '文房四宝の1つ。書堂の子どもも使った。'],
     persimmon: ['柿', '干し柿にして冬に食べた。'], pear: ['梨', '甘くて水分の多い果物。'], jujube: ['なつめ', '祭祀や薬にも使った。'],
+    croaker: ['イシモチ（チョギ）', '塩づけにして干し、祭祀や晴れの日の食卓に出した魚。'], rice: ['米', '税としても納めた大切な穀物。布とならんで、お金のかわりにもなった。'], redbean: ['小豆', '冬至に小豆がゆを作って食べた。'],
+    basket: ['竹かご', '野菜や穀物を入れて運んだり、しまったりする。'], mat: ['ござ（トッチャリ）', 'いぐさなどで編んだ敷物。床に広げて座る。'], jipsin: ['わらじ（チプシン）', '稲わらで編んだはき物。農家が夜なべで作って売った。'],
   },
 };
 const ko = {
@@ -248,6 +250,8 @@ const ko = {
     cotton: ['무명', '백성의 옷감. 세금으로 내기도 했어요.'], silk: ['비단', '양반과 왕실의 나들이옷에 쓰는 비싼 천.'], ramie: ['모시', '여름용 시원한 천.'],
     onggi: ['옹기', '간장·된장·김치를 보관하는 그릇.'], baekja: ['백자 그릇', '조선 시대에 사랑받은 흰 자기.'], brush: ['붓', '문방사우의 하나. 서당 아이들도 썼어요.'],
     persimmon: ['감', '곶감으로 만들어 겨울에 먹었어요.'], pear: ['배', '달고 물이 많은 과일.'], jujube: ['대추', '제사나 약에도 썼어요.'],
+    croaker: ['조기', '소금에 절여 말려서 제사상이나 잔칫상에 올린 생선.'], rice: ['쌀', '세금으로도 냈던 귀한 곡식. 베와 함께 돈처럼 쓰이기도 했다.'], redbean: ['팥', '동지에 팥죽을 쑤어 먹었다.'],
+    basket: ['대바구니', '채소나 곡식을 담아 나르거나 보관한다.'], mat: ['돗자리', '왕골 등으로 엮은 깔개. 바닥에 펴고 앉는다.'], jipsin: ['짚신', '볏짚으로 삼은 신. 농가에서 밤일로 만들어 팔았다.'],
   },
 };
 const en = {
@@ -318,6 +322,8 @@ const en = {
     cotton: ['Cotton cloth', 'Everyday clothing cloth; sometimes paid as tax.'], silk: ['Silk', 'Costly cloth for yangban and royal formal wear.'], ramie: ['Ramie cloth', 'Cool cloth for summer.'],
     onggi: ['Onggi jar', 'Earthenware for storing sauces and kimchi.'], baekja: ['White porcelain bowl', 'Joseon people loved white porcelain.'], brush: ['Brush', 'One of the Four Treasures of the Study.'],
     persimmon: ['Persimmon', 'Dried to eat in winter.'], pear: ['Pear', 'Sweet and juicy.'], jujube: ['Jujube', 'Used in rites and medicine.'],
+    croaker: ['Yellow croaker', 'Salted and dried, this fish was served at ancestral rites and feasts.'], rice: ['Rice', 'A precious grain that was also paid as tax. Like cloth, it could be used in place of money.'], redbean: ['Red beans', 'Cooked into red bean porridge at the winter solstice.'],
+    basket: ['Bamboo basket', 'For carrying and storing vegetables and grain.'], mat: ['Woven mat (dotjari)', 'A floor mat woven from sedge. People spread it out to sit on.'], jipsin: ['Straw shoes (jipsin)', 'Shoes woven from rice straw. Farm families made them in the evenings to sell.'],
   },
 };
 const zh = {
@@ -388,6 +394,8 @@ const zh = {
     cotton: ['棉布', '百姓衣服的布料，有时作为税缴纳。'], silk: ['丝绸', '两班和王室礼服用的昂贵布料。'], ramie: ['苎麻布', '夏天穿的凉爽布料。'],
     onggi: ['瓮器', '保存酱油、大酱、泡菜的陶器。'], baekja: ['白瓷碗', '朝鲜时代人们喜爱的白色瓷器。'], brush: ['毛笔', '文房四宝之一。书堂的孩子也用。'],
     persimmon: ['柿子', '晒成柿饼冬天吃。'], pear: ['梨', '甜而多汁的水果。'], jujube: ['枣', '也用于祭祀和药材。'],
+    croaker: ['黄鱼', '用盐腌好晒干，是祭祀和宴席上的鱼。'], rice: ['大米', '也用来交税的珍贵粮食，和布一样可以当钱用。'], redbean: ['红豆', '冬至时煮红豆粥吃。'],
+    basket: ['竹篮', '用来搬运和存放蔬菜、粮食。'], mat: ['草席', '用莞草等编成的垫子，铺在地上坐。'], jipsin: ['草鞋', '用稻草编的鞋，农家晚上编好拿去卖。'],
   },
 };
 const vi = {
@@ -458,6 +466,8 @@ const vi = {
     cotton: ['Vải bông', 'Vải may áo của dân; có khi nộp thuế.'], silk: ['Lụa', 'Vải đắt cho lễ phục yangban và hoàng tộc.'], ramie: ['Vải gai', 'Vải mát mặc mùa hè.'],
     onggi: ['Chum onggi', 'Đồ gốm đựng tương và kimchi.'], baekja: ['Bát sứ trắng', 'Người Joseon rất chuộng sứ trắng.'], brush: ['Bút lông', 'Một trong văn phòng tứ bảo.'],
     persimmon: ['Hồng', 'Phơi khô ăn mùa đông.'], pear: ['Lê', 'Ngọt và nhiều nước.'], jujube: ['Táo tàu', 'Dùng trong cúng tế và làm thuốc.'],
+    croaker: ['Cá đù vàng', 'Cá ướp muối phơi khô, dùng trong lễ cúng tổ tiên và tiệc.'], rice: ['Gạo', 'Loại lương thực quý, cũng dùng để nộp thuế. Giống như vải, gạo có thể dùng thay tiền.'], redbean: ['Đậu đỏ', 'Nấu cháo đậu đỏ ăn vào ngày Đông chí.'],
+    basket: ['Giỏ tre', 'Dùng để mang và cất rau củ, ngũ cốc.'], mat: ['Chiếu (dotjari)', 'Tấm trải đan bằng cói, trải ra sàn để ngồi.'], jipsin: ['Giày rơm (jipsin)', 'Giày bện bằng rơm. Nhà nông làm vào buổi tối để bán.'],
   },
 };
 const D = { ja, ko, en, zh, vi };

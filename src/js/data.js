@@ -88,7 +88,7 @@ const AREAS = [
   { id: 'yangban', x0: -73, x1: -10, z0: -28, z1: 25.5, color: '#b3dfea', spawn: { x: -38.2, z: 28.5 } },
   { id: 'seodang', x0: -40, x1: -16, z0: 31.3, z1: 49.3, color: '#cfe8c4', spawn: { x: -14, z: 39.3 } },
   { id: 'jungin', x0: 5, x1: 49, z0: -23.4, z1: 6, color: '#c9dcd9', spawn: { x: 13.5, z: 3 } },
-  { id: 'market', x0: 6, x1: 40, z0: 11, z1: 30, color: '#f6d8a8', spawn: { x: 4, z: 20 } },
+  { id: 'market', x0: 4, x1: 41, z0: 10.4, z1: 30, color: '#f6d8a8', spawn: { x: 3.4, z: 23.2 } },
   { id: 'village', x0: -12, x1: 42, z0: 33, z1: 56, color: '#e6d3b3', spawn: { x: 2, z: 36 } },
 ];
 
@@ -117,7 +117,7 @@ const BUILDINGS = [
   { id: 'janchae', name: 'bld_janchae', x: 24.1, z: -14.3, r: 2.8, kind: 'enter', interior: 'janchae', host: 'junginwoman', exit: { x: 24.1, z: -12.8 } },
   { id: 'jkitchen', name: 'bld_jkitchen', x: 34.7, z: -14.5, r: 2.4, kind: 'enter', interior: 'jkitchen', host: 'villager', exit: { x: 34.7, z: -13.2 } },
   { id: 'jstore', name: 'bld_jstore', x: 43.4, z: -0.9, r: 2.4, kind: 'enter', interior: 'jstore', host: 'villager', exit: { x: 43.4, z: 0.6 } },
-  { id: 'shop', name: 'bld_shop', x: 22, z: 20, r: 4.5, kind: 'enter', interior: 'shop', host: 'merchant', exp: { cls: 'commoner', n: 1 } },
+  { id: 'shop', name: 'bld_shop', x: 21.6, z: 17.6, r: 2.6, kind: 'enter', interior: 'shop', host: 'merchant', exp: { cls: 'commoner', n: 1 }, exit: { x: 21.6, z: 18.6 } },
   { id: 'house', name: 'bld_house', x: 24, z: 44, r: 5, kind: 'enter', interior: 'house', host: 'villager', exp: { cls: 'commoner', n: 2 } },
 ];
 
@@ -136,6 +136,21 @@ const HOUSE_YARD = { x0: 24, x1: 37.5, z0: -11.5, z1: -6 };             // 中�
 const CHIMJEON = { x0: -34, x1: -20, z0: -68, z1: -62 };
 const COURT = { x0: -20, x1: 20, z0: -51.5, z1: -36 };        // 中庭
 const KITCHEN_YARD = { x0: 25, x1: 41, z0: -46, z1: -43 };   // 水刺間の前
+const STREET = { x0: 5, x1: 35, z0: 21.2, z1: 25.2 };                    // 市場の通り
+// 市場の屋台（market.js の形と同じ場所）。bx は Blender の x、side は通りの北(N)・南(S)・つきあたり(E)
+// kind は daily.js の ITEMS の種類：0 野菜、1 布、2 焼き物、3 果物、4 魚と穀物、5 籠とわら細工
+// seller は売り手の立つ所 [横, 奥へ]（なければ、だれも立たない）
+const MARKET_STALLS = [
+  [-13.6, 'N', 1, [0, 0.72]], [-10.85, 'N', 1, [0, 0.35]], [-8.05, 'N', 0, [0, 0.35]], [-5.2, 'N', 2, [-0.2, 0.45]], [-2.3, 'N', 5, [0, 0.35]],
+  [5.6, 'N', 3, [0, 0.45]], [8.6, 'N', 3, [-0.1, 0.45]],
+  [-11.6, 'S', 4, [0, 0.85]], [-8.7, 'S', 5, null], [-5.8, 'S', 5, [-0.75, 0.5]], [-2.9, 'S', 5, [0, 0.4]], [0, 'S', 4, [0.7, 0.45]], [2.9, 'S', 4, [0, 0.45]],
+  [19.4, 'E', 5, [0, 0.45]],
+].map(([bx, side, kind, s], id) => {
+  const x = 20 + bx;
+  if (side === 'E') return { id, bx, side, kind, x, z: 21.2, front: [37.3, 21.2], seller: [x + s[1], 21.2], yaw: -Math.PI / 2 };
+  const n = side === 'N', z = n ? 18.82 : 27.7;
+  return { id, bx, side, kind, x, z, front: [x, n ? 20.9 : 25.6], seller: s && [x + s[0], n ? z - s[1] : z + s[1]], yaw: n ? 0 : Math.PI };
+});
 const NPCS = [
   { role: 'guard', x: -5.6, z: -24.2, area: null, fixed: true, yaw: 0 },
   { role: 'guard', x: 5.6, z: -24.2, area: null, fixed: true, yaw: 0 },
@@ -152,17 +167,14 @@ const NPCS = [
   { role: 'doctor', x: 9, z: -4, wander: CLINIC_YARD, plan: [[6, 19, CLINIC_YARD]] },
   { role: 'interp', x: 33, z: -6, wander: HOUSE_YARD, plan: [[6, 19, HOUSE_YARD]] },
   { role: 'junginwoman', x: 30, z: -9, wander: HOUSE_YARD, plan: [[6, 20, HOUSE_YARD]] },
-  // 市場の屋台の売り手（屋台の後ろに立って客の方を向く）
-  ...[[10, 14.5], [15, 14.5], [29, 14.5], [34, 14.5], [10, 25.8], [15, 25.8], [29, 25.8], [34, 25.8]].map(([x, z], i) => {
-    const sz = z < 20 ? z - 1.45 : z + 1.45;
-    return { role: i % 3 === 1 ? 'villager' : 'merchant', x, z: sz, fixed: true, seller: true, yaw: z < 20 ? 0 : Math.PI, plan: [[6, 19, { x0: x - 1, x1: x + 1, z0: sz - 0.6, z1: sz + 0.6 }]] };
-  }),
-  { role: 'villager', x: 18, z: 26, area: 'market', plan: [[7, 18, 'market']] },
+  // 市場の屋台の売り手（売り台の後ろに立って客の方を向く）
+  ...MARKET_STALLS.filter((s) => s.seller).map(({ id, seller: [x, z], yaw }) => ({ role: id % 3 === 1 ? 'villager' : 'merchant', x, z, fixed: true, seller: true, stall: id, yaw, plan: [[6, 19, { x0: x - 1, x1: x + 1, z0: z - 0.6, z1: z + 0.6 }]] })),
+  { role: 'villager', x: 17, z: 23, wander: STREET, plan: [[7, 18, STREET]] },
   { role: 'villager', x: 10, z: 42, area: 'village', plan: [[4, 21, 'village']] },
   { role: 'villager', x: 34, z: 48, area: 'village', plan: [[4, 21, 'village']] },
   // 畑のうねのあいだで、くわを使って耕す
   { role: 'farmer', x: -10.2, z: 43.5, fixed: true, yaw: 0.3, plan: [[4, 18, FIELD], [18, 21, 'village']] },
-  { role: 'farmer', x: -5.4, z: 39.5, fixed: true, yaw: -0.4, plan: [[4, 18, FIELD], [18, 21, 'market']] },
+  { role: 'farmer', x: -5.4, z: 39.5, fixed: true, yaw: -0.4, plan: [[4, 18, FIELD], [18, 21, STREET]] },
   { role: 'child', x: 16, z: 50, area: 'village', plan: [[7, 19, 'village']] },
   { role: 'merchant', x: -4, z: 4, area: null, wander: { x0: -6, x1: 6, z0: -20, z1: 30 }, plan: [[6, 20, { x0: -6, x1: 6, z0: -20, z1: 30 }]] },
 ];
@@ -179,6 +191,7 @@ export {
   SPAWN,
   AREAS,
   BUILDINGS,
+  MARKET_STALLS,
   PALACE_BLOCKED,
   NPCS,
 };
