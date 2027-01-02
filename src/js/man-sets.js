@@ -4,6 +4,7 @@ import { YANGBAN } from './yangban-man.js';
 import { CHUNGIN } from './chungin-man.js';
 import { WOMAN } from './chungin-woman.js';
 import { COMMONER } from './commoner-woman.js';
+import { COMMONER_MAN } from './commoner-man.js';
 import { KING } from './king.js';
 import { TASKS } from './daily.js';
 import { lookFor } from './data.js';
@@ -17,6 +18,8 @@ const MEN = {
   jungin: { man: WOMAN, cls: 'jungin', sex: 'f', own: true, room: ['jkitchen'], home: 'janchae', bed: [-3.7, -1.9], scenes: { study: ['desk'], cook: ['cook', 'tidk'], sew: ['emb', 'emb'], lunch: ['meal'], trade: ['price', 'buy'], house: ['account', 'tids'] } },
   // 庶民の女の子。家の中では家のかまどと機を使うので、部屋には何も置かない（home なし）。外に置くのは、井戸端のたらい・畑の昼ご飯・市場の屋台。breakfast: 朝ご飯も食べる
   commoner: { man: COMMONER, cls: 'commoner', sex: 'f', own: true, breakfast: true, room: [], home: null, bed: null, scenes: { fire: ['fire'], wash: ['wash'], eat: ['meal'], sell: ['sell'], weave: ['loom'] } },
+  // 庶民の男の子。かまど・畑は家と村のものを使う。外に置くのは、畑の昼ご飯・市場の屋台（inHand: 手に持つ道具だけの場面なので、何も置かない）
+  commoner_m: { man: COMMONER_MAN, cls: 'commoner', own: true, breakfast: true, room: [], home: null, bed: null, inHand: ['hoe'], scenes: { fire: ['fire'], hoe: ['hoe'], eat: ['meal'], sell: ['sell'], weave: ['shoes'] } },
   // 王。宮殿の家具を使うので、部屋に置くのは、大妃・臣下・料理・文書・布団だけ（palace）。always: いつもそこにいる人の場面
   royal_m: { man: KING, cls: 'royal', own: true, palace: true, breakfast: true, room: ['daebi', 'study', 'hall'], home: 'chimjeon', bed: [0, -3.7, 0.34, -Math.PI / 2], always: ['munan'], scenes: { munan: ['munan'], read: ['read'], court: ['court'], lunch: ['meal'], doc: ['doc'], gift: ['gift'] } },
 };
@@ -29,7 +32,7 @@ function placeManSets(role, room, home_ = false) {
   const { man, cls, home, bed: bedAt, scenes } = MEN[role], indoor = !!room;
   const group = new THREE.Group(), sets = {}, cols = [], look = lookFor(cls, sexOf(role)), list = [];
   for (const k of TASKS[role]) {
-    if (!scenes[k.act] || (k.inside || null) !== (room || null)) continue;
+    if (!scenes[k.act] || (MEN[role].inHand || []).includes(k.act) || (k.inside || null) !== (room || null)) continue;
     const names = [].concat(scenes[k.act]);
     list.push([names[0], indoor ? k.inAt : k.at, indoor ? k.inFace : k.face]);
     if (k.then && k.then.inAt) list.push([names[1], k.then.inAt, k.then.inFace]);

@@ -1,5 +1,5 @@
 // Blender で作った人物（両班男性・中人男性・中人の女性）を動かす共通のしくみ
-// 形と動きのデータと、人物ごとの設定を渡すと、その人物の関数一式を返す（yangban-man.js, chungin-man.js, chungin-woman.js）。
+// 形と動きのデータと、人物ごとの設定を渡すと、その人物の関数一式を返す（yangban-man.js, chungin-man.js, commoner-man.js など）。
 import * as THREE from '../lib/three.module.min.js';
 
 const FPS = 24;               // 動きの記録は1秒に24こま。あいだはなめらかにつなぐ
@@ -48,6 +48,10 @@ function geometry(i) {
     let k = 0;
     for (const [n, r, gr, b] of e.col) for (let j = 0; j < n; j++) { col[k++] = r; col[k++] = gr; col[k++] = b; }
     g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  }
+  if (e.si != null) {      // 骨で曲がる体と服：点ごとに、骨の番号と重み（4つまで）
+    g.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint8Array(buf, e.si, e.n * 4), 4));
+    g.setAttribute('skinWeight', new THREE.BufferAttribute(new Uint8Array(buf, e.sw, e.n * 4), 4, true));
   }
   if (e.keys) {
     g.morphAttributes.position = e.keys.map((_, k) => pos(e.kp + k * len * 2));
@@ -118,12 +122,13 @@ function material(p, night) {
   mats.set(key, m);
   return m;
 }
-function partMesh(p, night) {
-  const m = new THREE.Mesh(p.seq ? seqGeometry(p.geo) : geometry(p.geo), material(p, night));
+function partMesh(p, night, skeleton = null) {
+  const m = new (skeleton ? THREE.SkinnedMesh : THREE.Mesh)(p.seq ? seqGeometry(p.geo) : geometry(p.geo), material(p, night));
   const flat = p.kg === 'face' || /^nf/.test(p.kg || '') || /^(Eye|Mouth|Cheek|P_Mk|P_Rite_(Flame|Smoke)|P_\w+_Char|N_.*(Freckles|Blush|Eye|Mouth))/.test(p.name);
   m.castShadow = !flat || /Head/.test(p.name);
   m.receiveShadow = !flat;
-  if (p.kg) m.frustumCulled = false;
+  if (p.kg || skeleton) m.frustumCulled = false;
+  if (skeleton) m.bind(skeleton, new THREE.Matrix4());
   return m;
 }
 
@@ -176,6 +181,18 @@ function mixPose(A, B, w) {
   for (const g of new Set([...Object.keys(A.k), ...Object.keys(B.k)])) P.k[g] = g === 'seq' ? B.k.seq || A.k.seq : mixKeys(A.k[g], B.k[g], w);
   return P;
 }
+// 顔の表情の名前 → 形のキー（目と口を別々に動かす人物は C.face で決める）
+const look_ = (name, v = 1) => { const o = {}; for (const [k, x] of Object.entries((C.face && C.face[name]) || { [name]: 1 })) o[k] = x * v; return o; };
+// 腕のしぐさを、いまの姿に混ぜる。骨で動く人物（C.gest）は、しぐさの姿の腕の骨へ近づける
+function mixArm(P, side, keys, w) {
+  const a = 'arm' + side, h = 'hand' + side;
+  if (!C.gest) { P.k[a] = mixKeys(P.k[a], keys, w); return; }
+  let G = null, sum = 0;
+  for (const [k, v] of Object.entries(keys)) { if (v <= 0) continue; const g = clipPose('gest', C.gest.indexOf(k) / FPS); sum += v; G = G ? mixPose(G, g, v / sum) : g; }
+  const M = mixPose({ n: P.n, k: {} }, { n: G.n, k: {} }, Math.min(w, 0.9999));
+  for (const n of C.arm[side]) P.n[n] = M.n[n];
+  P.k[h] = mixKeys(P.k[h], G.k[h], w);
+}
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _e = new THREE.Euler();
 function tilt(node, x, y = 0, z = 0) {
   _q.set(node[3], node[4], node[5], node[6]).multiply(_q2.setFromEuler(_e.set(x, y, z))).toArray(node, 3);
@@ -204,11 +221,13 @@ function build(look) {
     nodes[n] = new THREE.Group();
     (n === C.root ? frame : nodes[META.nodes[n].parent]).add(nodes[n]);
   }
+  // 骨：もとの姿での位置の逆向きの行列と組にする
+  const skeleton = META.bones ? new THREE.Skeleton(META.bones.map((b) => nodes[b.n]), META.bones.map((b) => new THREE.Matrix4().makeTranslation(-b.at[0], -b.at[1], -b.at[2]))) : null;
   const parts = [];
   for (const p of META.parts) {
     if (p.scene) continue;
     if (p.tag === 'night' && !night) continue;
-    const m = partMesh(p, night);
+    const m = partMesh(p, night, META.geos[p.geo].si != null ? skeleton : null);
     nodes[p.node].add(m);
     parts.push({ p, m });
   }
@@ -297,25 +316,24 @@ function poseMan(ch, dt, sp) {
     if (up > 0.01) {
       const w = anim.wave > 0.05 ? 0.5 + 0.5 * Math.sin(anim.t * 7) : 0;
       const k = anim.wave > anim.raise ? { wave_a: w, wave_b: 1 - w } : { raise: 1 };
-      pose.k.armR = mixKeys(pose.k.armR, k, up);
-      pose.k.face = mixKeys(pose.k.face, { smile: 1 }, up);
+      mixArm(pose, 'R', k, up);
+      pose.k.face = mixKeys(pose.k.face, look_('smile'), up);
       tilt(pose.n.Head_Pivot, 0, 0, 0.06 * up);
     }
     // 話す：口を動かし、右手をさし出す
     const talk = anim.talk || 0;
     if (talk > 0) {
       const g = 0.5 + 0.5 * Math.sin(anim.t * 1.3), h = 0.5 + 0.5 * Math.sin(anim.t * 2.6);
-      pose.k.armR = mixKeys(pose.k.armR, { [C.talk[0]]: h, [C.talk[1]]: 1 - h }, talk * smooth(g, 0.25, 0.7) * (1 - up));
-      pose.k.face = mixKeys(pose.k.face, { talk: 1 }, talk * Math.abs(Math.sin(anim.t * 5 + Math.sin(anim.t * 1.7))));
+      mixArm(pose, 'R', { [C.talk[0]]: h, [C.talk[1]]: 1 - h }, talk * smooth(g, 0.25, 0.7) * (1 - up));
+      pose.k.face = mixKeys(pose.k.face, look_('talk'), talk * Math.abs(Math.sin(anim.t * 5 + Math.sin(anim.t * 1.7))));
       tilt(pose.n.Head_Pivot, 0.05 * talk * Math.sin(anim.t * 1.6), 0, 0.05 * talk * Math.sin(anim.t * 0.9));
     }
     // 本を読む・物を持つ
     const pw = anim.poseW || 0, hold = anim.pose || anim.lastPose;
     const holding = pw > 0.01 && ['read', 'hold', 'offer', 'eat'].includes(hold);
     if (holding) {
-      pose.k.armR = mixKeys(pose.k.armR, { [C.hold]: 1 }, pw);
-      pose.k.armL = mixKeys(pose.k.armL, { [C.hold]: 1 }, pw);
-      pose.k.face = mixKeys(pose.k.face, { read: 1 }, pw);
+      for (const a of ['R', 'L']) mixArm(pose, a, { [C.hold]: 1 }, pw);
+      pose.k.face = mixKeys(pose.k.face, look_('read'), pw);
       tilt(pose.n.Head_Pivot, 0.12 * pw);
     }
     const wantBook = holding && hold === 'read' && pw > 0.5;
@@ -324,13 +342,13 @@ function poseMan(ch, dt, sp) {
     // 立ったままのお辞儀（手を前で重ねて、腰から前へ）
     const bow = clamp(Math.max(anim.bow, anim.emBowV || 0), 0, 1);
     if (bow > 0.001 || anim.bodyX != null || anim.headX != null) {
-      if (bow > 0.001) for (const a of ['armR', 'armL']) pose.k[a] = mixKeys(pose.k[a], { [C.bow]: 1 }, bow);
-      if (bow > 0.001) pose.k.face = mixKeys(pose.k.face, { close: 1 }, bow * 0.9);
+      if (bow > 0.001) for (const a of ['R', 'L']) mixArm(pose, a, { [C.bow]: 1 }, bow);
+      if (bow > 0.001) pose.k.face = mixKeys(pose.k.face, look_('close'), bow * 0.9);
       tilt(pose.n.Body_Pivot, anim.bodyX != null ? anim.bodyX : bow * 0.5);
       tilt(pose.n.Head_Pivot, anim.headX != null ? anim.headX : bow * 0.2);
     }
     // 横になっているとき（布団のほかで寝かされたとき）は目をとじる
-    if (ch.rotation.x < -1.2) pose.k.face = { close: 1 };
+    if (ch.rotation.x < -1.2) pose.k.face = look_('close');
   }
   // 前の姿から、なめらかにつなぐ
   if (P.from) {
@@ -382,6 +400,7 @@ function apply(ch, pose) {
   if (small !== 1) for (const n of C.swing) { const o = P.nodes[n]; o.position.x *= small; o.position.z *= small; if (C.swingY) o.position.y = C.hatY + (o.position.y - C.hatY) * small; o.scale.multiplyScalar(small); }
   for (const { p, m } of P.parts) {
     if (p.tag === 'hat') { m.visible = hat; if (small !== 1 && C.hat.test(p.name)) { m.scale.setScalar(small); m.position.y = C.hatY * (1 - small); } }
+    else if (p.tag === 'shoe') m.visible = !P.night && !(S && C.shoeless.test(S.name));
     else if (p.tag === 'nohat') m.visible = !hat;
     else if (p.tag === 'night') m.visible = P.night && C.nightOn(p, inBed);
     else if (p.tag === 'day' && P.night) m.visible = C.dayAtNight(p, inBed);
@@ -458,6 +477,7 @@ function manProps(name, look) {
   frame.add(root); root.add(body);
   const set = buildProps(name, frame, held ? body : null);
   poseProps(name, set, t, pose.k);
+  if (C.held) for (const [n, o] of Object.entries(set.nodes)) if (C.held.test(n)) o.visible = false;
   if (C.lay[name]) {
     const lay = new THREE.Group(), on = body.children.filter((o) => { const k = !/Bite/.test((set.parts.find(({ m }) => m === o) || { p: { name: '' } }).p.name); o.visible = k; return k; }), q = new THREE.Quaternion(), box = new THREE.Box3(), c = new THREE.Vector3(), n = new THREE.Vector3(), v = new THREE.Vector3();
     frame.updateMatrixWorld(true);

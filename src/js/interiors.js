@@ -8,6 +8,7 @@ import { yangbanRoom } from './yangban.js';
 import { chunginRoom } from './chungin-house.js';
 import { MEN, manRoomRole, placeManSets } from './man-sets.js';
 import { COMMONER } from './commoner-woman.js';
+import { COMMONER_MAN } from './commoner-man.js';
 import { lookFor } from './data.js';
 
 const W = 12, D = 9, H = 3.4;
@@ -406,7 +407,7 @@ const BUILDERS = {
     col.push([3.6, -3.7, 1.9, 0.65], [5.0, -1.6, 0.9, 2.6], [1.8, -3.3, 1.3, 0.7], [-1.6, -D / 2 + 0.55, 2.6, 0.5]);
   },
   // 常民の草ぶきの家：土間の台所（かまどと鉄の釜）と、オンドルの部屋がひと続き
-  house(g, col) {
+  house(g, col, role) {
     room(g, TEX.jangpan, 0xf1e2c8);
     // 家具は、人物の体に合わせた大きさ（HK 倍）。かまどは焚き口の面 z=-2.84、そのほかは置いた所を中心に縮める
     const HK = 0.7, stoveG = new THREE.Group(), inStove = (o) => { o.position.x += 3.4; o.position.z += 2.84; stoveG.add(o); };
@@ -440,12 +441,20 @@ const BUILDERS = {
     g.userData.stoveFires = [];
     for (const x of [-4.3, -2.5]) { const fire = mesh(new THREE.ConeGeometry(0.13, 0.28, 10), mat(0xf6a96b, { emissive: 0xf08a3c, emissiveIntensity: 1.4 })); fire.position.set(x, 0.24, -2.78); inStove(fire); g.userData.stoveFires.push(fire); }
     // 機（はた）：布を織る道具。庶民の女の子の動作（杼を通す・筬を打つ）に合わせて動く物を置く
+    if (role === 'commoner_m') {
+      // 男の子のときは、機のかわりに、わらじ作りの敷物・わら・灯りを置く
+      const shoes = COMMONER_MAN.props('shoes', lookFor('commoner', 'm'));
+      shoes.position.set(-4.4, 0.055, 2.2); g.add(shoes); g.userData.shoes = shoes;
+      const lampL = new THREE.PointLight(0xffa860, 2.2, 4, 2); lampL.position.set(-3.6, 0.75, 2.6); g.add(lampL);
+      col.push([-4.4, 2.5, 2.0, 1.2]);
+    } else {
     const loom = COMMONER.props('loom', lookFor('commoner', 'f')), shuttle = new THREE.Object3D();
     shuttle.position.set(0, 0.42, 0.4); loom.add(shuttle); loom.userData.shuttle = shuttle;   // 男性が織るときの手の位置
     loom.position.set(-4.4, 0, 2.0); g.add(loom);
     g.userData.loom = loom;
     col.push([-4.4, 2.72, 1.0, 1.0]);
-    const glowL = new THREE.PointLight(0xffa860, 2.5, 4, 2); glowL.position.set(-3.4, 0.5, -2.4); g.add(glowL);
+    }
+    const glowL = new THREE.PointLight(0xffa860, role === 'commoner_m' ? 1.1 : 2.5, 4, 2); glowL.position.set(-3.4, 0.5, -2.4); g.add(glowL);
     for (let i = 0; i < 3; i++) { const hbk = hangBasket(); hbk.rotation.x = Math.PI / 2; hbk.position.set(1.6 + i * 0.7, 2.1 - (i % 2) * 0.2, -D / 2 + 0.2); g.add(hbk); }
     const hat = strawHat(); hat.rotation.x = Math.PI / 2 - 0.2; hat.position.set(-5.7, 2.0, 0.6); hat.rotation.z = Math.PI / 2; g.add(hat);
     const sk = sickle(); sk.position.set(-5.6, 0, 1.6); sk.rotation.z = -0.25; g.add(sk);
@@ -578,7 +587,7 @@ function buildInterior(type, home = false, role = '') {
   if (PALACE_ROOMS[type] || YANGBAN_ROOMS[type] || CHUNGIN_ROOMS[type]) return buildPalaceRoom(type, home, role);
   const g = new THREE.Group();
   const cols = [];
-  (BUILDERS[type] || BUILDERS.house)(g, cols);
+  (BUILDERS[type] || BUILDERS.house)(g, cols, role);
   // 壁の当たり判定
   const walls = [[0, -D / 2, W, 0.6], [-W / 2, 0, 0.6, D], [W / 2, 0, 0.6, D], [0, D / 2 + 0.3, W, 0.6]];
   const colliders = [...walls, ...cols].map(([x, z, w, d]) => ({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2, h: 0 }));

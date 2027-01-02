@@ -37,6 +37,7 @@ const LOOKS8 = {
     top: 0xa8505c, topTrim: 0xf1e6d2, bottom: 0x5a6238, hem: 0x4b5230, hat: null, accessory: null, height: 0.93,
   },
   commoner_m: {
+    model: 'commonerMan', // 庶民の男の子の3Dモデル（commoner-man.js）
     gender: 'm', skin: 0xecc39f, hair: 0x2f231d, hairStyle: 'topknot', pants: true,
     top: 0xf2e9d6, topTrim: 0xd9cbb0, bottom: 0xebe0c8, hem: 0xd9cbb0, hat: 'headband', accessory: 'basket', height: 0.86,
   },
