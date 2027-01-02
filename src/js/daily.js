@@ -62,19 +62,19 @@ const TASKS = {
   ],
   // 庶民の男性
   commoner_m: [
-    { block: 0, at: [21.4, 43.9], act: 'fire', face: [21.4, 41], inside: 'house', inAt: [-2.88, -2.1], inFace: [-2.88, -2.84], inCam: [-0.5, 1, 0.42, 3.2] },
+    { block: 0, at: [24.1, 44.6], act: 'fire', face: [24.1, 41], inside: 'house', inAt: [-6.56, 0.97], inFace: [-6.56, 1.71], inCam: [-0.5, 1, 0.42, 3.2] },
     { block: 1, at: [-8.6, 40.5], act: 'hoe', face: [-8.6, 42.5], inCam: [0.8, 0.8, 0.4] },
     { block: 2, at: [-3.2, 38.4], act: 'eat', face: [-6, 38.4], inCam: [0.9, -0.6, 0.5] },
     { block: 3, at: [34.9, 28.0], act: 'sell', face: [34.9, 26.1], inCam: [1, 0.35, 0.22] },
-    { block: 4, at: [21.4, 43.9], act: 'weave', face: [21.4, 41], inside: 'house', inAt: [-4.4, 2.2], inFace: [-4.4, 3.4], inCam: [1, 0.35, 0.4, 3.0, 0.3, 0.5] },
+    { block: 4, at: [24.1, 44.6], act: 'weave', face: [24.1, 41], inside: 'house', inAt: [-0.95, -0.25], inFace: [-0.95, 1], inCam: [1, 0.35, 0.4, 3.0, 0.3, 0.5] },
   ],
   // 庶民の女性
   commoner: [
-    { block: 0, at: [21.4, 43.9], act: 'fire', face: [21.4, 41], inside: 'house', inAt: [-2.38, -2.55], inFace: [-3.13, -3.55], inCam: [0.15, 1, 0.45] },
+    { block: 0, at: [24.1, 44.6], act: 'fire', face: [24.1, 41], inside: 'house', inAt: [-7.06, 1.42], inFace: [-6.31, 2.42], inCam: [0.15, 1, 0.45] },
     { block: 1, at: [7.6, 41.2], act: 'wash', face: [7.6, 45], inCam: [0.9, 0.6, 0.5] },
     { block: 2, at: [-3.2, 38.4], act: 'eat', face: [-6, 38.4], inCam: [0.8, 0.7, 0.45] },
     { block: 3, at: [32.2, 18.55], act: 'sell', face: [32.2, 27], inCam: [1, 0.35, 0.22] },
-    { block: 4, at: [21.4, 43.9], act: 'weave', face: [21.4, 41], inside: 'house', inAt: [-4.4, 2.0], inFace: [-4.4, 2.7], inCam: [0.25, 1, 0.55] },
+    { block: 4, at: [24.1, 44.6], act: 'weave', face: [24.1, 41], inside: 'house', inAt: [-1.6, 0.1], inFace: [-1.6, 0.8], inCam: [0.05, 1, 0.5, 3.1] },
   ],
 };
 const TASK_COINS = 5;

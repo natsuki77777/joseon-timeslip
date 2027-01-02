@@ -7,6 +7,7 @@ import { NPC_LOOKS } from './data.js';
 import { palaceRoom, clearDesk } from './palace.js';
 import { yangbanRoom } from './yangban.js';
 import { chunginRoom } from './chungin-house.js';
+import { commonerRoom } from './commoner-house.js';
 import { MEN, manRoomRole, placeManSets } from './man-sets.js';
 import { COMMONER } from './commoner-woman.js';
 import { COMMONER_MAN } from './commoner-man.js';
@@ -407,60 +408,6 @@ const BUILDERS = {
     const sc = hangingScroll(1); sc.position.set(4.2, 2.0, -D / 2 + 0.17); g.add(sc);
     col.push([3.6, -3.7, 1.9, 0.65], [5.0, -1.6, 0.9, 2.6], [1.8, -3.3, 1.3, 0.7], [-1.6, -D / 2 + 0.55, 2.6, 0.5]);
   },
-  // 常民の草ぶきの家：土間の台所（かまどと鉄の釜）と、オンドルの部屋がひと続き
-  house(g, col, role) {
-    room(g, TEX.jangpan, 0xf1e2c8);
-    // 家具は、人物の体に合わせた大きさ（HK 倍）。かまどは焚き口の面 z=-2.84、そのほかは置いた所を中心に縮める
-    const HK = 0.7, stoveG = new THREE.Group(), inStove = (o) => { o.position.x += 3.4; o.position.z += 2.84; stoveG.add(o); };
-    stoveG.position.set(-3.4, 0, -2.84); stoveG.scale.setScalar(HK); g.add(stoveG);
-    // 左半分は土間の台所（一段低い土の床）
-    const dirt = mesh(roundBox(5.2, 0.06, D - 0.6, 0.03), mat(0xb89770, { roughness: 1 }), { cast: false });
-    dirt.position.set(-W / 2 + 2.9, 0.0, 0); g.add(dirt);
-    const stove = mesh(roundBox(3.6, 0.85, 1.3, 0.25), texMat(TEX.plaster, 0xc9a77a));
-    stove.scale.z = 1.65; stove.position.set(-3.4, 0.42, -3.91); inStove(stove);
-    for (const x of [-4.3, -2.5]) {
-      const hole = mesh(roundBox(0.55, 0.42, 0.08, 0.06), mat(0x2a201a)); hole.position.set(x, 0.3, -2.84); inStove(hole);
-      const pot = mesh(smoothLathe([[0.001, 0], [0.3, 0.02], [0.42, 0.25], [0.5, 0.3], [0.38, 0.45], [0.2, 0.5], [0.06, 0.58], [0.001, 0.6]], 32, 16, 'sot'), mat(0x2f2a28, { roughness: 0.4 }));
-      pot.position.set(x, 0.85, -3.5); inStove(pot);
-    }
-    // 薪の束
-    for (let i = 0; i < 6; i++) { const log = mesh(cylinder(0.08, 0.08, 1.1, 10), mat(0x8a6448)); log.rotation.z = Math.PI / 2; log.position.set(-4.9 + (i % 3) * 0.02, 0.09 + Math.floor(i / 3) * 0.16, -1.6 + (i % 3) * 0.17); g.add(log); }
-    // 棚の器
-    const shelf = mesh(roundBox(2.4, 0.08, 0.4, 0.03), mat(0x8a6448)); shelf.position.set(-3.4, 1.6, -D / 2 + 0.35); g.add(shelf);
-    for (let i = 0; i < 5; i++) { const b = bowl(i % 2 ? 0xe7d7b8 : 0xf6f1e8); b.scale.setScalar(1.1); b.position.set(-4.3 + i * 0.45, 1.65, -D / 2 + 0.35); g.add(b); }
-    for (let i = 0; i < 2; i++) { const j = jar(0.75); j.scale.multiplyScalar(0.8); j.position.set(-1.4, 0, -3.7 + i * 0.95); g.add(j); }
-    // 右半分はオンドルの部屋：むしろ、小さなお膳、たたんだ布団、かご
-    const mat1 = mesh(roundBox(3.6, 0.04, 2.6, 0.02), mat(0xd6b98a, { roughness: 1 }), { cast: false });
-    mat1.position.set(2.6, 0.03, -1.2); g.add(mat1);
-    const t = mesh(smoothLathe([[0.001, 0.38], [0.6, 0.38], [0.62, 0.45], [0.001, 0.46]], 40, 8, 'soban'), mat(0x9a6a4a));
-    t.scale.setScalar(HK); t.position.set(2.4, 0, -1.2); g.add(t);
-    const leg = mesh(cylinder(0.4, 0.5, 0.38, 24), mat(0x8a5a3a)); leg.scale.setScalar(HK); leg.position.set(2.4, 0.19 * HK, -1.2); g.add(leg);
-    for (let i = 0; i < 3; i++) { const b = bowl(); b.scale.setScalar(HK); b.position.set(2.19 + i * 0.21, 0.46 * HK, -1.2); g.add(b); }
-    for (let k = 0; k < 3; k++) { const f = mesh(roundBox(1.6, 0.16, 0.9, 0.07), mat([0xd94e5a, 0xf3ece0, 0x7f9f6a][k])); f.position.set(4.4, 0.08 + k * 0.17, -3.5); g.add(f); }
-    const bask = mesh(smoothLathe([[0.001, 0], [0.3, 0], [0.42, 0.25], [0.44, 0.3], [0.001, 0.12]], 28, 12, 'basket'), mat(0xc8a46e)); bask.scale.setScalar(HK); bask.position.set(5.0, 0, -1.4); g.add(bask);
-    // かまどの火、壁につるしたかご、笠、鎌（参考画像）
-    g.userData.stoveFires = [];
-    for (const x of [-4.3, -2.5]) { const fire = mesh(new THREE.ConeGeometry(0.13, 0.28, 10), mat(0xf6a96b, { emissive: 0xf08a3c, emissiveIntensity: 1.4 })); fire.position.set(x, 0.24, -2.78); inStove(fire); g.userData.stoveFires.push(fire); }
-    // 機（はた）：布を織る道具。庶民の女の子の動作（杼を通す・筬を打つ）に合わせて動く物を置く
-    if (role === 'commoner_m') {
-      // 男の子のときは、機のかわりに、わらじ作りの敷物・わら・灯りを置く
-      const shoes = COMMONER_MAN.props('shoes', lookFor('commoner', 'm'));
-      shoes.position.set(-4.4, 0.055, 2.2); g.add(shoes); g.userData.shoes = shoes;
-      const lampL = new THREE.PointLight(0xffa860, 2.2, 4, 2); lampL.position.set(-3.6, 0.75, 2.6); g.add(lampL);
-      col.push([-4.4, 2.5, 2.0, 1.2]);
-    } else {
-    const loom = COMMONER.props('loom', lookFor('commoner', 'f')), shuttle = new THREE.Object3D();
-    shuttle.position.set(0, 0.42, 0.4); loom.add(shuttle); loom.userData.shuttle = shuttle;   // 男性が織るときの手の位置
-    loom.position.set(-4.4, 0, 2.0); g.add(loom);
-    g.userData.loom = loom;
-    col.push([-4.4, 2.72, 1.0, 1.0]);
-    }
-    const glowL = new THREE.PointLight(0xffa860, role === 'commoner_m' ? 1.1 : 2.5, 4, 2); glowL.position.set(-3.4, 0.5, -2.4); g.add(glowL);
-    for (let i = 0; i < 3; i++) { const hbk = hangBasket(); hbk.rotation.x = Math.PI / 2; hbk.position.set(1.6 + i * 0.7, 2.1 - (i % 2) * 0.2, -D / 2 + 0.2); g.add(hbk); }
-    const hat = strawHat(); hat.rotation.x = Math.PI / 2 - 0.2; hat.position.set(-5.7, 2.0, 0.6); hat.rotation.z = Math.PI / 2; g.add(hat);
-    const sk = sickle(); sk.position.set(-5.6, 0, 1.6); sk.rotation.z = -0.25; g.add(sk);
-    col.push([-3.4, -3.6, 2.7, 1.5], [-4.9, -1.45, 1.2, 0.7], [-1.4, -3.0, 1.2, 2.4], [2.4, -1.2, 1.0, 1.0], [4.4, -3.5, 1.8, 1.1], [5.0, -1.4, 1, 1]);
-  },
 };
 
 // 王宮の部屋：Blender で作った部屋をそのまま使う（palace.js）
@@ -513,9 +460,29 @@ const CHUNGIN_ROOMS = {
   jkitchen: { host: [0.5, -0.9], hostF: [0.6, -2.3], lamps: [[-1.8, -1], [1.4, 0]], extra: [], door: -0.84 },
   jstore: { host: [0.5, -0.9], lamps: [[-1.5, -0.5], [1.5, -0.5]], extra: [] },
 };
+// 庶民の家（commoner-house.js）。台所・居室・収納・縁側がひと続き。出入口は縁側
+const COMMONER_ROOMS = { house: { host: [2.6, -2.5], lamps: [[-5.6, -0.4], [1.7, 0.3], [6.6, 0.6]], extra: [], door: 1.47, spawnZ: 0.75, exitZ: 2.5, frontZ: 1.6 } };
+// 家の中の仕事の道具。庶民の女の子は機（はた）、男の子はわらじ作りの敷物・わら・灯り。どちらも動作に合わせて動く物を置く
+const WORK_AT = { f: [-1.6, 0.1], m: [-0.95, -0.25] };
+function commonerWork(g, cols, role) {
+  const [x, z] = WORK_AT[role === 'commoner_m' ? 'm' : 'f'];
+  if (role === 'commoner_m') {
+    const shoes = COMMONER_MAN.props('shoes', lookFor('commoner', 'm'));
+    shoes.position.set(x, 0.02, z); g.add(shoes); g.userData.shoes = shoes;
+    const lampL = new THREE.PointLight(0xffa860, 2.2, 4, 2); lampL.position.set(x + 0.8, 0.75, z + 0.4); g.add(lampL);
+    cols.push([x - 1, x + 1, z - 0.3, z + 0.9]);
+  } else {
+    const loom = COMMONER.props('loom', lookFor('commoner', 'f')), shuttle = new THREE.Object3D();
+    shuttle.position.set(0, 0.42, 0.4); loom.add(shuttle); loom.userData.shuttle = shuttle;   // 村の人が織るときの手の位置
+    loom.position.set(x, 0, z); g.add(loom);
+    g.userData.loom = loom;
+    cols.push([x - 0.5, x + 0.5, z + 0.22, z + 1.22]);
+  }
+  const glowL = new THREE.PointLight(0xffa860, role === 'commoner_m' ? 1.1 : 2.5, 4, 2); glowL.position.set(-6.1, 0.5, 1.3); g.add(glowL);
+}
 function buildPalaceRoom(type, home, role) {
   if (type === 'yangban') home = false;   // 舎廊채は、朝も昼も同じ家具
-  const def = PALACE_ROOMS[type] || YANGBAN_ROOMS[type] || CHUNGIN_ROOMS[type], R = PALACE_ROOMS[type] ? palaceRoom(type) : YANGBAN_ROOMS[type] ? yangbanRoom(type, home) : chunginRoom(type), g = R.group, { w, d, h } = R;
+  const def = PALACE_ROOMS[type] || YANGBAN_ROOMS[type] || CHUNGIN_ROOMS[type] || COMMONER_ROOMS[type], R = PALACE_ROOMS[type] ? palaceRoom(type) : YANGBAN_ROOMS[type] ? yangbanRoom(type, home) : COMMONER_ROOMS[type] ? commonerRoom() : chunginRoom(type), g = R.group, { w, d, h } = R;
   const doorX = def.door || 0, exitZ = def.exitZ ?? d / 2 - 0.75;
   g.userData.frontZ = def.frontZ;
   g.userData.size = { w, d };
@@ -551,6 +518,7 @@ function buildPalaceRoom(type, home, role) {
     back.position.set(2.5, 2.0, -d / 2 - 0.7);
     g.add(back);
   }
+  if (type === 'house') commonerWork(g, R.cols, role);
   const exitMat = mesh(new THREE.CircleGeometry(0.9, 40), new THREE.MeshBasicMaterial({ color: 0xf0af3f, transparent: true, opacity: 0.55, depthWrite: false }), { cast: false });
   exitMat.rotation.x = -Math.PI / 2; exitMat.position.set(doorX, 0.05, exitZ);
   if (!PALACE_ROOMS[type]) exitMat.scale.setScalar(0.8);
@@ -585,15 +553,15 @@ function buildPalaceRoom(type, home, role) {
 }
 
 function buildInterior(type, home = false, role = '') {
-  if (PALACE_ROOMS[type] || YANGBAN_ROOMS[type] || CHUNGIN_ROOMS[type]) return buildPalaceRoom(type, home, role);
+  if (PALACE_ROOMS[type] || YANGBAN_ROOMS[type] || CHUNGIN_ROOMS[type] || COMMONER_ROOMS[type]) return buildPalaceRoom(type, home, role);
   const g = new THREE.Group();
   const cols = [];
-  (BUILDERS[type] || BUILDERS.house)(g, cols, role);
+  (BUILDERS[type] || BUILDERS.shop)(g, cols, role);
   // 壁の当たり判定
   const walls = [[0, -D / 2, W, 0.6], [-W / 2, 0, 0.6, D], [W / 2, 0, 0.6, D], [0, D / 2 + 0.3, W, 0.6]];
   const colliders = [...walls, ...cols].map(([x, z, w, d]) => ({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2, h: 0 }));
   g.userData.colliders = colliders;
-  const hostAt = { seodang: [0, -2.3], house: [0.6, 0.4], shop: [2.5, -1.0] };
+  const hostAt = { seodang: [0, -2.3], shop: [2.5, -1.0] };
   const hp = hostAt[type] || [0, -1.3];
   g.userData.host = new THREE.Vector3(hp[0], 0, hp[1]);
   g.userData.hostAtDesk = type === 'seodang';
@@ -609,7 +577,7 @@ const MORNING = {
   anchae: { bed: [-8.9, -1.0, 0], bedBuilt: true, rack: [-10.9, 1.2], meal: [4.9, -0.34] },
   janchae: { bed: [-3.7, -1.9, 0], bedBuilt: true, rack: [-7.6, -0.5], meal: [-6.0, 1.3] },
   jhome: { bed: [-2.6, -2.2, 0], rack: [-5.3, 1.2], meal: [2.4, 0.6] },
-  house: { bed: [3.6, 1.0, 0], rack: [1.4, -3.9], meal: [-2.8, 0.8] },
+  house: { bed: [3.3, -1.0, 0], rack: [-0.7, -2.95], meal: [1.0, -0.9] },
 };
 const CLOTHES = { royal: [0xd94e5a, 0xf0c040], yangban: [0x24345e, 0xffffff], jungin: [0x6f8fb8, 0xffffff], commoner: [0xf3efe4, 0xc9b79a] };
 function addMorning(g, type, cls, meal, look = null) {
