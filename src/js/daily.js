@@ -16,6 +16,15 @@ const TASKS = {
     { block: 3, at: [32.7, -47.6], act: 'eat', face: [32.7, -40], inside: 'kitchen', inAt: [3.6, 2.4], inFace: [1.5, 3.4] },
     { block: 4, at: [0, -79.1], act: 'munan', face: [0, -90], inside: 'daebi', inAt: [0, 0.75], inFace: [0, -2.9] },
   ],
+  // 王。mark: 仕事を始める所（座る所まで歩いて行けないとき。終わるとここへ戻る）。inCam の4つめからは、カメラまでの距離・見る所（前へ何m・高さ）
+  royal_m: [
+    { block: 0, at: [0, -79.1], act: 'munan', face: [0, -90], inside: 'daebi', inAt: [0, 0.75], inFace: [0, -2.9], inCam: [0.15, 1, 0.5, 6.2, 2.1, 0.75] },
+    { block: 1, at: [-31.8, -47.4], act: 'read', face: [-31.8, -40], inside: 'study', inAt: [-3.7, -2.39], inFace: [0, -2.39], mark: [-2.2, -2.1], inCam: [1, -0.5, 0.45, 3.9, 0.4, 0.8] },
+    { block: 2, at: [0, -56.3], act: 'court', face: [0, -40], inside: 'hall', inAt: [0, -3.45], inFace: [0, 3], mark: [0, 0.9], inCam: [1, 0.25, 0.22, 7.2, 0.8, 2.0] },
+    { block: 3, at: [-26.9, -70.1], act: 'lunch', face: [-26.9, -60], inside: 'chimjeon', inAt: [2.2, -1.57], inFace: [2.2, 3], inCam: [0.9, -0.5, 0.6, 4.1, 0.5, 0.85] },
+    { block: 4, at: [-26.9, -70.1], act: 'doc', face: [-26.9, -60], inside: 'chimjeon', inAt: [0, 1.67], inFace: [0, -3], inCam: [0.9, 0.6, 0.55, 4.1, 0.5, 0.85] },
+    { block: 5, at: [0, -47.5], act: 'gift', face: [0, -40], inCam: [1, 0.15, 0.2, 4.2, 0.3, 0.8] },
+  ],
   // 両班の男性（女性は下の yangban）
   yangban_m: [
     { block: 0, at: [-55.3, -16], act: 'keunjeol', face: [-55.3, -20.7], inside: 'sadang', inAt: [0, 1.93], inFace: [0, -2], inCam: [-0.15, 1] },
@@ -71,8 +80,8 @@ const MISSION_COINS = 10;
 const START_COINS = 30;
 const MARKET_OPEN = [6, 19];
 
-// 予定表の種類：王族のほかは、男性と女性で予定がちがう
-function roleOf(cls, gender) { return cls !== 'royal' && gender !== 'f' ? cls + '_m' : cls; }
+// 予定表の種類：男性と女性で予定がちがう
+function roleOf(cls, gender) { return gender !== 'f' ? cls + '_m' : cls; }
 function taskHours(cls, i) { return SCHEDULE_HOURS[cls][TASKS[cls][i].block]; }
 function inHours([a, b], h) { return a < b ? h >= a && h < b : h >= a || h < b; }
 function taskSpot(cls, i, gender) { const t = TASKS[cls][i]; return (gender === 'f' && t.f) || t.at; }
@@ -80,7 +89,7 @@ function taskSpot(cls, i, gender) { const t = TASKS[cls][i]; return (gender === 
 function taskAction(cls, i, gender) {
   const t = TASKS[cls][i];
   const f = gender === 'f' && t.f;
-  return { act: (f && t.fAct) || t.act || 'hold', face: (f && t.fFace) || t.face || null, inside: !f && t.inside, inAt: t.inAt, inFace: t.inFace, inCam: t.inCam, then: t.then };
+  return { act: (f && t.fAct) || t.act || 'hold', face: (f && t.fFace) || t.face || null, inside: !f && t.inside, inAt: t.inAt, inFace: t.inFace, inCam: t.inCam, then: t.then, mark: t.mark };
 }
 // いまの時刻の仕事の番号（なければ -1）
 function currentTask(cls, h) {
@@ -118,6 +127,14 @@ const ja = {
       ['政務', '品階石の並ぶ庭で、官僚の報告を聞きました。官僚は位（品階）の順に並びました。'],
       ['昼の水剌', '厨房で、王の食事「水剌床」の支度を確かめました。全国から届いた食材が使われました。'],
       ['夕方の問安', 'もう一度大妃殿へ行き、大妃に夕方の「問安」をしました。そのあと部屋で読書をします。'],
+    ],
+    royal_m: [
+      ["朝の問安", "大妃殿で、大妃（王の母）の前にひざをつき、深く頭を下げて朝のあいさつ「問安」をしました。王も、目上の人への礼をとても大切にしました。"],
+      ["経筵（読書）", "学問所で「経筵」に出て、儒学や歴史の本を読みました。王は学者の官僚と本を読みながら、政治について話し合いました。"],
+      ["朝議", "正殿の玉座にすわり、臣下の報告を聞いて、国の政治について話し合いました。"],
+      ["昼食（昼の水剌）", "寝殿で、ご飯といろいろなおかずの並んだ食事をとりました。王の食事は「水剌」と呼ばれました。"],
+      ["報告書の確認・政務", "各地や役所から届いた報告書を読み、筆で返事を書きました。王への文書は「承政院」という役所が取りつぎました。"],
+      ["王族との交流", "王室の人たちとあいさつをかわし、贈り物をわたしました。王室では、冠礼や冊封などの儀礼も大切にされました。このあとは寝殿で休みます。"],
     ],
     jungin_m: [
       ["外交文書の整理", "外国から届いた文書を読み、筆で書き写して整理しました。訳官は外国語と漢文の知識を使う専門職でした。"],
@@ -183,6 +200,14 @@ const ko = {
       ['점심 수라', '수라간에서 왕의 식사 「수라상」 준비를 살폈어요. 전국에서 올라온 식재료를 썼어요.'],
       ['저녁 문안', '다시 대비전으로 가서 대비께 저녁 「문안」을 드렸어요. 그 뒤 방에서 책을 읽어요.'],
     ],
+    royal_m: [
+      ["아침 문안", "대비전에서 대비(왕의 어머니) 앞에 무릎을 꿇고 깊이 절하며 아침 인사 「문안」을 드렸어요. 왕도 윗사람에 대한 예를 매우 소중히 여겼어요."],
+      ["경연(독서)", "학문소에서 「경연」에 나가 유학과 역사 책을 읽었어요. 왕은 학자 관료들과 책을 읽으며 정치를 의논했어요."],
+      ["조회", "정전의 옥좌에 앉아 신하들의 보고를 듣고 나랏일을 의논했어요."],
+      ["점심 수라", "침전에서 밥과 여러 가지 반찬이 놓인 식사를 했어요. 왕의 식사는 「수라」라고 불렀어요."],
+      ["보고서 확인·정무", "각지와 관청에서 올라온 보고서를 읽고 붓으로 답을 썼어요. 왕에게 올리는 문서는 「승정원」이라는 관청이 전했어요."],
+      ["왕족과의 교류", "왕실 사람들과 인사를 나누고 선물을 건넸어요. 왕실에서는 관례와 책봉 같은 의례도 중요했어요. 이제 침전에서 쉬어요."],
+    ],
     jungin_m: [
       ["외교 문서 정리", "외국에서 온 문서를 읽고 붓으로 옮겨 적으며 정리했어요. 역관은 외국어와 한문 지식을 쓰는 전문직이었어요."],
       ["외국 사신 접대", "청나라 사신과 조선 관리 사이에 앉아 차를 마시며 이야기를 통역했어요. 역관은 두 나라의 말을 이어 주는 중요한 역할을 했어요."],
@@ -246,6 +271,14 @@ const en = {
       ['State affairs', 'In the courtyard lined with pumgyeseok rank stones you heard officials’ reports. Officials lined up by rank.'],
       ['Midday sura', 'In the royal kitchen you checked the preparation of the king’s meal, surasang, made from food sent from all over the country.'],
       ['Evening greeting', 'You went back to the Queen Dowager’s Hall for the evening munan. After that you read books in your room.'],
+    ],
+    royal_m: [
+      ["Morning greeting", "In the Queen Dowager’s Hall you knelt and bowed deeply to the queen dowager (the king’s mother) — munan. Even the king showed great respect to his elders."],
+      ["Royal lecture and reading", "You attended the gyeongyeon in the study hall and read books on Confucianism and history. The king read with scholar-officials and discussed government with them."],
+      ["Court meeting", "Seated on the throne in the main hall, you heard the officials’ reports and discussed affairs of state."],
+      ["Midday sura", "In the sleeping hall you ate rice with many side dishes. The king’s meal was called sura."],
+      ["Reading reports", "You read reports sent from the provinces and offices, and wrote replies with a brush. An office called the Seungjeongwon passed documents to the king."],
+      ["Time with the royal family", "You greeted members of the royal family and gave them a gift. Ceremonies such as coming-of-age rites and investitures mattered greatly at court. Now rest in the sleeping hall."],
     ],
     jungin_m: [
       ["Sorting diplomatic papers", "You read documents from abroad and copied them out with a brush. Interpreters were specialists in foreign languages and classical Chinese."],
@@ -311,6 +344,14 @@ const zh = {
       ['午间水剌', '在厨房查看王的膳食“水剌床”的准备。使用全国送来的食材。'],
       ['傍晚问安', '再次前往大妃殿，向大妃行傍晚的“问安”，然后回房读书。'],
     ],
+    royal_m: [
+      ["早晨问安", "在大妃殿，向大妃（国王的母亲）跪下，深深行礼，进行早晨的“问安”。国王也非常重视对长辈的礼节。"],
+      ["经筵（读书）", "在学问所出席“经筵”，阅读儒学和历史书籍。国王与学者官员一起读书，并讨论政治。"],
+      ["朝议", "坐在正殿的宝座上，听取臣子的报告，商议国家大事。"],
+      ["午膳（水剌）", "在寝殿吃了米饭和各种小菜。国王的膳食称为“水剌”。"],
+      ["批阅报告·政务", "阅读各地和官署送来的报告，并用毛笔写下答复。呈给国王的文书由“承政院”转递。"],
+      ["与王族交流", "与王室成员互相问候，并赠送礼物。王室也很重视冠礼、册封等礼仪。接下来在寝殿休息。"],
+    ],
     jungin_m: [
       ["整理外交文书", "阅读外国送来的文书，并用毛笔抄写整理。译官是运用外语和汉文知识的专门职业。"],
       ["接待外国使节", "坐在清朝使节和朝鲜官员之间，一边喝茶一边为他们翻译。译官担负着沟通两国语言的重要职责。"],
@@ -374,6 +415,14 @@ const vi = {
       ['Chính sự', 'Ở sân có hàng phẩm giai thạch, bạn nghe quan lại báo cáo. Quan lại đứng theo thứ bậc.'],
       ['Sura buổi trưa', 'Ở nhà bếp, bạn xem chuẩn bị bữa ăn của vua — surasang, làm từ thực phẩm gửi về từ khắp nước.'],
       ['Vấn an buổi chiều', 'Bạn lại đến điện Đại phi để vấn an buổi chiều, rồi về phòng đọc sách.'],
+    ],
+    royal_m: [
+      ["Vấn an buổi sáng", "Tại điện Đại phi, bạn quỳ xuống và cúi lạy sâu trước Đại phi (mẹ của vua) để vấn an buổi sáng. Nhà vua cũng rất coi trọng lễ nghĩa với bề trên."],
+      ["Kinh diên (đọc sách)", "Bạn dự buổi “kinh diên” ở nhà học, đọc sách Nho học và lịch sử. Vua cùng các quan học giả đọc sách và bàn việc trị nước."],
+      ["Họp triều", "Ngồi trên ngai vàng trong chính điện, bạn nghe quần thần tâu báo và bàn việc nước."],
+      ["Bữa trưa (sura)", "Trong tẩm điện, bạn ăn cơm với nhiều món ăn kèm. Bữa ăn của vua được gọi là “sura”."],
+      ["Xem tấu chương", "Bạn đọc các bản báo cáo gửi từ khắp nơi và viết trả lời bằng bút lông. Văn thư dâng vua được chuyển qua cơ quan “Thừa chính viện”."],
+      ["Gặp gỡ hoàng tộc", "Bạn chào hỏi người trong hoàng tộc và trao quà. Các nghi lễ như lễ trưởng thành và sắc phong rất được coi trọng. Giờ hãy nghỉ ngơi ở tẩm điện."],
     ],
     jungin_m: [
       ["Sắp xếp văn thư ngoại giao", "Bạn đọc văn thư từ nước ngoài và dùng bút lông chép lại. Dịch quan là nghề chuyên môn, cần giỏi ngoại ngữ và Hán văn."],

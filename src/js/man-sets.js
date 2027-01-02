@@ -4,6 +4,7 @@ import { YANGBAN } from './yangban-man.js';
 import { CHUNGIN } from './chungin-man.js';
 import { WOMAN } from './chungin-woman.js';
 import { COMMONER } from './commoner-woman.js';
+import { KING } from './king.js';
 import { TASKS } from './daily.js';
 import { lookFor } from './data.js';
 
@@ -16,13 +17,15 @@ const MEN = {
   jungin: { man: WOMAN, cls: 'jungin', sex: 'f', own: true, room: ['jkitchen'], home: 'janchae', bed: [-3.7, -1.9], scenes: { study: ['desk'], cook: ['cook', 'tidk'], sew: ['emb', 'emb'], lunch: ['meal'], trade: ['price', 'buy'], house: ['account', 'tids'] } },
   // 庶民の女の子。家の中では家のかまどと機を使うので、部屋には何も置かない（home なし）。外に置くのは、井戸端のたらい・畑の昼ご飯・市場の屋台。breakfast: 朝ご飯も食べる
   commoner: { man: COMMONER, cls: 'commoner', sex: 'f', own: true, breakfast: true, room: [], home: null, bed: null, scenes: { fire: ['fire'], wash: ['wash'], eat: ['meal'], sell: ['sell'], weave: ['loom'] } },
+  // 王。宮殿の家具を使うので、部屋に置くのは、大妃・臣下・料理・文書・布団だけ（palace）。always: いつもそこにいる人の場面
+  royal_m: { man: KING, cls: 'royal', own: true, palace: true, breakfast: true, room: ['daebi', 'study', 'hall'], home: 'chimjeon', bed: [0, -3.7, 0.34, -Math.PI / 2], always: ['munan'], scenes: { munan: ['munan'], read: ['read'], court: ['court'], lunch: ['meal'], doc: ['doc'], gift: ['gift'] } },
 };
 // 部屋の種類 → その部屋の道具を使う人の予定表。中人の女性の道具は、本人のときだけ置く（アンチェは中人の男性と同じ部屋なので）
 const usesRoom = (r, type) => [MEN[r].home].concat(MEN[r].room).includes(type);
 const manRoomRole = (type, role) => (MEN[role] && usesRoom(role, type) ? role : Object.keys(MEN).find((r) => !MEN[r].own && usesRoom(r, type)));
 const sexOf = (role) => MEN[role].sex || 'm';
 // room に部屋の種類を渡すと部屋の中、省くと外。場面が始まる位置・向き（daily.js）に合わせて置く
-function placeManSets(role, room) {
+function placeManSets(role, room, home_ = false) {
   const { man, cls, home, bed: bedAt, scenes } = MEN[role], indoor = !!room;
   const group = new THREE.Group(), sets = {}, cols = [], look = lookFor(cls, sexOf(role)), list = [];
   for (const k of TASKS[role]) {
@@ -32,9 +35,10 @@ function placeManSets(role, room) {
     if (k.then && k.then.inAt) list.push([names[1], k.then.inAt, k.then.inFace]);
   }
   // 中人の女性は、部屋の中では家の家具を使う。置いておくのは、書斎から運んだ文机だけ
-  if (MEN[role].own && indoor) list.splice(0, list.length, ...list.filter(([n]) => n === 'desk'));
+  // 王は、朝と夜の寝殿には、昼食の膳を出さない
+  if (MEN[role].palace && indoor) { if (home_) list.splice(0, list.length, ...list.filter(([n]) => n !== 'meal')); } else if (MEN[role].own && indoor) list.splice(0, list.length, ...list.filter(([n]) => n === 'desk'));
   for (const [name, at, to] of list) {
-    const g = MEN[role].own && indoor ? man.desk(look) : man.props(name, look);
+    const g = MEN[role].own && indoor && !MEN[role].palace ? man.desk(look) : man.props(name, look);
     g.position.x = at[0]; g.position.z = at[1];
     g.rotation.y = Math.atan2(to[0] - at[0], to[1] - at[1]);
     for (const o of g.userData.people) o.visible = false;
@@ -55,7 +59,8 @@ function placeManSets(role, room) {
   }
   if (indoor && room === home) {
     const bed = man.bed(look);
-    bed.position.set(bedAt[0], 0, bedAt[1]);
+    bed.position.set(bedAt[0], bedAt[2] || 0, bedAt[1]);
+    bed.rotation.y = bedAt[3] || 0;
     group.add(bed);
     sets.bed = bed;
   }
@@ -90,4 +95,13 @@ function footprint(g, S = 0.16) {
   return out;
 }
 
-export { MEN, manRoomRole, sexOf, placeManSets };
+// 王の朝ご飯の膳（寝殿）。真ん中が原点
+const MEAL_SIT = 0.67;      // 膳の真ん中から、座る所まで
+function kingBreakfast() {
+  const g = new THREE.Group(), o = KING.props('breakfast', lookFor('royal', 'm'));
+  o.position.z = -MEAL_SIT;
+  g.add(o);
+  return g;
+}
+
+export { MEAL_SIT, kingBreakfast, MEN, manRoomRole, sexOf, placeManSets };

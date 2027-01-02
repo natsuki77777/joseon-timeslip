@@ -319,6 +319,7 @@ function toast(text) {
   el._t = setTimeout(() => el.classList.remove('show'), 2200);
 }
 
+const bldName = (b) => t(b.id === 'chimjeon' && game && game.role === 'royal_m' ? 'bld_chimjeon_m' : b.name);   // 王の時の寝殿は「王の居室」
 const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 // ---------- ゲームから呼ばれる UI ----------
@@ -332,7 +333,7 @@ const ui = {
     if (!p) { el.hidden = true; act.hidden = true; act._p = null; return; }
     let label = '';
     if (p.kind === 'npc') label = `${t('talk')} · ${t('npc_' + p.npc.def.role)}`;
-    else if (p.kind === 'building') label = `${t('enter')} · ${t(p.b.name)}`;
+    else if (p.kind === 'building') label = `${t('enter')} · ${bldName(p.b)}`;
     else if (p.kind === 'host') label = t('talk');
     else if (p.kind === 'exit') label = t('exit');
     else if (p.kind === 'task') label = `${dtx('ui.doTask')} · ${taskText(game.cls, game.goal.idx, game.gender).name}`;
@@ -367,8 +368,9 @@ const ui = {
     openDialog(t('npc_' + role), line);
   },
   onEnter(b) {
-    $('area-pill').textContent = t(b.name);
-    toast(t(b.name));
+    const name = bldName(b);
+    $('area-pill').textContent = name;
+    toast(name);
   },
   onExit() {
     const a = game.currentArea;
@@ -417,8 +419,9 @@ const ui = {
     dialogDone = done || null;
     const tag = kind === 'wake' ? mo('ui.tagLive') : kind === 'dress' ? mo('ui.tagWear') : mo('ui.tagFood');
     const title = kind === 'wake' ? mo('ui.dawn') : mo(`ui.${kind}`);
-    const text = mo(`${cls}.${kind === 'eat' ? 'meal' : kind}`);
-    const dish = kind === 'eat' ? `<p class="morning-dish">${hl(mo(`${cls}.mealName`))}</p>` : '';
+    const eater = cls === 'royal' && game.gender !== 'f' ? 'royal_m' : cls;   // 王の朝ご飯は、王女とちがう
+    const text = kind === 'eat' ? mo(`${eater}.meal`) : mo(`${cls}.${kind}`);
+    const dish = kind === 'eat' ? `<p class="morning-dish">${hl(mo(`${eater}.mealName`))}</p>` : '';
     openDialog(`${mo('ui.title')} · ${title}`, '', `<p class="task-text"><span class="morning-tag">${esc(tag)}</span>${hl(text)}</p>${dish}${kind !== 'wake' ? `<p class="task-reward">+2 ${esc(mt('ui.pointsShort'))}</p>` : ''}`);
   },
   // 1日の終わり：アナウンスして、人物を選ぶ画面にもどる

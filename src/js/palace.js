@@ -285,6 +285,9 @@ function palaceColliders(w) {
   hall(32.7, -8.5, 15, 8.2, 1.1, 1.0, 2.6, 1.44, 3.3);       // 水刺間
   box(33.0, 40.4, -24.1, -18.9, 4);                          // 倉
   roof(32.4, 41, -24.8, -18.2, 3, 6.4);
+  // 正殿の前庭の敷石と、まん中の一段高い道（足が石にうまらないように）
+  w.addFloor(-22, 22, toZ(-8.8), toZ(-25.8), 0.1);
+  w.addFloor(-2.7, 2.7, toZ(-8.8), toZ(-25.8), 0.28);
   // 正殿：二段の基壇
   w.addFloor(-13.2, 13.2, toZ(10.7), toZ(-7.7), 1.0);
   w.addRamp(-1.9, 1.9, toZ(-8.8), toZ(-7.7), 0, 1.0);
@@ -346,4 +349,27 @@ function palaceRoom(id) {
   return { group: g, front, ceil, w: info.w * 2, d: info.d, h: info.hc, cols: (META.cols[key] || []).filter(([n]) => !n.startsWith('座布団')).map(([, c]) => c) };
 }
 
-export { library, splitByPlace, buildPalace, palaceRoom, palaceLight, Grove, toZ };
+// 三角形のうち、keep(3点の最小・最大) が真のものだけを残す
+function cutGeometry(geo, keep) {
+  const p = geo.attributes.position, ix = geo.index.array, out = [], b = new THREE.Box3(), v = new THREE.Vector3();
+  for (let i = 0; i < ix.length; i += 3) {
+    b.makeEmpty();
+    for (let k = 0; k < 3; k++) b.expandByPoint(v.fromBufferAttribute(p, ix[i + k]));
+    if (keep(b.min, b.max)) out.push(ix[i], ix[i + 1], ix[i + 2]);
+  }
+  geo.setIndex(out);
+  return out.length;
+}
+// 寝殿の文机だけを取り出す（机の真ん中が原点、面の高さ 0.47）。上の本や硯は含まない
+const DESK_BOX = { x: 0.99, z0: 0.62, z1: 1.38 };
+function palaceDesk() {
+  const g = new THREE.Group(), o = group('room_princess');
+  for (const m of [...o.children]) if (cutGeometry(m.geometry, (a, b) => a.x > -DESK_BOX.x && b.x < DESK_BOX.x && a.z > DESK_BOX.z0 && b.z < DESK_BOX.z1 && b.y > 0.07 && a.y > 0.01 && (b.y < 0.474 || Math.min(Math.abs(a.x), Math.abs(b.x)) > 0.83))) { m.position.z = -1; g.add(m); }
+  return g;
+}
+// 寝殿の文机の上の、開いた本をかたづける（王が報告書を書く場所をあける）
+function clearDesk(room) {
+  room.traverse((m) => { if (m.isMesh && m.geometry.index) cutGeometry(m.geometry, (a, b) => !(a.x > -0.27 && b.x < 0.27 && a.z > 0.86 && b.z < 1.21 && a.y > 0.468 && b.y < 0.6)); });
+}
+
+export { library, splitByPlace, palaceDesk, clearDesk, buildPalace, palaceRoom, palaceLight, Grove, toZ };

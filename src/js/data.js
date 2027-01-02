@@ -8,8 +8,9 @@ const CLASSES = ['royal', 'yangban', 'jungin', 'commoner'];
 const DEFAULT_GENDER = { royal: 'f', yangban: 'm', jungin: 'm', commoner: 'f' };
 const LOOKS8 = {
   royal_m: {
+    model: 'king', // 王の3Dモデル（king.js）
     gender: 'm', skin: 0xf3cfb0, hair: 0x241b17, hairStyle: 'topknot',
-    top: 0xc8423c, topTrim: 0xf3c64f, bottom: 0xc8423c, hem: 0xa8352f, hat: 'royalCrown', accessory: 'royalBelt', height: 0.9,
+    top: 0xc8423c, topTrim: 0xf3c64f, bottom: 0xc8423c, hem: 0xa8352f, hat: 'royalCrown', accessory: 'royalBelt', height: 1.0,
   },
   royal_f: {
     model: 'princess', // 王女の3Dモデル（princess.js）

@@ -3,7 +3,7 @@ import * as THREE from '../lib/three.module.min.js';
 import { mat, roundBox, sphere, cylinder, smoothLathe, blobSphere, TEX, texMat, mesh, canvasTex } from './geo.js';
 import { buildCharacter } from './character.js';
 import { NPC_LOOKS } from './data.js';
-import { palaceRoom } from './palace.js';
+import { palaceRoom, clearDesk } from './palace.js';
 import { yangbanRoom } from './yangban.js';
 import { chunginRoom } from './chungin-house.js';
 import { MEN, manRoomRole, placeManSets } from './man-sets.js';
@@ -558,7 +558,8 @@ function buildPalaceRoom(type, home, role) {
   const owner = manRoomRole(type, role);
   if (owner) {
     // 両班男性・中人の男性と女性の場面の道具（書案・茶のお膳・夕食のお膳・布団など）を、はじめから置いておく
-    const M = placeManSets(owner, type);
+    const M = placeManSets(owner, type, home);
+    if (MEN[owner].palace && type === 'chimjeon') { clearDesk(R.group); g.userData.bed.visible = false; }
     g.add(M.group);
     g.userData.sets = M.sets;
     // 料理のあいだは釜のふたを取り、生活用品の整理のあいだは裁縫台の布を場面の布と入れかえる
