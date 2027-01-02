@@ -2,6 +2,7 @@
 // 形は Blender で作ったもの（princess-data.js）。ほかの人物と同じように扱えるよう、
 // character.js の buildCharacter / animateCharacter から呼び出す。
 import * as THREE from '../lib/three.module.min.js';
+import { clay } from './clay.js';
 import { META, BIN, IMG } from './princess-data.js';
 
 // ---- 調整するところ ----
@@ -116,6 +117,7 @@ function material(name, img, night) {
   else m.vertexColors = true;
   if (name === 'blush') { m.transparent = true; m.depthWrite = false; }
   if (['skirt', 'under', 'saek', 'mouthIn', 'pText', 'pPage', 'pLabel', 'pBook', 'pQuilt'].includes(name)) m.side = THREE.DoubleSide;
+  clay(m, shiny ? 'metal' : /^(head|hand|neck|mouth|blush|eye|brow)/.test(name) ? 'skin' : /^(hair|p[A-Z])/.test(name) && name !== 'pQuilt' ? 'clay' : 'cloth');
   mats.set(key, m);
   return m;
 }

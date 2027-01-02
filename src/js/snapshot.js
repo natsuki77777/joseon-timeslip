@@ -17,14 +17,14 @@ function renderer() {
   R.toneMapping = THREE.ACESFilmicToneMapping;
   R.toneMappingExposure = 1.05;
   R.shadowMap.enabled = true;
-  R.shadowMap.type = THREE.PCFSoftShadowMap;
+  R.shadowMap.type = THREE.PCFShadowMap;
   return R;
 }
 function stage(bg = 0xfff8e6, ground = 0xeadcc8) {
   const sc = new THREE.Scene();
   sc.background = new THREE.Color(bg);
-  sc.add(new THREE.HemisphereLight(0xfff6e8, 0xb9a891, 1.6));
-  const sun = new THREE.DirectionalLight(0xfff1dc, 2.1);
+  sc.add(new THREE.HemisphereLight(0xfbf0de, 0xc4ab88, 1.6));
+  const sun = new THREE.DirectionalLight(0xffe6c4, 2.2);
   sun.position.set(4, 8, 6);
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
@@ -174,17 +174,17 @@ const OFF = (cls) => ({ red: 'official', blue: 'official' });
 const SCENES = {
   royal_1: [
     // 正殿の前で、左右2列に並んで礼をする官僚たち（朝会の儀式）
-    () => { const sc = stage(0xcfe5ff, 0xd8d2c6); const h = hall(9, 4.5); h.position.set(0, 0, -6); sc.add(h);
+    () => { const sc = stage(0xc9dade, 0xd8d2c6); const h = hall(9, 4.5); h.position.set(0, 0, -6); sc.add(h);
       for (let i = 0; i < 4; i++) for (const sd of [-1, 1]) { sc.add(rankStone(sd * 1.6, -2.6 + i * 1.3)); sc.add(person(sd > 0 ? 'civil' : 'military', sd * 2.3, -2.6 + i * 1.3, sd > 0 ? -Math.PI / 2 : Math.PI / 2, 'bow')); }
       const road = mesh(roundBox(1.4, 0.04, 9, 0.02), mat(0xc8c0b2)); road.position.set(0, 0.02, -1); sc.add(road);
       return shot(sc, [0, 6.2, 10], [0, 1.4, -2.8]); },
-    () => { const sc = stage(0xcfe5ff, 0xd8d2c6); for (let i = 0; i < 5; i++) { sc.add(rankStone(-3.2 + i * 1.6, 0)); sc.add(person('official', -3.2 + i * 1.6, -0.75, 0, 'bow')); } return shot(sc, [0, 2.4, 5.2], [0, 0.6, -0.3]); },
-    () => { const sc = stage(0xcfe5ff, 0xd8d2c6); const road = mesh(roundBox(1.2, 0.04, 9, 0.02), mat(0xc8c0b2)); road.position.y = 0.02; sc.add(road);
+    () => { const sc = stage(0xc9dade, 0xd8d2c6); for (let i = 0; i < 5; i++) { sc.add(rankStone(-3.2 + i * 1.6, 0)); sc.add(person('official', -3.2 + i * 1.6, -0.75, 0, 'bow')); } return shot(sc, [0, 2.4, 5.2], [0, 0.6, -0.3]); },
+    () => { const sc = stage(0xc9dade, 0xd8d2c6); const road = mesh(roundBox(1.2, 0.04, 9, 0.02), mat(0xc8c0b2)); road.position.y = 0.02; sc.add(road);
       for (let i = 0; i < 4; i++) { sc.add(person('official', -1.6, -2 + i * 1.3, Math.PI, 'bow')); const b = person('official', 1.6, -2 + i * 1.3, Math.PI, 'bow'); sc.add(b); }
       const k = person(null, 0, -4.2, 0, 'raise', 'royal', 'm'); sc.add(k);
       return shot(sc, [0, 4.2, 6.5], [0, 0.5, -1]); },
     // 3: 儀式のおわり：東に文官（赤・鶴）、西に武官（青・虎）がそろって正殿の王へおじぎ
-    () => { const sc = stage(0xcfe5ff, 0xd8d2c6); const h = hall(9, 4.5); h.position.set(0, 0, -6.5); sc.add(h);
+    () => { const sc = stage(0xc9dade, 0xd8d2c6); const h = hall(9, 4.5); h.position.set(0, 0, -6.5); sc.add(h);
       const road = mesh(roundBox(1.4, 0.04, 9, 0.02), mat(0xc8c0b2)); road.position.set(0, 0.02, -1); sc.add(road);
       for (let i = 0; i < 4; i++) for (const sd of [-1, 1]) { sc.add(rankStone(sd * 1.3, -3.0 + i * 1.35)); sc.add(person(sd > 0 ? 'civil' : 'military', sd * 1.9, -2.7 + i * 1.35, Math.PI, 'bow')); }
       return shot(sc, [0, 4.4, 6.6], [0, 0.8, -1.8]); },
@@ -208,7 +208,7 @@ const SCENES = {
     () => { const sc = stage(); const paper = mesh(roundBox(0.7, 0.01, 0.9, 0.005), mat(0xfffaf0)); paper.position.set(-1.0, 0.01, 0); sc.add(paper); const br = brush(0.8); br.position.set(-0.9, 0.35, 0.1); br.rotation.set(0.2, 0, 0.1); sc.add(br); animFn((t) => { br.position.set(-1.1 + Math.sin(t * Math.PI * 2) * 0.15, 0.32 + Math.abs(Math.sin(t * Math.PI * 6)) * 0.05, -0.2 + t * 0.4); });
       const ink = mesh(roundBox(0.12, 0.08, 0.5, 0.02), mat(0x2a2522)); ink.position.set(0.25, 0.04, 0); sc.add(ink); const stone = mesh(roundBox(0.5, 0.1, 0.7, 0.05), mat(0x5d5650)); stone.position.set(0.8, 0.05, 0); sc.add(stone); const well = mesh(roundBox(0.32, 0.03, 0.25, 0.04), mat(0x1a1716)); well.position.set(0.8, 0.105, -0.15); sc.add(well);
       const fan = mesh(new THREE.CircleGeometry(0.55, 24, 0.3, 1.6), mat(0xd94e5a, { side: THREE.DoubleSide })); fan.position.set(1.45, 0.03, 0.15); fan.rotation.x = -Math.PI / 2; fan.rotation.z = 0.4; sc.add(fan); return shot(sc, [0.3, 1.9, 2.4], [0.3, 0.1, 0]); },
-    () => { const sc = stage(0xcfe5ff, 0xd8d2c6); const h = hall(9, 4.5); h.position.set(0, 0, -5); sc.add(h); for (let r = 0; r < 2; r++) for (let i = 0; i < 4; i++) { sc.add(person(null, -2.4 + i * 1.6, -0.6 + r * 1.6, Math.PI, 'read', 'yangban', 'm')); const p = mesh(roundBox(0.5, 0.01, 0.35, 0.005), mat(0xfffaf0)); p.position.set(-2.4 + i * 1.6, 0.01, -1.1 + r * 1.6); sc.add(p); } return shot(sc, [0, 3.6, 6.5], [0, 0.8, -1.5]); },
+    () => { const sc = stage(0xc9dade, 0xd8d2c6); const h = hall(9, 4.5); h.position.set(0, 0, -5); sc.add(h); for (let r = 0; r < 2; r++) for (let i = 0; i < 4; i++) { sc.add(person(null, -2.4 + i * 1.6, -0.6 + r * 1.6, Math.PI, 'read', 'yangban', 'm')); const p = mesh(roundBox(0.5, 0.01, 0.35, 0.005), mat(0xfffaf0)); p.position.set(-2.4 + i * 1.6, 0.01, -1.1 + r * 1.6); sc.add(p); } return shot(sc, [0, 3.6, 6.5], [0, 0.8, -1.5]); },
     () => { const sc = stage(); const board = mesh(roundBox(4.2, 2.4, 0.1, 0.05), mat(0xfffaf0)); board.position.set(0, 1.5, -0.5); sc.add(board); for (let s = -1; s <= 1; s += 2) { const p = mesh(cylinder(0.06, 0.06, 2.8, 10), mat(0x6e4a33)); p.position.set(s * 2.2, 1.4, -0.5); sc.add(p); }
       for (let i = 0; i < 33; i++) { const n = mesh(roundBox(0.1, 0.5, 0.02, 0.01), mat(0x2a2522)); n.position.set(-1.9 + (i % 11) * 0.38, 2.3 - Math.floor(i / 11) * 0.7, -0.44); sc.add(n); }
       sc.add(person(null, -1.2, 1.0, Math.PI * 0.95, 'cheer', 'yangban', 'm')); sc.add(person(null, 1.0, 1.2, Math.PI * 1.05, null, 'yangban', 'f')); return shot(sc, [0, 2.0, 5.5], [0, 1.2, 0]); },
@@ -224,18 +224,18 @@ const SCENES = {
       return shot(sc, [0, 1.5, 3.4], [0, 0.85, 0]); },
   ],
   jungin_2: [
-    () => { const sc = stage(0xcfe5ff, 0xe9d7b5); const h = hall(8, 4, false); h.position.set(0, 0, -4.5); sc.add(h); sc.add(person('interp', -0.8, 0, Math.PI / 2 - 0.4, 'talk')); sc.add(person('merchant', 0.8, 0, -Math.PI / 2 + 0.4, 'wave')); const bb = bubble(0x7eb6ff); bb.position.set(-0.4, 2.2, 0); sc.add(bb); return shot(sc, [0, 2.6, 6.4], [0, 1.5, -1.2]); },
+    () => { const sc = stage(0xc9dade, 0xe9d7b5); const h = hall(8, 4, false); h.position.set(0, 0, -4.5); sc.add(h); sc.add(person('interp', -0.8, 0, Math.PI / 2 - 0.4, 'talk')); sc.add(person('merchant', 0.8, 0, -Math.PI / 2 + 0.4, 'wave')); const bb = bubble(0x7eb6ff); bb.position.set(-0.4, 2.2, 0); sc.add(bb); return shot(sc, [0, 2.6, 6.4], [0, 1.5, -1.2]); },
     () => { const sc = stage(); [0x7eb6ff, 0xd94e5a, 0x7fbf6a].forEach((c, i) => { sc.add(person(['interp', 'merchant', 'official'][i], -2 + i * 2, 0, 0, 'talk')); const bb = bubble(c); bb.position.set(-2 + i * 2 + 0.3, 2.3, 0); sc.add(bb); }); return shot(sc, [0, 1.9, 6], [0, 1.3, 0]); },
     () => { const sc = stage(); sc.add(person('doctor', -0.8, 0, 0.6, 'pulse')); sc.add(person('interp', 0.8, 0, -0.6, 'talk')); for (let k = 0; k < 4; k++) { const h = mesh(blobSphere(0.1, k), mat(0x7fbf6a)); h.position.set(-1.6 + Math.cos(k) * 0.2, 0.1, 0.4); sc.add(h); } const b = book(0.35, 0.5, 0.06); b.position.set(1.6, 0, 0.4); sc.add(b); return shot(sc, [0, 1.6, 4.2], [0, 1.0, 0]); },
   ],
   commoner_1: [
     () => { const sc = stage(); for (let i = 0; i < 9; i++) { const c = coin(0.2); const t = i / 8; c.position.set(-1.6 + 3.2 * t, 0.9 - Math.sin(t * Math.PI) * 0.5, 0); c.rotation.y = 0.3; sc.add(c); animFn((tt) => { c.rotation.y = 0.3 + Math.sin(tt * Math.PI * 2 + i * 0.6) * 0.5; }); } const rope = mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(-1.8, 1.0, 0.02), new THREE.Vector3(0, 0.38, 0.02), new THREE.Vector3(1.8, 1.0, 0.02)]), 32, 0.015, 6), mat(0xc8a46e)); sc.add(rope); return shot(sc, [0, 0.9, 3.6], [0, 0.65, 0]); },
-    () => { const sc = stage(0xcfe5ff, 0xe9d7b5); sc.add(stall(0.8, -0.6)); sc.add(person('merchant', 0.8, -1.4, 0, 'bow')); sc.add(person('villager', -0.9, 0.4, 2.4, 'offer')); const pouch = mesh(blobSphere(0.16, 4), mat(0xc8a46e)); pouch.position.set(-0.6, 0.9, 0.0); sc.add(pouch); return shot(sc, [-0.2, 2.0, 4.4], [0, 0.9, -0.4]); },
-    () => { const sc = stage(0xcfe5ff, 0xe9d7b5); [[-2.6, 0xffb7c1, 0x9ccc72], [0, 0xa7d9e6, 0xf08a3c], [2.6, 0xcdb7f6, 0xe8cf6a]].forEach(([x, c, g]) => sc.add(stall(x, -1.2, c, g))); [['merchant', -2.6, -2.0, 0], ['merchant', 2.6, -2.0, 0], ['villager', -1.3, 0.6, 2.8, 'offer'], ['farmer', 1.1, 0.8, -2.6, 'wave'], ['child', 0.2, 1.4, 3.1, 'cheer']].forEach(([r, x, z, ry, ps]) => sc.add(person(r, x, z, ry, ps))); return shot(sc, [0, 3.2, 6.6], [0, 0.8, -0.8]); },
+    () => { const sc = stage(0xc9dade, 0xe9d7b5); sc.add(stall(0.8, -0.6)); sc.add(person('merchant', 0.8, -1.4, 0, 'bow')); sc.add(person('villager', -0.9, 0.4, 2.4, 'offer')); const pouch = mesh(blobSphere(0.16, 4), mat(0xc8a46e)); pouch.position.set(-0.6, 0.9, 0.0); sc.add(pouch); return shot(sc, [-0.2, 2.0, 4.4], [0, 0.9, -0.4]); },
+    () => { const sc = stage(0xc9dade, 0xe9d7b5); [[-2.6, 0xffb7c1, 0x9ccc72], [0, 0xa7d9e6, 0xf08a3c], [2.6, 0xcdb7f6, 0xe8cf6a]].forEach(([x, c, g]) => sc.add(stall(x, -1.2, c, g))); [['merchant', -2.6, -2.0, 0], ['merchant', 2.6, -2.0, 0], ['villager', -1.3, 0.6, 2.8, 'offer'], ['farmer', 1.1, 0.8, -2.6, 'wave'], ['child', 0.2, 1.4, 3.1, 'cheer']].forEach(([r, x, z, ry, ps]) => sc.add(person(r, x, z, ry, ps))); return shot(sc, [0, 3.2, 6.6], [0, 0.8, -0.8]); },
   ],
   commoner_2: [
-    () => { const sc = stage(0xcfe5ff, 0xd8d2c6); const h = hall(9, 4.5); h.position.set(0, 0, -3.5); sc.add(h); sc.add(person(null, 0, 0, 0, 'raise', 'royal', 'm')); sc.add(person('official', -1.6, 1.2, Math.PI - 0.4, 'bow')); sc.add(person('official', 1.6, 1.2, Math.PI + 0.4, 'bow')); return shot(sc, [0, 2.6, 6.2], [0, 1.2, -0.5]); },
-    () => { const sc = stage(0xcfe5ff, 0xe9d7b5); const wall = mesh(roundBox(4, 2.4, 0.3, 0.08), texMat(TEX.plaster, 0xffffff)); wall.position.set(0, 1.2, -1); sc.add(wall); const pap = mesh(roundBox(1.4, 1.0, 0.02, 0.01), mat(0xfffaf0)); pap.position.set(0, 1.5, -0.84); sc.add(pap); for (let i = 0; i < 5; i++) { const l = mesh(roundBox(0.06, 0.7, 0.01, 0.005), mat(0x2a2522)); l.position.set(0.45 - i * 0.22, 1.5, -0.82); sc.add(l); }
+    () => { const sc = stage(0xc9dade, 0xd8d2c6); const h = hall(9, 4.5); h.position.set(0, 0, -3.5); sc.add(h); sc.add(person(null, 0, 0, 0, 'raise', 'royal', 'm')); sc.add(person('official', -1.6, 1.2, Math.PI - 0.4, 'bow')); sc.add(person('official', 1.6, 1.2, Math.PI + 0.4, 'bow')); return shot(sc, [0, 2.6, 6.2], [0, 1.2, -0.5]); },
+    () => { const sc = stage(0xc9dade, 0xe9d7b5); const wall = mesh(roundBox(4, 2.4, 0.3, 0.08), texMat(TEX.plaster, 0xffffff)); wall.position.set(0, 1.2, -1); sc.add(wall); const pap = mesh(roundBox(1.4, 1.0, 0.02, 0.01), mat(0xfffaf0)); pap.position.set(0, 1.5, -0.84); sc.add(pap); for (let i = 0; i < 5; i++) { const l = mesh(roundBox(0.06, 0.7, 0.01, 0.005), mat(0x2a2522)); l.position.set(0.45 - i * 0.22, 1.5, -0.82); sc.add(l); }
       [['villager', -1.1, 0.3, Math.PI, null], ['farmer', 0.2, 0.6, Math.PI, 'talk'], ['child', 1.2, 0.3, Math.PI, 'raise']].forEach(([r, x, z, ry, ps]) => sc.add(person(r, x, z, ry, ps))); return shot(sc, [0, 1.9, 4.4], [0, 1.2, -0.4]); },
     () => { const sc = stage(); ['g', 'n', 'm', 's', 'o'].forEach((c, i) => { const h = hangul(c); h.position.set(-3 + i * 1.25, 0.1, 0); sc.add(h); animFn((t) => { h.position.y = 0.1 + Math.max(0, Math.sin(t * Math.PI * 2 - i * 0.9)) * 0.35; }); }); return shot(sc, [0, 1.6, 5.4], [0, 0.55, 0]); },
   ],

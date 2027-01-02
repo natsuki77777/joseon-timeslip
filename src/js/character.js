@@ -257,7 +257,7 @@ function buildCharacter(look) {
   const s = look.height;
   body.scale.setScalar(s);
 
-  const skinM = mat(look.skin, { roughness: 0.7 });
+  const skinM = mat(look.skin, { roughness: 0.7, kind: 'skin' });
   const topM = mat(look.top);
   const trimM = mat(look.topTrim);
   const bottomM = mat(look.bottom);

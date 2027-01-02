@@ -1,6 +1,7 @@
 // 市場（Blender の 市場 から書き出した形）：土の通りの両側に、布とわらの屋根の屋台がならぶ。北側に石塀の屋敷（商人の店）
 // データは market-data.js（作り方は mexp.py → pack.mjs）。中人・庶民の仕事で使う屋台は man-sets.js が TASKS の場所に置く
 import * as THREE from '../lib/three.module.min.js';
+import { clay } from './clay.js';
 import * as MARKET from './market-data.js';
 import { library, splitByPlace } from './palace.js';
 import { MARKET_STALLS } from './data.js';
@@ -51,7 +52,7 @@ function dirt() {
   tex.anisotropy = 8;
   img.onload = () => { tex.needsUpdate = true; };
   img.src = 'data:image/webp;base64,' + MARKET.IMG.dirtm;
-  return new THREE.MeshStandardMaterial({ map: tex, roughness: 1, vertexColors: true, transparent: true, depthWrite: false });
+  return clay(new THREE.MeshStandardMaterial({ map: tex, roughness: 1, vertexColors: true, transparent: true, depthWrite: false }), 'earth');
 }
 
 // ---------------- 外観 ----------------

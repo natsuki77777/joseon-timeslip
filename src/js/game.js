@@ -10,6 +10,9 @@ import { buildMeal } from './meals.js';
 import { CollisionSystem, DynamicCollider, buildDebugView } from './collision.js';
 import { Multiplayer } from './multiplayer.js';
 import { PathGuide, ROUTES } from './guide.js';
+import { ClayPost } from './clay-post.js';
+import { clayTime } from './clay.js';
+import { buildSteam, ROOM_STEAM } from './steam.js';
 import { MEN, MEAL_SIT, kingBreakfast, manRoomRole, sexOf, placeManSets } from './man-sets.js';
 import { TASKS, STALLS, roleOf, inHours, taskSpot, currentTask, taskAction, taskHours } from './daily.js';
 
@@ -318,8 +321,8 @@ let sun_hemi = null; // 直前に作った半球光（街の時間帯の明る�
 // ---------------- 時間の流れ（1日 = 現実の約12分） ----------------
 const HOURS_PER_SEC = 2 / 60;
 const C_SKY_DAY = new THREE.Color(1, 1, 1), C_SKY_DUSK = new THREE.Color(1.0, 0.78, 0.62), C_SKY_NIGHT = new THREE.Color(0.22, 0.27, 0.45);
-const C_FOG_DAY = new THREE.Color(0xe6f2fb), C_FOG_DUSK = new THREE.Color(0xf1cfb4), C_FOG_NIGHT = new THREE.Color(0x2a3350);
-const C_SUN_DAY = new THREE.Color(0xfff1dc), C_SUN_DUSK = new THREE.Color(0xffb27a);
+const C_FOG_DAY = new THREE.Color(0xe9e6d8), C_FOG_DUSK = new THREE.Color(0xf1cfb4), C_FOG_NIGHT = new THREE.Color(0x2a3350);
+const C_SUN_DAY = new THREE.Color(0xffe6c4), C_SUN_DUSK = new THREE.Color(0xffb27a);
 // 昼の度合い（0=夜, 1=昼）と、朝夕の色づきの度合い
 function daylight(h) {
   const rise = 5.5, set = 19;
@@ -335,13 +338,14 @@ class Game {
     this.canvas = canvas;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: !isTouch || devicePixelRatio < 2, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(this.pixelRatio = Math.min(devicePixelRatio, 1.5));
-    this.slow = { t: 0, n: 0 };
+    this.slow = { t: 0, n: 0, bad: 0 };
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap; // ふちのやわらかい影（やわらかさは lights() の shadow.radius）
     this.renderer.shadowMap.autoUpdate = false; // 影は1コマおきに描き直す（render() を参照）
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.05;
+    this.post = new ClayPost(this.renderer); // すき間の影・遠くのぼけ（clay-post.js）
     this.camera = new THREE.PerspectiveCamera(50, 1, 0.1, 900);
     this.clock = new THREE.Clock();
     this.input = new Input(canvas, document.getElementById('joystick'));
@@ -366,10 +370,10 @@ class Game {
   }
 
   lights(scene, shadowSize = 30) {
-    const hemi = new THREE.HemisphereLight(0xdff2ff, 0xf3dcb8, 1.25);
+    const hemi = new THREE.HemisphereLight(0xf4ecdd, 0xe2c6a0, 1.3);
     scene.add(hemi);
     sun_hemi = hemi;
-    const sun = new THREE.DirectionalLight(0xfff1dc, 2.1);
+    const sun = new THREE.DirectionalLight(0xffe6c4, 2.2);
     sun.position.set(30, 50, 25);
     sun.castShadow = true;
     const ms = isTouch ? 1024 : 2048;
@@ -378,7 +382,7 @@ class Game {
     c.left = c.bottom = -shadowSize; c.right = c.top = shadowSize; c.near = 1; c.far = 160;
     sun.shadow.bias = -0.0004;
     sun.shadow.normalBias = 0.03;
-    sun.shadow.radius = 4;
+    sun.shadow.radius = shadowSize > 15 ? 2.4 : 4;
     scene.add(sun, sun.target);
     return sun;
   }
@@ -393,7 +397,7 @@ class Game {
     stage.position.y = -0.3;
     scene.add(stage);
     // 背景色に溶け込む床（影だけを受ける）
-    const floor = new THREE.Mesh(new THREE.CircleGeometry(60, 48), new THREE.ShadowMaterial({ opacity: 0.12 }));
+    const floor = new THREE.Mesh(new THREE.CircleGeometry(60, 48), new THREE.ShadowMaterial({ opacity: 0.12, depthWrite: false }));
     floor.receiveShadow = true;
     floor.rotation.x = -Math.PI / 2;
     floor.position.y = -0.31;
@@ -461,6 +465,7 @@ class Game {
     this.save = save;
     this.input.consume();
     if (this.selClick) this.canvas.removeEventListener('click', this.selClick);
+    this.slow.bad = 0;
     if (!this.worldScene) {
       const scene = new THREE.Scene();
       scene.fog = new THREE.Fog(0xe4f1f3, 60, 220);
@@ -521,7 +526,7 @@ class Game {
     this.worldScene.add(this.player);
     // 自分の体験場所に目印
     this.refreshMarkers();
-    this.cam = { yaw: 0, pitch: 0.3, dist: 10, targetDist: 10 };
+    this.cam = { yaw: 0, pitch: 0.4, dist: 10.5, targetDist: 10.5 };
     this.scene = this.worldScene;
     this.mode = 'world';
     this.interior = null;
@@ -593,6 +598,7 @@ class Game {
     lamp.position.set(0, 3, 0);
     scene.add(lamp);
     scene.add(g);
+    if (ROOM_STEAM[b.interior]) scene.add(this.roomSteam = buildSteam(ROOM_STEAM[b.interior]));
     const host = new Npc({ role: b.host, x: g.userData.host.x, z: g.userData.host.z, fixed: true, yaw: 0 }, { resolve() {}, move() {} });
     scene.add(host.model);
     if (this.role === 'royal_m' && b.interior === 'daebi') host.model.visible = false;   // 王の時は、座にすわった大妃がいる
@@ -670,7 +676,7 @@ class Game {
     // 出てくるときは扉が開いていて、少しして閉まる
     if (this.world.doors && this.world.doors[b.id]) { this.world.doors[b.id].open = 1; this.world.setDoor(b.id, true, 1.2); }
     // 建物と重ならないように、建物の外側（正面）から見る
-    this.cam.yaw = facing; this.cam.pitch = 0.32; this.cam.dist = this.cam.targetDist = 8;
+    this.cam.yaw = facing; this.cam.pitch = 0.4; this.cam.dist = this.cam.targetDist = 8;
     this.camPos = null;
     this.ui.onExit();
   }
@@ -851,6 +857,7 @@ class Game {
     const { up } = daylight(this.hour);
     const night = 1 - up;
     gardenLight(up);
+    if (this.roomSteam) this.roomSteam.material.uniforms.light.value = 0.55 + 0.45 * up;
     if (it.iSun) it.iSun.intensity = 0.25 + 1.85 * up;
     if (it.iHemi) it.iHemi.intensity = 0.25 + 1.0 * up;
     if (it.lamp) it.lamp.intensity = 18 * up;
@@ -935,7 +942,8 @@ class Game {
       const q = n.model.position;
       if (n.model.visible && Math.hypot(q.x - c.x, q.z - c.z) > 62) { n.model.visible = false; far.push(n.model); }
     }
-    this.renderer.render(this.scene, this.camera);
+    clayTime.value = this.clock.elapsedTime;
+    this.post.render(this.scene, this.camera);
     for (const m of far) m.visible = true;
     this.keepSmooth();
   }
@@ -946,11 +954,15 @@ class Game {
     if (ms <= 0 || ms > 250) return; // 読み込みや、別のタブを見ていた時間は数えない
     s.t += ms; s.n++;
     if (s.t < 2000) return;
-    if (s.t / s.n > 25 && this.pixelRatio > 0.8) {
+    if (s.t / s.n > 25 && this.post.enabled) {
+      // 2回続けて重かったら、まず画面の仕上げをやめる
+      if (++s.bad >= 2) { this.post.enabled = false; this.post.dispose(); }
+    } else if (s.t / s.n > 25 && this.pixelRatio > 0.8) {
       this.pixelRatio = Math.max(0.8, this.pixelRatio - 0.25);
       this.renderer.setPixelRatio(this.pixelRatio);
       this.resize();
     }
+    if (s.t / s.n <= 25) s.bad = 0;
     s.t = s.n = 0;
   }
 
@@ -1722,11 +1734,12 @@ class Game {
     }
     if (this.hemi) {
       this.hemi.intensity = 0.45 + 0.8 * up;
-      this.hemi.color.setRGB(0.55 + 0.32 * up, 0.62 + 0.33 * up, 0.85 + 0.15 * up);
+      this.hemi.color.setRGB(0.55 + 0.38 * up, 0.62 + 0.27 * up, 0.85 - 0.04 * up);
     }
     // 夜は清紗灯籠が明るく光る（同じ材質を共有しているので一度に変わる）
     const glow = 0.35 + 1.4 * (1 - up);
     palaceLight(up);
+    if (this.world && this.world.smoke) this.world.smoke.material.uniforms.light.value = 0.16 + 0.84 * up;
     for (const m of LANTERN_MATS) m.emissiveIntensity = m.userData.base * glow / 0.35;
     // 住民は時間に合わせて現れたり帰ったりする
     for (const n of this.npcs || []) n.setHour(this.hour);

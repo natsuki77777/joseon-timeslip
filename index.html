@@ -1819,6 +1819,198 @@ __e['_SRGBAFormat'] = Fn;
 __e['createCanvasElement'] = oi;
 __e['sRGBEncoding'] = Ve;
 };
+__m['js/clay.js'] = function (__e) {
+'use strict';
+// 粘土のミニチュアの質感：ゲーム中のすべての立体（建物・人物・家具・小物・地面・木）に、同じ手作りの粘土の表面を入れる
+//
+// しくみ：MeshStandardMaterial の描き方に手を加え、形のデータはそのままで、表面だけを変える。
+//   1. 指でならしたようなゆるい起伏と、細かなざらつき（法線を少しゆらす）
+//   2. 色のむらと、つやのむら（ところどころ乾いた感じ）。つやは上限を決めて、プラスチックのように光らせない
+//   3. 色を少し落ち着かせる（あざやかすぎる色ほど強く。緑は黄みに寄せて自然な緑に）
+// 材質ごとの違いは KINDS で決める。material.userData.clay に種類の名前を入れると、その質感になる。
+const THREE = __req('lib/three.module.min.js');
+
+// fine=細かなざらつき, soft=指でならした起伏, tint=色のむら, relief=絵（木目・瓦・わらなど）から起こす凹凸, rough=つやの下限, mute=色を落ち着かせる強さ
+const KINDS = {
+  clay: { fine: 0.26, soft: 0.42, tint: 0.13, relief: 0, rough: 0.84, mute: 0.3 },
+  wood: { fine: 0.22, soft: 0.42, tint: 0.12, relief: 1.1, rough: 0.8, mute: 0.3 },
+  stone: { fine: 0.42, soft: 0.4, tint: 0.16, relief: 1.3, rough: 0.94, mute: 0.3 },
+  tile: { fine: 0.26, soft: 0.34, tint: 0.16, relief: 1.2, rough: 0.88, mute: 0.5 },
+  earth: { fine: 0.45, soft: 0.5, tint: 0.16, relief: 0.9, rough: 0.97, mute: 0.3 },
+  straw: { fine: 0.3, soft: 0.3, tint: 0.14, relief: 1.6, rough: 0.96, mute: 0.25 },
+  leaf: { fine: 0.3, soft: 0.5, tint: 0.18, relief: 0, rough: 0.92, mute: 0.34 },
+  cloth: { fine: 0.3, soft: 0.16, tint: 0.07, relief: 0.5, rough: 0.9, mute: 0.16, weave: true },
+  ceramic: { fine: 0.06, soft: 0.16, tint: 0.07, relief: 0, rough: 0.6, mute: 0.25 },
+  metal: { fine: 0.1, soft: 0.16, tint: 0.08, relief: 0, rough: 0.56, mute: 0.25 },
+  skin: { fine: 0.07, soft: 0.07, tint: 0.025, relief: 0, rough: 0.78, mute: 0.06 },
+  picture: { fine: 0.1, soft: 0.16, tint: 0.06, relief: 0.6, rough: 0.86, mute: 0.2 },
+  water: { fine: 0, soft: 0.5, tint: 0.08, relief: 0, rough: 0.4, mute: 0.3 },
+};
+
+// 継ぎ目なくくり返す、でこぼこの絵。R,G=傾き, B=高さ（細かい）, A=高さ（大きなむら）
+const SIZE = 256;
+function bumpTexture(weave) {
+  let s = weave ? 77 : 29;
+  const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+  const layer = (n) => {
+    const v = Float32Array.from({ length: n * n }, rnd), ease = (t) => t * t * (3 - 2 * t);
+    return (x, y) => {
+      const u = (x / SIZE) * n, w = (y / SIZE) * n, i = Math.floor(u), j = Math.floor(w), a = ease(u - i), b = ease(w - j);
+      const q = (p, r) => v[(p % n) + (r % n) * n];
+      return (q(i, j) * (1 - a) + q(i + 1, j) * a) * (1 - b) + (q(i, j + 1) * (1 - a) + q(i + 1, j + 1) * a) * b;
+    };
+  };
+  const big = layer(4), mid = layer(9), L = [[layer(12), 0.5], [layer(30), 0.24], [layer(70), 0.13], [layer(128), 0.08]];
+  const H = new Float32Array(SIZE * SIZE), turn = Math.PI * 2 * 64 / SIZE;
+  for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) {
+    let h = 0;
+    for (const [f, k] of L) h += f(x, y) * k;
+    // 布：たて糸とよこ糸が交わる織り目
+    if (weave) h = h * 0.4 + 0.05 * (Math.sin(x * turn) * Math.sin(y * turn) + 0.6 * Math.abs(Math.sin((x + y) * turn / 2)));
+    H[x + y * SIZE] = h;
+  }
+  const d = new Uint8Array(SIZE * SIZE * 4), at = (x, y) => H[((x + SIZE) % SIZE) + ((y + SIZE) % SIZE) * SIZE];
+  const byte = (v) => Math.max(0, Math.min(255, Math.round(v * 255)));
+  for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) {
+    const o = (x + y * SIZE) * 4;
+    d[o] = byte(0.5 + (at(x + 1, y) - at(x - 1, y)) * 3);
+    d[o + 1] = byte(0.5 + (at(x, y + 1) - at(x, y - 1)) * 3);
+    d[o + 2] = byte(at(x, y));
+    d[o + 3] = byte(big(x, y) * 0.6 + mid(x, y) * 0.4);
+  }
+  const t = new THREE.DataTexture(d, SIZE, SIZE);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.magFilter = THREE.LinearFilter;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.generateMipmaps = true;
+  t.needsUpdate = true;
+  return t;
+}
+
+const bumps = {};
+const bump = (weave) => bumps[weave] || (bumps[weave] = { value: bumpTexture(weave) });
+const time = { value: 0 };
+const shared = {};
+function numbers(kind) {
+  const k = KINDS[kind] || KINDS.clay;
+  return shared[kind] || (shared[kind] = {
+    clayBump: bump(!!k.weave),
+    clayShape: { value: new THREE.Vector4(k.fine, k.soft, k.tint, k.relief) },
+    clayLook: { value: new THREE.Vector2(k.rough, k.mute) },
+    clayTime: time,
+  });
+}
+
+const VERTEX_HEAD = `
+varying vec3 vClayP;
+varying vec3 vClayN;
+uniform float clayTime;
+void main() {`;
+// 粘土の表面は、形といっしょに動く（人物が動いても、むらが流れない）。大きさは実際の長さにそろえる
+const VERTEX = `#include <begin_vertex>
+vClayP = position * vec3(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz), length(modelMatrix[2].xyz));
+vClayN = normal;
+#ifdef USE_INSTANCING
+  // 木：上の方ほど、風でゆっくりゆれる
+  float clayH = max(0.0, position.y - 0.8);
+  float clayPhase = instanceMatrix[3].x * 0.7 + instanceMatrix[3].z * 0.5;
+  transformed.x += clayH * (0.010 * sin(clayTime * 0.9 + clayPhase) + 0.004 * sin(clayTime * 2.3 + clayPhase + position.z * 2.0));
+  transformed.z += clayH * 0.007 * sin(clayTime * 0.7 + clayPhase * 1.7);
+#endif`;
+const FRAGMENT_HEAD = `
+varying vec3 vClayP;
+varying vec3 vClayN;
+uniform sampler2D clayBump;
+uniform vec4 clayShape;
+uniform vec2 clayLook;
+uniform mat3 normalMatrix;
+vec3 clayGrad = vec3(0.0);
+float clayHigh = 0.5;
+float clayBlot = 0.5;
+float clayRelief = 0.5;
+// 三方向から貼って、どの向きの面にも同じ粗さの凹凸を出す
+void claySurface() {
+  vec3 w = pow(abs(vClayN) + 0.001, vec3(4.0));
+  w /= w.x + w.y + w.z;
+  vec3 p = vClayP * 1.7, q = vClayP * 0.31 + 0.37;
+  vec4 ax = texture2D(clayBump, p.zy), ay = texture2D(clayBump, p.xz), az = texture2D(clayBump, p.xy);
+  vec4 bx = texture2D(clayBump, q.zy), by = texture2D(clayBump, q.xz), bz = texture2D(clayBump, q.xy);
+  vec3 a = vec3(0.0, ax.g - 0.5, ax.r - 0.5) * w.x + vec3(ay.r - 0.5, 0.0, ay.g - 0.5) * w.y + vec3(az.r - 0.5, az.g - 0.5, 0.0) * w.z;
+  vec3 b = vec3(0.0, bx.g - 0.5, bx.r - 0.5) * w.x + vec3(by.r - 0.5, 0.0, by.g - 0.5) * w.y + vec3(bz.r - 0.5, bz.g - 0.5, 0.0) * w.z;
+  clayGrad = a * clayShape.x + b * clayShape.y;
+  clayHigh = ax.b * w.x + ay.b * w.y + az.b * w.z;
+  clayBlot = mix(dot(vec3(ax.a, ay.a, az.a), w), dot(vec3(bx.a, by.a, bz.a), w), 0.6);
+}
+vec3 clayColor(vec3 c) {
+  float hi = max(c.r, max(c.g, c.b)), lo = min(c.r, min(c.g, c.b));
+  float sat = (hi - lo) / (hi + 0.0001);
+  c = mix(c, vec3(dot(c, vec3(0.3, 0.59, 0.11))) * vec3(1.05, 1.0, 0.93), clayLook.y * sat);
+  // 緑は黄みを足して、青白い緑を自然な草の色に
+  float green = max(0.0, c.g - max(c.r, c.b));
+  c.r += green * 0.34 * step(0.1, clayLook.y);
+  c.b -= green * 0.14 * step(0.1, clayLook.y);
+  // 青紫の瓦を、焼いた土の灰色へ。真っ黒は、粘土らしい深い茶に
+  float blue = max(0.0, c.b - max(c.r, c.g));
+  c.b -= blue * 1.5 * min(0.45, clayLook.y * step(0.25, clayLook.y) * 1.6);
+  c = c * 0.98 + vec3(0.0075, 0.0058, 0.0046);
+  float shade = (clayBlot - 0.5) * 2.0 + (clayHigh - 0.48) * 0.8;
+  return max(vec3(0.0), c * (1.0 + clayShape.z * shade * vec3(1.0, 1.05, 1.15)));
+}
+void main() {`;
+
+const cut = (code, tag, text) => {
+  if (!code.includes(tag)) throw new Error('clay.js: ' + tag);
+  return code.replace(tag, () => text);
+};
+function surface(shader) {
+  Object.assign(shader.uniforms, numbers(this.userData.clay || guess(this)));
+  shader.vertexShader = cut(cut(shader.vertexShader, 'void main() {', VERTEX_HEAD), '#include <begin_vertex>', VERTEX);
+  let f = cut(shader.fragmentShader, 'void main() {', FRAGMENT_HEAD);
+  f = cut(f, '#include <color_fragment>', `#include <color_fragment>
+claySurface();
+clayRelief = sqrt(max(0.0, dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11))));
+diffuseColor.rgb = clayColor(diffuseColor.rgb);`);
+  f = cut(f, '#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+roughnessFactor = min(1.0, max(roughnessFactor, clayLook.x) + (clayBlot - 0.5) * 0.2);`);
+  f = cut(f, '#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+vec3 clayTilt = normalMatrix * clayGrad;
+normal = normalize(normal - (clayTilt - normal * dot(clayTilt, normal)) * faceDirection);
+#ifdef USE_MAP
+if (clayShape.w > 0.0) {
+  // 絵の明るい所を高く、暗い所（板のすき間・瓦の谷・織り目）を低くする。遠くでは弱める
+  vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition);
+  vec3 r1 = cross(py, normal), r2 = cross(normal, px);
+  float det = dot(px, r1);
+  vec2 dh = clamp(vec2(dFdx(clayRelief), dFdy(clayRelief)), -0.25, 0.25) * clayShape.w * 0.02 * smoothstep(34.0, 6.0, vViewPosition.z);
+  vec3 g = sign(det) * (dh.x * r1 + dh.y * r2);
+  vec3 bent = abs(det) * normal - g;
+  if (dot(bent, bent) > 1e-18) normal = normalize(bent);
+}
+#endif`);
+  shader.fragmentShader = f;
+}
+
+// 種類が書かれていない材質は、つやと色から見当をつける
+function guess(m) {
+  if (m.metalness > 0.15) return 'metal';
+  if (!m.map && !m.vertexColors && m.roughness <= 0.36) return 'ceramic';
+  if (m.map) return 'picture';
+  return 'clay';
+}
+// 書き出した材質の名前（g_wood, t_pave など）から種類を決める
+const NAMES = [
+  [/wood|_wd|floor(?!_red_)|desk/, 'wood'], [/tile/, 'tile'], [/stone|base|brick|pave|kfloor/, 'stone'], [/plast|earth|sand|clay|dirt|grass/, 'earth'],
+  [/thatch|straw|mat$|weave|_wv|blind/, 'straw'], [/cloth|linen|quilt|navy/, 'cloth'], [/metal/, 'metal'], [/water/, 'water'], [/atlas|pic|cut|ondol/, 'picture'],
+];
+const kindOf = (name) => (/kfloor/.test(name) ? 'stone' : (NAMES.find(([re]) => re.test(name)) || [0, 'clay'])[1]);
+function clay(m, kind) { m.userData.clay = kind; return m; }
+
+THREE.MeshStandardMaterial.prototype.onBeforeCompile = surface;
+
+__e['clay'] = clay;
+__e['kindOf'] = kindOf;
+__e['clayTime'] = time;
+};
 __m['lib/RoundedBoxGeometry.js'] = function (__e) {
 'use strict';
 const { BoxGeometry, Vector3 } = __req('lib/three.module.min.js');
@@ -1982,13 +2174,16 @@ __m['js/geo.js'] = function (__e) {
 // 形と質感の共通部品
 // 方針：分割数を十分にとり、なめらかな陰影（Smooth Shading）。角は必ずベベル。素の BoxGeometry は使わない。
 const THREE = __req('lib/three.module.min.js');
+const { clay } = __req('js/clay.js');
 const { RoundedBoxGeometry } = __req('lib/RoundedBoxGeometry.js');
 
 const matCache = new Map();
 function mat(color, opts = {}) {
   const key = color + JSON.stringify(opts);
   if (matCache.has(key)) return matCache.get(key);
-  const m = new THREE.MeshStandardMaterial({ color, roughness: 0.82, metalness: 0, ...opts });
+  const { kind, ...rest } = opts;
+  const m = new THREE.MeshStandardMaterial({ color, roughness: 0.82, metalness: 0, ...rest });
+  clay(m, kind);
   matCache.set(key, m);
   return m;
 }
@@ -2053,7 +2248,8 @@ function smoothLathe(profile, seg = 48, samples = 40, key = null) {
 // 分割した直方体を変形して、反りのある寄棟（入母屋風）屋根を作る。
 function curvedRoof(w, d, h, { ridgeX = 0.62, ridgeZ = 0.08, lift = 0.6, sag = 1.7 } = {}) {
   return cached(`roof${w}|${d}|${h}|${ridgeX}|${ridgeZ}|${lift}|${sag}`, () => {
-    const g = new THREE.BoxGeometry(w, h, d, 36, 8, 24);
+    const nx = Math.round(w / 0.4), nz = Math.round(d / 0.4); // 瓦の列の数
+    const g = new THREE.BoxGeometry(w, h, d, nx * 6, 9, nz * 6);
     const p = g.attributes.position;
     const v = new THREE.Vector3();
     for (let i = 0; i < p.count; i++) {
@@ -2071,6 +2267,14 @@ function curvedRoof(w, d, h, { ridgeX = 0.62, ridgeZ = 0.08, lift = 0.6, sag = 1
       // 隅を少し外へ張り出す
       const flare = 1 + 0.05 * corner * (1 - ny);
       p.setXYZ(i, x * flare, y, z * flare);
+    }
+    // 瓦：丸い瓦の列を盛り上げ、段ごとに少し重なりをつける（面ごとに、列の向きが変わる）
+    const n = g.attributes.uv.count, src = new THREE.BoxGeometry(w, h, d, nx * 6, 9, nz * 6), sn = src.attributes.normal, sp = src.attributes.position;
+    for (let i = 0; i < n; i++) {
+      if (Math.abs(sn.getY(i)) > 0.5) continue;
+      const side = Math.abs(sn.getX(i)) > 0.5, u = side ? sp.getZ(i) / d + 0.5 : sp.getX(i) / w + 0.5;
+      const wave = Math.max(0, Math.cos(u * (side ? nz : nx) * Math.PI * 2)), edge = Math.min(1, Math.min(u, 1 - u) * 12);
+      p.setY(i, p.getY(i) + 0.13 * Math.sqrt(wave) * edge * Math.min(1, (0.5 - sp.getY(i) / h) * 6));
     }
     g.computeVertexNormals();
     return g;
@@ -2165,10 +2369,10 @@ function buildTextures() {
   });
   // 瓦（縦の筋）
   TEX.tile = canvasTex(256, 128, (g, w, h) => {
-    g.fillStyle = '#5d6674'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#5b5f66'; g.fillRect(0, 0, w, h);
     for (let x = 0; x < w; x += 16) {
       const grd = g.createLinearGradient(x, 0, x + 16, 0);
-      grd.addColorStop(0, '#4a525e'); grd.addColorStop(0.5, '#7a8494'); grd.addColorStop(1, '#4a525e');
+      grd.addColorStop(0, '#565a62'); grd.addColorStop(0.5, '#61656d'); grd.addColorStop(1, '#565a62');
       g.fillStyle = grd; g.fillRect(x, 0, 16, h);
     }
     g.fillStyle = 'rgba(0,0,0,0.12)';
@@ -2220,9 +2424,9 @@ function buildTextures() {
   // 芝生
   TEX.grass = canvasTex(256, 256, (g, w, h) => {
     const r = rand(11);
-    g.fillStyle = '#a9d48f'; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 900; i++) {
-      g.fillStyle = r() > 0.5 ? 'rgba(90,150,80,0.12)' : 'rgba(220,245,190,0.18)';
+    g.fillStyle = '#a3bb7c'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 1500; i++) {
+      g.fillStyle = r() > 0.5 ? 'rgba(98,122,62,0.16)' : 'rgba(214,216,160,0.20)';
       g.beginPath(); g.ellipse(r() * w, r() * h, 2 + r() * 5, 1 + r() * 2, r() * 3, 0, Math.PI * 2); g.fill();
     }
   });
@@ -2245,10 +2449,11 @@ function buildTextures() {
   TEX.thatch = canvasTex(256, 256, (g, w, h) => {
     const r = rand(13);
     g.fillStyle = '#d9b77a'; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 700; i++) {
-      g.strokeStyle = r() > 0.5 ? 'rgba(150,110,50,0.35)' : 'rgba(250,225,170,0.5)';
-      g.lineWidth = 1.5; const x = r() * w, y = r() * h;
-      g.beginPath(); g.moveTo(x, y); g.lineTo(x + (r() - 0.5) * 6, y + 10 + r() * 10); g.stroke();
+    for (let i = 0; i < 2600; i++) {
+      // ふき重ねたわら：細く長い筋。上下は継ぎ目なくつなぐ
+      g.strokeStyle = r() > 0.5 ? `rgba(128,92,44,${0.10 + r() * 0.16})` : `rgba(246,220,164,${0.12 + r() * 0.2})`;
+      g.lineWidth = 0.8 + r() * 1.3; const x = r() * w, y = r() * h, l = 26 + r() * 50, dx = (r() - 0.5) * 7;
+      for (const o of [0, -h]) { g.beginPath(); g.moveTo(x, y + o); g.lineTo(x + dx, y + o + l); g.stroke(); }
     }
   });
   // しっくい壁と土壁
@@ -2259,6 +2464,8 @@ function buildTextures() {
   });
 }
 
+// どの絵が、どの材質か（clay.js の種類）
+const TEX_KIND = { jangpan: 'picture', ondol: 'picture', maru: 'wood', wood: 'wood', jeondol: 'stone', stone: 'stone', tile: 'tile', thatch: 'straw', plaster: 'earth', road: 'earth', grass: 'earth', lattice: 'picture', dancheong: 'picture' };
 const texMatCache = new Map();
 function texMat(tex, color = 0xffffff, repeat = null, opts = {}) {
   const rk = repeat ? repeat.map((v) => Math.max(0.25, Math.round(v * 4) / 4)) : null;
@@ -2271,7 +2478,7 @@ function texMat(tex, color = 0xffffff, repeat = null, opts = {}) {
 function makeTexMat(tex, color, repeat, opts) {
   const t = repeat ? tex.clone() : tex;
   if (repeat) { t.needsUpdate = true; t.repeat.set(repeat[0], repeat[1]); }
-  return new THREE.MeshStandardMaterial({ map: t, color, roughness: 0.9, ...opts });
+  return clay(new THREE.MeshStandardMaterial({ map: t, color, roughness: 0.9, ...opts }), TEX_KIND[Object.keys(TEX).find((k) => TEX[k] === tex)]);
 }
 
 // メッシュを作って影の設定をする小さな関数
@@ -2316,6 +2523,7 @@ __m['js/princess.js'] = function (__e) {
 // 形は Blender で作ったもの（princess-data.js）。ほかの人物と同じように扱えるよう、
 // character.js の buildCharacter / animateCharacter から呼び出す。
 const THREE = __req('lib/three.module.min.js');
+const { clay } = __req('js/clay.js');
 const { META, BIN, IMG } = __req('js/princess-data.js');
 
 // ---- 調整するところ ----
@@ -2430,6 +2638,7 @@ function material(name, img, night) {
   else m.vertexColors = true;
   if (name === 'blush') { m.transparent = true; m.depthWrite = false; }
   if (['skirt', 'under', 'saek', 'mouthIn', 'pText', 'pPage', 'pLabel', 'pBook', 'pQuilt'].includes(name)) m.side = THREE.DoubleSide;
+  clay(m, shiny ? 'metal' : /^(head|hand|neck|mouth|blush|eye|brow)/.test(name) ? 'skin' : /^(hair|p[A-Z])/.test(name) && name !== 'pQuilt' ? 'clay' : 'cloth');
   mats.set(key, m);
   return m;
 }
@@ -2817,6 +3026,7 @@ __m['js/man-model.js'] = function (__e) {
 // Blender で作った人物（両班男性・中人男性・中人の女性）を動かす共通のしくみ
 // 形と動きのデータと、人物ごとの設定を渡すと、その人物の関数一式を返す（yangban-man.js, chungin-man.js, commoner-man.js など）。
 const THREE = __req('lib/three.module.min.js');
+const { clay } = __req('js/clay.js');
 
 const FPS = 24;               // 動きの記録は1秒に24こま。あいだはなめらかにつなぐ
 const BED = /^(bed|wake)$/;      // 布団の中の場面（就寝・起床）
@@ -2925,9 +3135,16 @@ function normals(index, same, shapes) {
   });
 }
 
+// 部品の名前から、粘土の質感の種類を決める（顔と手はなめらか、衣は織り目、道具は粘土）
+function surfaceOf(name, metal) {
+  if (metal) return 'metal';
+  if (/Head|Face|Hand|Neck|Ear|Nose|Eye|Mouth|Cheek|Blush|Tear|Lash|Foot/.test(name)) return 'skin';
+  return /^P_/.test(name) && !/Quilt|Mattress|Pillow|Cloth|Blanket|Futon/.test(name) ? 'clay' : /Hair|Topknot|Shoe|Boot|Belt|Hat|Gat|Cap|Ornament/.test(name) ? 'clay' : 'cloth';
+}
 function material(p, night) {
   const cloth = night && C.nightCloth(p), img = cloth ? cloth.img : p.img, { r, m: metal, a, e } = p.mat, thin = C.thin.test(p.name), dye = cloth && cloth.color;
-  const key = [img, r, metal, a, e, thin, dye].join('|');
+  const kind = surfaceOf(p.name, metal);
+  const key = [kind, img, r, metal, a, e, thin, dye].join('|');
   if (mats.has(key)) return mats.get(key);
   const glow = e && !img;
   const m = glow ? new THREE.MeshBasicMaterial() : new THREE.MeshStandardMaterial({ roughness: r, metalness: metal ? 0.25 : 0 });
@@ -2935,6 +3152,7 @@ function material(p, night) {
   if (a) { m.transparent = true; m.opacity = a; if (glow) m.depthWrite = false; }
   if (C.clear.includes(img)) { m.transparent = true; m.depthWrite = false; }
   if (thin) m.side = THREE.DoubleSide;
+  if (!glow) clay(m, kind);
   mats.set(key, m);
   return m;
 }
@@ -3490,6 +3708,7 @@ __m['js/palace.js'] = function (__e) {
 // 王宮（Blender の 王宮マップ から書き出した形）と、場所ごとに使い分ける木
 // 形のデータは palace-data.js。world.js（外観）と interiors.js（部屋の中）から使う。
 const THREE = __req('lib/three.module.min.js');
+const { clay, kindOf } = __req('js/clay.js');
 const PALACE = __req('js/palace-data.js');
 
 // ---- 座標 ----
@@ -3632,7 +3851,7 @@ function library({ META, IMG, BIN }) {
       // 格子戸の障子紙：夜は部屋の明かりでほんのり光る
       if (c === 'atlas') { m.emissiveMap = tex; m.emissive.set(0xffb765); m.emissiveIntensity = 0; paperMaterials.push(m); }
     }
-    mats.set(c, m);
+    mats.set(c, clay(m, kindOf(c)));
     return m;
   }
   function group(name, { cast = true } = {}) {
@@ -3685,6 +3904,8 @@ function splitByPlace(g, skip = null) {
 // ---------------- 木 ----------------
 // 松・柳・竹・槐・銀杏・欅・楡・楢・栗・低木。同じ形をまとめて描くので、本数が増えても軽い
 const TRUNK = { 松: 0.45, 柳: 0.5, 竹: 0.65, 槐: 0.4, 銀杏: 0.4, 欅: 0.42, 楡: 0.42, 楢: 0.46, 栗: 0.42, 低木: 0.75 };
+let leafM = null;
+function leafMaterial(c) { return c === 'solid' ? leafM || (leafM = clay(new THREE.MeshStandardMaterial({ roughness: 0.9, vertexColors: true }), 'leaf')) : material(c); }
 class Grove {
   constructor() { this.spots = new Map(); }
   // key は「松1」のように、種類と形の番号
@@ -3699,7 +3920,7 @@ class Grove {
     const o = new THREE.Object3D(), shapes = new Map();
     const shape = (e) => { if (!shapes.has(e)) shapes.set(e, readGeometry(e)); return shapes.get(e); };
     for (const [cell, spots] of this.spots) for (const e of META.groups['tree_' + cell.split('|')[0]]) {
-      const m = new THREE.InstancedMesh(shape(e), material(e.c), spots.length);
+      const m = new THREE.InstancedMesh(shape(e), leafMaterial(e.c), spots.length);
       spots.forEach(([x, y, z, ry, s], i) => {
         o.position.set(x, y, z);
         o.rotation.y = ry;
@@ -4457,7 +4678,7 @@ function buildCharacter(look) {
   const s = look.height;
   body.scale.setScalar(s);
 
-  const skinM = mat(look.skin, { roughness: 0.7 });
+  const skinM = mat(look.skin, { roughness: 0.7, kind: 'skin' });
   const topM = mat(look.top);
   const trimM = mat(look.topTrim);
   const bottomM = mat(look.bottom);
@@ -6824,6 +7045,7 @@ __m['js/market.js'] = function (__e) {
 // 市場（Blender の 市場 から書き出した形）：土の通りの両側に、布とわらの屋根の屋台がならぶ。北側に石塀の屋敷（商人の店）
 // データは market-data.js（作り方は mexp.py → pack.mjs）。中人・庶民の仕事で使う屋台は man-sets.js が TASKS の場所に置く
 const THREE = __req('lib/three.module.min.js');
+const { clay } = __req('js/clay.js');
 const MARKET = __req('js/market-data.js');
 const { library, splitByPlace } = __req('js/palace.js');
 const { MARKET_STALLS } = __req('js/data.js');
@@ -6874,7 +7096,7 @@ function dirt() {
   tex.anisotropy = 8;
   img.onload = () => { tex.needsUpdate = true; };
   img.src = 'data:image/webp;base64,' + MARKET.IMG.dirtm;
-  return new THREE.MeshStandardMaterial({ map: tex, roughness: 1, vertexColors: true, transparent: true, depthWrite: false });
+  return clay(new THREE.MeshStandardMaterial({ map: tex, roughness: 1, vertexColors: true, transparent: true, depthWrite: false }), 'earth');
 }
 
 // ---------------- 外観 ----------------
@@ -6935,6 +7157,67 @@ function marketColliders(w) {
 
 __e['buildMarket'] = buildMarket;
 };
+__m['js/steam.js'] = function (__e) {
+'use strict';
+// 湯気と煙：かまどの湯気、民家の煙突の煙、線香の煙。丸い粘土のけむりが、ゆっくり上ってほどける
+const THREE = __req('lib/three.module.min.js');
+const { clayTime } = __req('js/clay.js');
+
+// places = [x, y, z, 大きさ, 上る高さ, 濃さ]
+function buildSteam(places) {
+  const at = [], how = [], seed = [];
+  places.forEach(([x, y, z, size, rise, alpha], i) => {
+    const n = size < 0.1 ? 40 : 14;   // 細い煙は、粒をつめて1本の筋に見せる
+    for (let k = 0; k < n; k++) { at.push(x, y, z); how.push(size, rise, alpha); seed.push(i * 3.7 + k, k / n); }
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3));
+  g.setAttribute('how', new THREE.Float32BufferAttribute(how, 3));
+  g.setAttribute('seed', new THREE.Float32BufferAttribute(seed, 2));
+  const m = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false,
+    uniforms: { time: clayTime, light: { value: 1 }, high: { value: 800 } },
+    vertexShader: `attribute vec3 how; attribute vec2 seed; uniform float time, high; varying float vA;
+      void main() {
+        float t = fract(seed.y + time * 0.11), s = seed.x * 2.4;
+        vec3 p = position;
+        p.y += how.y * t;
+        p.x += how.x * (sin(s) * 0.35 + t * (0.9 + sin(time * 0.35 + s) * 0.9));
+        p.z += how.x * (cos(s * 1.3) * 0.35 + t * cos(time * 0.3 + s) * 0.7);
+        vec4 v = viewMatrix * modelMatrix * vec4(p, 1.0);
+        gl_Position = projectionMatrix * v;
+        gl_PointSize = min(high * 0.5, how.x * (0.9 + t * 2.4) * projectionMatrix[1][1] * high * 0.5 / -v.z);
+        vA = how.z * smoothstep(0.0, 0.15, t) * (1.0 - t) * smoothstep(0.6, 2.0, -v.z);
+      }`,
+    fragmentShader: `uniform float light; varying float vA;
+      void main() {
+        vec2 q = gl_PointCoord * 2.0 - 1.0; float r = dot(q, q);
+        if (r > 1.0) discard;
+        gl_FragColor = vec4(mix(vec3(0.80, 0.76, 0.70), vec3(0.97, 0.94, 0.88), 0.5 - q.y * 0.5) * light, vA * (1.0 - r) * (1.0 - r * 0.4));
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  });
+  const p = new THREE.Points(g, m);
+  p.frustumCulled = false;
+  p.renderOrder = 4;
+  p.onBeforeRender = (r) => { const t = r.getRenderTarget(); m.uniforms.high.value = t ? t.height : r.domElement.height; };
+  return p;
+}
+
+// 室内で湯気や煙が上る所（かまど・釜・香炉）
+const ROOM_STEAM = {
+  kitchen: [[-6.7, 1.05, -0.9, 0.2, 1.3, 0.5], [-6.7, 1.05, 1.3, 0.2, 1.3, 0.5]],
+  ykitchen: [[-1.0, 1.0, -1.9, 0.2, 1.3, 0.5], [0.7, 1.0, -1.9, 0.2, 1.3, 0.5]],
+  haengnang: [[7.4, 0.9, -1.9, 0.18, 1.1, 0.45]],
+  jkitchen: [[-2.6, 0.95, -2.1, 0.18, 1.2, 0.5]],
+  house: [[-4.03, 0.95, -3.3, 0.16, 1.1, 0.5], [-2.77, 0.95, -3.3, 0.16, 1.1, 0.5]],
+  sadang: [[0, 0.95, 0.18, 0.045, 1.1, 0.35]],
+};
+
+__e['buildSteam'] = buildSteam;
+__e['ROOM_STEAM'] = ROOM_STEAM;
+};
 __m['js/world.js'] = function (__e) {
 'use strict';
 // 3Dの街（王宮・両班の屋敷・書堂・中人の街・市場・庶民の村）
@@ -6946,6 +7229,7 @@ const { buildPalace, Grove } = __req('js/palace.js');
 const { buildYangban } = __req('js/yangban.js');
 const { buildChunginHouse } = __req('js/chungin-house.js');
 const { buildMarket } = __req('js/market.js');
+const { buildSteam } = __req('js/steam.js');
 
 const C = {
   column: 0xa8473b, wood: 0x9a6a4a, darkWood: 0x6e4a33, stone: 0xd8d2c6, stoneDark: 0xbdb5a8,
@@ -7057,7 +7341,7 @@ class World {
   sky() {
     // 上が水色、地平線がクリーム色のグラデーションの空
     const geo = new THREE.SphereGeometry(400, 32, 16);
-    const top = new THREE.Color(0x8cc0ff), mid = new THREE.Color(0xcfe5ff), bottom = new THREE.Color(0xfff8e6);
+    const top = new THREE.Color(0x8fb4cf), mid = new THREE.Color(0xc9dade), bottom = new THREE.Color(0xf7ead0);
     const cols = [];
     const p = geo.attributes.position;
     for (let i = 0; i < p.count; i++) {
@@ -7102,7 +7386,7 @@ class World {
     const nx = Math.max(2, Math.round(w / 3) + 1), nz = Math.max(2, Math.round(d / 3) + 1);
     const colGeo = cylinder(0.2, 0.24, colH, 24);
     const stoneGeo = smoothLathe([[0.001, 0], [0.34, 0], [0.36, 0.1], [0.28, 0.2], [0.001, 0.21]], 24, 12, 'colbase');
-    const stoneM = mat(C.stoneDark);
+    const stoneM = mat(C.stoneDark, { kind: 'stone' });
     for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) {
       if (i > 0 && i < nx - 1 && k > 0 && k < nz - 1) continue;
       const x = -w / 2 + (w * i) / (nx - 1), z = -d / 2 + (d * k) / (nz - 1);
@@ -7137,13 +7421,13 @@ class World {
     soffit.position.y = base + colH + 0.3;
     g.add(soffit);
     // 梁と丹青の帯
-    const beamM = palace ? texMat(TEX.dancheong, 0xffffff, [w / 3, 1]) : mat(C.darkWood);
+    const beamM = palace ? texMat(TEX.dancheong, 0xffffff, [w / 3, 1]) : mat(C.darkWood, { kind: 'wood' });
     const beamF = mesh(roundBox(w + 0.6, 0.45, 0.4, 0.1), beamM);
     beamF.position.set(0, base + colH + 0.1, d / 2);
     g.add(beamF);
     const beamB = beamF.clone(); beamB.position.z = -d / 2; g.add(beamB);
     for (const s of [-1, 1]) {
-      const bs = mesh(roundBox(0.4, 0.45, d + 0.6, 0.1), palace ? texMat(TEX.dancheong, 0xffffff, [d / 3, 1]) : mat(C.darkWood));
+      const bs = mesh(roundBox(0.4, 0.45, d + 0.6, 0.1), palace ? texMat(TEX.dancheong, 0xffffff, [d / 3, 1]) : mat(C.darkWood, { kind: 'wood' }));
       bs.position.set(s * w / 2, base + colH + 0.1, 0);
       g.add(bs);
     }
@@ -7163,7 +7447,7 @@ class World {
   hanokDetails(g, { w, d, colH, base, overhang, palace, nx, nz }) {
     const eaveY = base + colH + 0.3;
     // 垂木（서까래）の丸い先端を、前後の軒下に並べる
-    const rafterM = palace ? mat(0x4f8f7a, { roughness: 0.6 }) : mat(C.darkWood);
+    const rafterM = palace ? mat(0x4f8f7a, { roughness: 0.6 }) : mat(C.darkWood, { kind: 'wood' });
     const tipM = palace ? mat(0xf3d36b, { roughness: 0.5 }) : mat(0xc9a77a);
     const rafterGeo = cylinder(0.075, 0.075, overhang * 0.95, 12);
     const tipGeo = cylinder(0.08, 0.08, 0.03, 12);
@@ -7205,9 +7489,10 @@ class World {
       const ch = new THREE.Group();
       const body = mesh(smoothLathe([[0.001, 0], [0.32, 0], [0.3, 0.6], [0.26, 1.3], [0.24, 1.45], [0.001, 1.46]], 28, 16, 'chimney'), texMat(TEX.stone, 0xe9dcc6, [1, 1]));
       ch.add(body);
-      const cap = mesh(roundBox(0.7, 0.12, 0.7, 0.05), mat(C.ridge));
+      const cap = mesh(roundBox(0.7, 0.12, 0.7, 0.05), mat(C.ridge, { kind: 'tile' }));
       cap.position.y = 1.52;
       ch.add(cap);
+      ch.userData.smoke = 1.65;
       ch.position.set(w / 2 + 0.05, base, -d / 2 - 0.05);
       g.add(ch);
     }
@@ -7252,14 +7537,14 @@ class World {
     const water = mesh(new THREE.CircleGeometry(0.6, 28), mat(0x5e8fa8, { roughness: 0.2, metalness: 0.1 }), { cast: false });
     water.rotation.x = -Math.PI / 2; water.position.y = 0.45; g.add(water);
     for (const s of [-1, 1]) {
-      const post = mesh(cylinder(0.07, 0.08, 2.1, 12), mat(C.darkWood));
+      const post = mesh(cylinder(0.07, 0.08, 2.1, 12), mat(C.darkWood, { kind: 'wood' }));
       post.position.set(s * 0.95, 1.05, 0); g.add(post);
     }
-    const bar = mesh(cylinder(0.06, 0.06, 2.1, 12), mat(C.wood));
+    const bar = mesh(cylinder(0.06, 0.06, 2.1, 12), mat(C.wood, { kind: 'wood' }));
     bar.rotation.z = Math.PI / 2; bar.position.y = 1.95; g.add(bar);
     const rope = mesh(cylinder(0.015, 0.015, 1.1, 6), mat(0xc8a46e));
     rope.position.y = 1.4; g.add(rope);
-    const bucket = mesh(cylinder(0.17, 0.13, 0.26, 16), mat(C.wood));
+    const bucket = mesh(cylinder(0.17, 0.13, 0.26, 16), mat(C.wood, { kind: 'wood' }));
     bucket.position.y = 0.85; g.add(bucket);
     // 洗濯だらいは、庶民の女の子の場面の道具（水がゆれる）を man-sets.js で置く
     this.add(g, x, 0, z);
@@ -7322,7 +7607,7 @@ class World {
   // 王宮の門を守るヘテ（獬豸）の石像
   haetae(x, z, ry) {
     const g = new THREE.Group();
-    const stone = mat(0xcfc6b6, { roughness: 0.9 });
+    const stone = mat(0xcfc6b6, { roughness: 0.9, kind: 'stone' });
     const dark = mat(0x9f9584, { roughness: 0.9 });
     const ped = mesh(roundBox(1.3, 0.7, 1.7, 0.12), stone);
     ped.position.y = 0.35;
@@ -7368,12 +7653,12 @@ class World {
     g.add(r);
     // 棟（やわらかく丸い）
     const rr = Math.min(0.22, 0.05 + h * 0.06);
-    const ridge = mesh(new THREE.CapsuleGeometry(rr, w * ridgeX - 0.2, 8, 20), mat(C.ridge));
+    const ridge = mesh(new THREE.CapsuleGeometry(rr, w * ridgeX - 0.2, 8, 20), mat(C.ridge, { kind: 'tile' }));
     ridge.rotation.z = Math.PI / 2;
     ridge.position.y = h / 2 + rr * 0.4;
     g.add(ridge);
     for (const s of [-1, 1]) {
-      const end = mesh(sphere(rr * 1.5, 24, 16), mat(C.ridge));
+      const end = mesh(sphere(rr * 1.5, 24, 16), mat(C.ridge, { kind: 'tile' }));
       end.scale.set(0.8, 1.1, 0.8);
       end.position.set(s * (w * ridgeX) / 2, h / 2 + rr, 0);
       g.add(end);
@@ -7392,7 +7677,7 @@ class World {
     const cap = mesh(roundBox(len + 0.4, 0.35, thick + 0.7, 0.15), capM);
     cap.position.y = h + 0.12;
     g.add(cap);
-    const ridge = mesh(new THREE.CapsuleGeometry(0.14, Math.max(0.1, len), 6, 12), mat(C.ridge));
+    const ridge = mesh(new THREE.CapsuleGeometry(0.14, Math.max(0.1, len), 6, 12), mat(C.ridge, { kind: 'tile' }));
     ridge.rotation.z = Math.PI / 2;
     ridge.position.y = h + 0.35;
     g.add(ridge);
@@ -7476,7 +7761,7 @@ class World {
         herb.add(o);
       }
       this.add(herb, 7 + i * 1.5, 0.72, -7.6);
-      const leg = mesh(cylinder(0.08, 0.1, 0.6, 12), mat(C.wood));
+      const leg = mesh(cylinder(0.08, 0.1, 0.6, 12), mat(C.wood, { kind: 'wood' }));
       this.add(leg, 7 + i * 1.5, 0.3, -7.6);
     }
     for (let i = 0; i < 3; i++) this.collideCircle(7 + i * 1.5, -7.6, 0.62, 0.8, 'tray');
@@ -7504,7 +7789,7 @@ class World {
       g.add(dr);
     }
     for (const s of [-1, 1]) {
-      const c = mesh(cylinder(0.14, 0.16, 2.4, 16), mat(C.wood));
+      const c = mesh(cylinder(0.14, 0.16, 2.4, 16), mat(C.wood, { kind: 'wood' }));
       c.position.set(s * (w / 2 + 0.3), 1.4, d / 2 + 0.45);
       g.add(c);
     }
@@ -7533,6 +7818,7 @@ class World {
       g.add(log);
     }
     const chimney = mesh(smoothLathe([[0.001, 0], [0.28, 0], [0.24, 0.8], [0.2, 1.6], [0.22, 1.7], [0.001, 1.71]], 24, 14, 'clayChimney'), texMat(TEX.plaster, 0xc9a77a));
+    chimney.userData.smoke = 1.75;
     chimney.position.set(-w / 2 + 0.4, 0, -d / 2 - 0.55);
     g.add(chimney);
     this.add(g, x, 0, z, ry);
@@ -7557,7 +7843,7 @@ class World {
     const bench = new THREE.Group();
     const top = mesh(roundBox(1.8, 0.1, 1.1, 0.04), mat(0xc29466));
     top.position.y = 0.48; bench.add(top);
-    for (const sx of [-0.8, 0.8]) for (const sz of [-0.45, 0.45]) { const lg = mesh(roundBox(0.1, 0.46, 0.1, 0.02), mat(C.darkWood)); lg.position.set(sx, 0.23, sz); bench.add(lg); }
+    for (const sx of [-0.8, 0.8]) for (const sz of [-0.45, 0.45]) { const lg = mesh(roundBox(0.1, 0.46, 0.1, 0.02), mat(C.darkWood, { kind: 'wood' })); lg.position.set(sx, 0.23, sz); bench.add(lg); }
     this.add(bench, 18.6, 0, 42.2);
     this.collide(18.6, 42.2, 1.9, 1.2, 0.6, 0, 'stall');
     this.choga(10, 47, 0.1, 5, 3.6);
@@ -7614,8 +7900,8 @@ class World {
   nature() {
     // 王宮の背後の山（北岳山をイメージしたやわらかい山並み）
     const hills = [
-      [0, -176, 70, 45, 0x9cc79a], [-70, -164, 55, 30, 0xa9d0a3], [70, -168, 60, 34, 0xa2cba0],
-      [-130, -60, 50, 22, 0xb2d6ad], [120, -50, 55, 24, 0xb2d6ad], [-136, 40, 50, 18, 0xbddcb5], [125, 50, 50, 18, 0xbddcb5], [0, 130, 70, 16, 0xc3dfba],
+      [0, -176, 70, 45, 0x8fae78], [-70, -164, 55, 30, 0x9db986], [70, -168, 60, 34, 0x96b47e],
+      [-130, -60, 50, 22, 0xa8bf8e], [120, -50, 55, 24, 0xa8bf8e], [-136, 40, 50, 18, 0xb3c698], [125, 50, 50, 18, 0xb3c698], [0, 130, 70, 16, 0xbccba0],
     ];
     hills.forEach(([x, z, r, h, c], i) => {
       const m = mesh(blobSphere(1, 50 + i), mat(c, { roughness: 1 }), { cast: false, receive: false });
@@ -7637,6 +7923,11 @@ class World {
   // 動かない物を材質ごとに1つにまとめる（描画回数を大きく減らす）
   mergeStatic() {
     this.static.updateMatrixWorld(true);
+    // 煙突の先から、うすい煙
+    const tops = [];
+    this.static.traverse((o) => { if (o.userData.smoke) { const p = new THREE.Vector3(0, o.userData.smoke, 0).applyMatrix4(o.matrixWorld); tops.push([p.x, p.y, p.z, 0.3, 2.6, 0.5]); } });
+    this.smoke = buildSteam(tops);
+    this.group.add(this.smoke);
     // 扉は動かすので、まとめる前に取り出して dynamic に移す
     this.doors = this.doors || {};
     const doorGroups = [];
@@ -8892,6 +9183,7 @@ __m['js/interiors.js'] = function (__e) {
 'use strict';
 // 建物の内部（手前の壁を外したドールハウスのような見せ方）
 const THREE = __req('lib/three.module.min.js');
+const { clay } = __req('js/clay.js');
 const { mat, roundBox, sphere, cylinder, smoothLathe, blobSphere, TEX, texMat, mesh, canvasTex } = __req('js/geo.js');
 const { buildCharacter } = __req('js/character.js');
 const { NPC_LOOKS } = __req('js/data.js');
@@ -8992,7 +9284,7 @@ function softQuilt(w = 1.25, d = 1.45, h = 0.2) {
     p.setXYZ(i, x * k, y, z * k);
   }
   geo.computeVertexNormals();
-  const m = new THREE.MeshStandardMaterial({ map: quiltTexture(), roughness: 0.9 });
+  const m = clay(new THREE.MeshStandardMaterial({ map: quiltTexture(), roughness: 0.9 }), 'cloth');
   const q = new THREE.Mesh(geo, m);
   q.castShadow = true; q.receiveShadow = true;
   return q;
@@ -9081,7 +9373,7 @@ function room(group, floorTex, wallColor = 0xffffff) {
   const yard = mesh(new THREE.PlaneGeometry(16, 10), mat(0xeadcc8, { roughness: 1 }), { cast: false });
   yard.rotation.x = -Math.PI / 2; yard.position.set(0, -0.3, D / 2 + 5);
   outside.add(yard);
-  const sky = new THREE.Mesh(new THREE.PlaneGeometry(30, 14), new THREE.MeshBasicMaterial({ color: 0xcfe5ff }));
+  const sky = new THREE.Mesh(new THREE.PlaneGeometry(30, 14), new THREE.MeshBasicMaterial({ color: 0xc9dade }));
   sky.position.set(0, 4, D / 2 + 9);
   sky.rotation.y = Math.PI;
   outside.add(sky);
@@ -9371,12 +9663,12 @@ function gardenView(w) {
     const c = document.createElement('canvas');
     c.width = 256; c.height = 128;
     const t = c.getContext('2d'), sky = t.createLinearGradient(0, 0, 0, 90);
-    sky.addColorStop(0, '#cfe5ff'); sky.addColorStop(1, '#f6fbff');
+    sky.addColorStop(0, '#b9cfd6'); sky.addColorStop(1, '#efe8d6');
     t.fillStyle = sky; t.fillRect(0, 0, 256, 128);
     t.fillStyle = '#cfc4b4'; t.fillRect(0, 74, 256, 40);
-    t.fillStyle = '#525c7a'; t.fillRect(0, 66, 256, 9);
+    t.fillStyle = '#555962'; t.fillRect(0, 66, 256, 9);
     t.fillStyle = '#d9c9a4'; t.fillRect(0, 108, 256, 20);
-    ['#6f9a58', '#7fae45', '#5f9a6a'].forEach((col, k) => { t.fillStyle = col; for (let i = 0; i < 7; i++) { t.beginPath(); t.arc(12 + i * 40 + k * 13, 88 - k * 4 + (i % 3) * 9, 12 + ((i + k) % 3) * 3, 0, Math.PI * 2); t.fill(); } });
+    ['#7f9560', '#8ea263', '#6c8658'].forEach((col, k) => { t.fillStyle = col; for (let i = 0; i < 7; i++) { t.beginPath(); t.arc(12 + i * 40 + k * 13, 88 - k * 4 + (i % 3) * 9, 12 + ((i + k) % 3) * 3, 0, Math.PI * 2); t.fill(); } });
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
     gardenMaterial = new THREE.MeshBasicMaterial({ map: tex });
@@ -9416,7 +9708,7 @@ function buildPalaceRoom(type, home, role) {
   // 開いた扉の向こうの庭と空
   const yard = mesh(new THREE.PlaneGeometry(26, 12), mat(0xcabcac, { roughness: 1 }), { cast: false });
   yard.rotation.x = -Math.PI / 2; yard.position.set(0, -0.3, d / 2 + 6);
-  const sky = new THREE.Mesh(new THREE.PlaneGeometry(44, 16), new THREE.MeshBasicMaterial({ color: 0xcfe5ff }));
+  const sky = new THREE.Mesh(new THREE.PlaneGeometry(44, 16), new THREE.MeshBasicMaterial({ color: 0xc9dade }));
   sky.position.set(0, 4, d / 2 + 12); sky.rotation.y = Math.PI;
   const hedge = mesh(roundBox(26, 1.6, 0.6, 0.3), mat(0x7fbf6a), { cast: false });
   hedge.position.set(0, 0.5, d / 2 + 10);
@@ -10291,6 +10583,160 @@ __e['buildGuide'] = buildGuide;
 __e['animateGuide'] = animateGuide;
 __e['PathGuide'] = PathGuide;
 };
+__m['js/clay-post.js'] = function (__e) {
+'use strict';
+// 画面の仕上げ：すき間や物の足もとのやわらかい影（アンビエントオクルージョン）、遠くのわずかなぼけ、四すみのほのかな暗さ。
+// 机の上のミニチュアをのぞいているように見せる。重いときは enabled=false で、仕上げなしの描き方に切りかわる
+const THREE = __req('lib/three.module.min.js');
+
+const QUAD = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+const DEPTH = `
+uniform sampler2D tDepth;
+uniform mat4 unproject;
+uniform vec2 range;
+varying vec2 vUv;
+float dist(vec2 uv) { float z = texture2D(tDepth, uv).x * 2.0 - 1.0; return 2.0 * range.x * range.y / (range.y + range.x - z * (range.y - range.x)); }
+`;
+const AO = `${DEPTH}
+uniform vec2 px;
+uniform float scale;
+vec3 at(vec2 uv) { vec4 p = unproject * vec4(uv * 2.0 - 1.0, texture2D(tDepth, uv).x * 2.0 - 1.0, 1.0); return p.xyz / p.w; }
+void main() {
+  float raw = texture2D(tDepth, vUv).x;
+  vec3 p = at(vUv);
+  float far = -p.z;
+  if (raw >= 1.0 || far > 70.0) { gl_FragColor = vec4(1.0, min(far, 900.0), 0.0, 1.0); return; }
+  // 面の向き：となりの点のうち、段差の小さい方から求める
+  vec3 r = at(vUv + vec2(px.x, 0.0)) - p, l = p - at(vUv - vec2(px.x, 0.0)), u = at(vUv + vec2(0.0, px.y)) - p, d = p - at(vUv - vec2(0.0, px.y));
+  vec3 n = normalize(cross(abs(r.z) < abs(l.z) ? r : l, abs(u.z) < abs(d.z) ? u : d));
+  float noise = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715))));
+  float sum = 0.0;
+  for (int i = 0; i < 12; i++) {
+    float k = (float(i) + 0.5) / 12.0, a = (float(i) + noise) * 2.39996;
+    // 近くの細いすき間と、大きな物の足もとの両方を見る
+    float R = i < 6 ? 0.28 : 0.85;
+    vec2 o = vec2(cos(a), sin(a)) * sqrt(fract(k * 2.0) + 0.08) * min(R * scale / far, 0.16);
+    vec3 v = at(vUv + o * vec2(px.x / px.y, 1.0)) - p;
+    float vv = dot(v, v);
+    sum += max(0.0, dot(v, n) - 0.012 * far * 0.2 - 0.012) / (vv + 0.02) * max(0.0, 1.0 - vv / (R * R)) * (R * 0.62);
+  }
+  gl_FragColor = vec4(clamp(1.0 - sum / 12.0 * 2.6, 0.0, 1.0), far, 0.0, 1.0);
+}`;
+const BLUR = `
+uniform sampler2D tAO;
+uniform vec2 px;
+varying vec2 vUv;
+void main() {
+  vec2 c = texture2D(tAO, vUv).xy;
+  float s = 0.0, w = 0.0;
+  for (int y = -2; y < 2; y++) for (int x = -2; x < 2; x++) {
+    vec2 q = texture2D(tAO, vUv + (vec2(float(x), float(y)) + 0.5) * px).xy;
+    float k = 0.001 + max(0.0, 1.0 - abs(q.y - c.y) / (0.04 * c.y + 0.05));
+    s += q.x * k; w += k;
+  }
+  gl_FragColor = vec4(s / w, c.y, 0.0, 1.0);
+}`;
+const FINISH = `${DEPTH}
+uniform sampler2D tColor;
+uniform sampler2D tAO;
+uniform vec2 px;
+uniform float plain;
+uniform float focus;
+void main() {
+  float raw = texture2D(tDepth, vUv).x, far = dist(vUv);
+  vec3 c = texture2D(tColor, vUv).rgb;
+  // 遠くだけ、ほんの少しぼかす
+  float soft = raw >= 1.0 ? 0.0 : smoothstep(focus + 14.0, focus + 75.0, far) * 1.9;
+  if (soft > 0.2) {
+    vec3 s = c; float w = 1.0;
+    for (int i = 0; i < 8; i++) {
+      float a = float(i) * 2.39996;
+      vec2 q = vUv + vec2(cos(a), sin(a)) * sqrt((float(i) + 0.7) / 8.0) * soft * 1.5 * px;
+      float k = step(far * 0.7, dist(q));
+      s += texture2D(tColor, q).rgb * k; w += k;
+    }
+    c = s / w;
+  }
+  float ao = mix(texture2D(tAO, vUv).x, 1.0, smoothstep(35.0, 70.0, far));
+  c *= mix(vec3(0.30, 0.235, 0.20), vec3(1.0), ao);
+  vec2 e = vUv - 0.5;
+  float edge = 1.0 - 0.34 * smoothstep(0.22, 0.95, dot(e, e) * 2.0);
+  gl_FragColor = vec4(c * edge, 1.0);
+  // 色だけの背景（人物を選ぶ画面・室内の外側）は、指定した色のまま出す
+  if (raw < 1.0 || plain < 0.5) {
+    #include <tonemapping_fragment>
+  }
+  #include <colorspace_fragment>
+  gl_FragColor.rgb += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0;
+}`;
+
+class ClayPost {
+  constructor(renderer) {
+    this.renderer = renderer;
+    this.enabled = renderer.capabilities.isWebGL2 && renderer.extensions.has('EXT_color_buffer_float');
+    this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
+    this.quad.frustumCulled = false;
+    this.cam = new THREE.OrthographicCamera();
+    this.size = new THREE.Vector2();
+    const u = this.u = {
+      tColor: { value: null }, tDepth: { value: null }, tAO: { value: null }, unproject: { value: new THREE.Matrix4() }, range: { value: new THREE.Vector2() },
+      plain: { value: 0 }, focus: { value: 10 }, scale: { value: 1 },
+    };
+    this.full = { value: new THREE.Vector2() };
+    this.half = { value: new THREE.Vector2() };
+    const pass = (fragmentShader, px, toneMapped = false) => new THREE.ShaderMaterial({ uniforms: { ...u, px }, vertexShader: QUAD, fragmentShader, depthTest: false, depthWrite: false, toneMapped });
+    this.ao = pass(AO, this.half);
+    this.blur = pass(BLUR, this.half);
+    this.finish = pass(FINISH, this.full, true);
+  }
+  targets() {
+    const { x: w, y: h } = this.renderer.getDrawingBufferSize(this.size);
+    if (this.main && this.main.width === w && this.main.height === h) return;
+    this.dispose();
+    const opts = { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter };
+    this.main = new THREE.WebGLRenderTarget(w, h, { ...opts, samples: 4, depthTexture: new THREE.DepthTexture(w, h, THREE.UnsignedIntType) });
+    const hw = Math.max(1, w >> 1), hh = Math.max(1, h >> 1);
+    this.a = new THREE.WebGLRenderTarget(hw, hh, { ...opts, depthBuffer: false });
+    this.b = new THREE.WebGLRenderTarget(hw, hh, { ...opts, depthBuffer: false });
+    this.full.value.set(1 / w, 1 / h);
+    this.half.value.set(1 / hw, 1 / hh);
+  }
+  dispose() {
+    for (const t of [this.main, this.a, this.b]) if (t) { if (t.depthTexture) t.depthTexture.dispose(); t.dispose(); }
+    this.main = null;
+  }
+  draw(material, target) {
+    this.quad.material = material;
+    this.renderer.setRenderTarget(target);
+    this.renderer.render(this.quad, this.cam);
+  }
+  render(scene, camera, focus = 10) {
+    const R = this.renderer, u = this.u;
+    if (!this.enabled) { R.render(scene, camera); return; }
+    this.targets();
+    R.setRenderTarget(this.main);
+    R.render(scene, camera);
+    const shadows = R.shadowMap.enabled;
+    R.shadowMap.enabled = false;
+    u.tColor.value = this.main.texture;
+    u.tDepth.value = this.main.depthTexture;
+    u.unproject.value.copy(camera.projectionMatrixInverse);
+    u.range.value.set(camera.near, camera.far);
+    u.scale.value = camera.projectionMatrix.elements[5] / 2;
+    u.plain.value = scene.background ? 1 : 0;
+    u.focus.value = focus;
+    u.tAO.value = null;
+    this.draw(this.ao, this.a);
+    u.tAO.value = this.a.texture;
+    this.draw(this.blur, this.b);
+    u.tAO.value = this.b.texture;
+    this.draw(this.finish, null);
+    R.shadowMap.enabled = shadows;
+  }
+}
+
+__e['ClayPost'] = ClayPost;
+};
 __m['js/game.js'] = function (__e) {
 'use strict';
 // ゲーム本体：描画、操作、カメラ、住民の動き、当たり判定、建物の出入り
@@ -10305,6 +10751,9 @@ const { buildMeal } = __req('js/meals.js');
 const { CollisionSystem, DynamicCollider, buildDebugView } = __req('js/collision.js');
 const { Multiplayer } = __req('js/multiplayer.js');
 const { PathGuide, ROUTES } = __req('js/guide.js');
+const { ClayPost } = __req('js/clay-post.js');
+const { clayTime } = __req('js/clay.js');
+const { buildSteam, ROOM_STEAM } = __req('js/steam.js');
 const { MEN, MEAL_SIT, kingBreakfast, manRoomRole, sexOf, placeManSets } = __req('js/man-sets.js');
 const { TASKS, STALLS, roleOf, inHours, taskSpot, currentTask, taskAction, taskHours } = __req('js/daily.js');
 
@@ -10613,8 +11062,8 @@ let sun_hemi = null; // 直前に作った半球光（街の時間帯の明る�
 // ---------------- 時間の流れ（1日 = 現実の約12分） ----------------
 const HOURS_PER_SEC = 2 / 60;
 const C_SKY_DAY = new THREE.Color(1, 1, 1), C_SKY_DUSK = new THREE.Color(1.0, 0.78, 0.62), C_SKY_NIGHT = new THREE.Color(0.22, 0.27, 0.45);
-const C_FOG_DAY = new THREE.Color(0xe6f2fb), C_FOG_DUSK = new THREE.Color(0xf1cfb4), C_FOG_NIGHT = new THREE.Color(0x2a3350);
-const C_SUN_DAY = new THREE.Color(0xfff1dc), C_SUN_DUSK = new THREE.Color(0xffb27a);
+const C_FOG_DAY = new THREE.Color(0xe9e6d8), C_FOG_DUSK = new THREE.Color(0xf1cfb4), C_FOG_NIGHT = new THREE.Color(0x2a3350);
+const C_SUN_DAY = new THREE.Color(0xffe6c4), C_SUN_DUSK = new THREE.Color(0xffb27a);
 // 昼の度合い（0=夜, 1=昼）と、朝夕の色づきの度合い
 function daylight(h) {
   const rise = 5.5, set = 19;
@@ -10630,13 +11079,14 @@ class Game {
     this.canvas = canvas;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: !isTouch || devicePixelRatio < 2, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(this.pixelRatio = Math.min(devicePixelRatio, 1.5));
-    this.slow = { t: 0, n: 0 };
+    this.slow = { t: 0, n: 0, bad: 0 };
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap; // ふちのやわらかい影（やわらかさは lights() の shadow.radius）
     this.renderer.shadowMap.autoUpdate = false; // 影は1コマおきに描き直す（render() を参照）
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.05;
+    this.post = new ClayPost(this.renderer); // すき間の影・遠くのぼけ（clay-post.js）
     this.camera = new THREE.PerspectiveCamera(50, 1, 0.1, 900);
     this.clock = new THREE.Clock();
     this.input = new Input(canvas, document.getElementById('joystick'));
@@ -10661,10 +11111,10 @@ class Game {
   }
 
   lights(scene, shadowSize = 30) {
-    const hemi = new THREE.HemisphereLight(0xdff2ff, 0xf3dcb8, 1.25);
+    const hemi = new THREE.HemisphereLight(0xf4ecdd, 0xe2c6a0, 1.3);
     scene.add(hemi);
     sun_hemi = hemi;
-    const sun = new THREE.DirectionalLight(0xfff1dc, 2.1);
+    const sun = new THREE.DirectionalLight(0xffe6c4, 2.2);
     sun.position.set(30, 50, 25);
     sun.castShadow = true;
     const ms = isTouch ? 1024 : 2048;
@@ -10673,7 +11123,7 @@ class Game {
     c.left = c.bottom = -shadowSize; c.right = c.top = shadowSize; c.near = 1; c.far = 160;
     sun.shadow.bias = -0.0004;
     sun.shadow.normalBias = 0.03;
-    sun.shadow.radius = 4;
+    sun.shadow.radius = shadowSize > 15 ? 2.4 : 4;
     scene.add(sun, sun.target);
     return sun;
   }
@@ -10688,7 +11138,7 @@ class Game {
     stage.position.y = -0.3;
     scene.add(stage);
     // 背景色に溶け込む床（影だけを受ける）
-    const floor = new THREE.Mesh(new THREE.CircleGeometry(60, 48), new THREE.ShadowMaterial({ opacity: 0.12 }));
+    const floor = new THREE.Mesh(new THREE.CircleGeometry(60, 48), new THREE.ShadowMaterial({ opacity: 0.12, depthWrite: false }));
     floor.receiveShadow = true;
     floor.rotation.x = -Math.PI / 2;
     floor.position.y = -0.31;
@@ -10756,6 +11206,7 @@ class Game {
     this.save = save;
     this.input.consume();
     if (this.selClick) this.canvas.removeEventListener('click', this.selClick);
+    this.slow.bad = 0;
     if (!this.worldScene) {
       const scene = new THREE.Scene();
       scene.fog = new THREE.Fog(0xe4f1f3, 60, 220);
@@ -10816,7 +11267,7 @@ class Game {
     this.worldScene.add(this.player);
     // 自分の体験場所に目印
     this.refreshMarkers();
-    this.cam = { yaw: 0, pitch: 0.3, dist: 10, targetDist: 10 };
+    this.cam = { yaw: 0, pitch: 0.4, dist: 10.5, targetDist: 10.5 };
     this.scene = this.worldScene;
     this.mode = 'world';
     this.interior = null;
@@ -10888,6 +11339,7 @@ class Game {
     lamp.position.set(0, 3, 0);
     scene.add(lamp);
     scene.add(g);
+    if (ROOM_STEAM[b.interior]) scene.add(this.roomSteam = buildSteam(ROOM_STEAM[b.interior]));
     const host = new Npc({ role: b.host, x: g.userData.host.x, z: g.userData.host.z, fixed: true, yaw: 0 }, { resolve() {}, move() {} });
     scene.add(host.model);
     if (this.role === 'royal_m' && b.interior === 'daebi') host.model.visible = false;   // 王の時は、座にすわった大妃がいる
@@ -10965,7 +11417,7 @@ class Game {
     // 出てくるときは扉が開いていて、少しして閉まる
     if (this.world.doors && this.world.doors[b.id]) { this.world.doors[b.id].open = 1; this.world.setDoor(b.id, true, 1.2); }
     // 建物と重ならないように、建物の外側（正面）から見る
-    this.cam.yaw = facing; this.cam.pitch = 0.32; this.cam.dist = this.cam.targetDist = 8;
+    this.cam.yaw = facing; this.cam.pitch = 0.4; this.cam.dist = this.cam.targetDist = 8;
     this.camPos = null;
     this.ui.onExit();
   }
@@ -11146,6 +11598,7 @@ class Game {
     const { up } = daylight(this.hour);
     const night = 1 - up;
     gardenLight(up);
+    if (this.roomSteam) this.roomSteam.material.uniforms.light.value = 0.55 + 0.45 * up;
     if (it.iSun) it.iSun.intensity = 0.25 + 1.85 * up;
     if (it.iHemi) it.iHemi.intensity = 0.25 + 1.0 * up;
     if (it.lamp) it.lamp.intensity = 18 * up;
@@ -11230,7 +11683,8 @@ class Game {
       const q = n.model.position;
       if (n.model.visible && Math.hypot(q.x - c.x, q.z - c.z) > 62) { n.model.visible = false; far.push(n.model); }
     }
-    this.renderer.render(this.scene, this.camera);
+    clayTime.value = this.clock.elapsedTime;
+    this.post.render(this.scene, this.camera);
     for (const m of far) m.visible = true;
     this.keepSmooth();
   }
@@ -11241,11 +11695,15 @@ class Game {
     if (ms <= 0 || ms > 250) return; // 読み込みや、別のタブを見ていた時間は数えない
     s.t += ms; s.n++;
     if (s.t < 2000) return;
-    if (s.t / s.n > 25 && this.pixelRatio > 0.8) {
+    if (s.t / s.n > 25 && this.post.enabled) {
+      // 2回続けて重かったら、まず画面の仕上げをやめる
+      if (++s.bad >= 2) { this.post.enabled = false; this.post.dispose(); }
+    } else if (s.t / s.n > 25 && this.pixelRatio > 0.8) {
       this.pixelRatio = Math.max(0.8, this.pixelRatio - 0.25);
       this.renderer.setPixelRatio(this.pixelRatio);
       this.resize();
     }
+    if (s.t / s.n <= 25) s.bad = 0;
     s.t = s.n = 0;
   }
 
@@ -12017,11 +12475,12 @@ class Game {
     }
     if (this.hemi) {
       this.hemi.intensity = 0.45 + 0.8 * up;
-      this.hemi.color.setRGB(0.55 + 0.32 * up, 0.62 + 0.33 * up, 0.85 + 0.15 * up);
+      this.hemi.color.setRGB(0.55 + 0.38 * up, 0.62 + 0.27 * up, 0.85 - 0.04 * up);
     }
     // 夜は清紗灯籠が明るく光る（同じ材質を共有しているので一度に変わる）
     const glow = 0.35 + 1.4 * (1 - up);
     palaceLight(up);
+    if (this.world && this.world.smoke) this.world.smoke.material.uniforms.light.value = 0.16 + 0.84 * up;
     for (const m of LANTERN_MATS) m.emissiveIntensity = m.userData.base * glow / 0.35;
     // 住民は時間に合わせて現れたり帰ったりする
     for (const n of this.npcs || []) n.setHour(this.hour);
@@ -12677,14 +13136,14 @@ function renderer() {
   R.toneMapping = THREE.ACESFilmicToneMapping;
   R.toneMappingExposure = 1.05;
   R.shadowMap.enabled = true;
-  R.shadowMap.type = THREE.PCFSoftShadowMap;
+  R.shadowMap.type = THREE.PCFShadowMap;
   return R;
 }
 function stage(bg = 0xfff8e6, ground = 0xeadcc8) {
   const sc = new THREE.Scene();
   sc.background = new THREE.Color(bg);
-  sc.add(new THREE.HemisphereLight(0xfff6e8, 0xb9a891, 1.6));
-  const sun = new THREE.DirectionalLight(0xfff1dc, 2.1);
+  sc.add(new THREE.HemisphereLight(0xfbf0de, 0xc4ab88, 1.6));
+  const sun = new THREE.DirectionalLight(0xffe6c4, 2.2);
   sun.position.set(4, 8, 6);
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
@@ -12834,17 +13293,17 @@ const OFF = (cls) => ({ red: 'official', blue: 'official' });
 const SCENES = {
   royal_1: [
     // 正殿の前で、左右2列に並んで礼をする官僚たち（朝会の儀式）
-    () => { const sc = stage(0xcfe5ff, 0xd8d2c6); const h = hall(9, 4.5); h.position.set(0, 0, -6); sc.add(h);
+    () => { const sc = stage(0xc9dade, 0xd8d2c6); const h = hall(9, 4.5); h.position.set(0, 0, -6); sc.add(h);
       for (let i = 0; i < 4; i++) for (const sd of [-1, 1]) { sc.add(rankStone(sd * 1.6, -2.6 + i * 1.3)); sc.add(person(sd > 0 ? 'civil' : 'military', sd * 2.3, -2.6 + i * 1.3, sd > 0 ? -Math.PI / 2 : Math.PI / 2, 'bow')); }
       const road = mesh(roundBox(1.4, 0.04, 9, 0.02), mat(0xc8c0b2)); road.position.set(0, 0.02, -1); sc.add(road);
       return shot(sc, [0, 6.2, 10], [0, 1.4, -2.8]); },
-    () => { const sc = stage(0xcfe5ff, 0xd8d2c6); for (let i = 0; i < 5; i++) { sc.add(rankStone(-3.2 + i * 1.6, 0)); sc.add(person('official', -3.2 + i * 1.6, -0.75, 0, 'bow')); } return shot(sc, [0, 2.4, 5.2], [0, 0.6, -0.3]); },
-    () => { const sc = stage(0xcfe5ff, 0xd8d2c6); const road = mesh(roundBox(1.2, 0.04, 9, 0.02), mat(0xc8c0b2)); road.position.y = 0.02; sc.add(road);
+    () => { const sc = stage(0xc9dade, 0xd8d2c6); for (let i = 0; i < 5; i++) { sc.add(rankStone(-3.2 + i * 1.6, 0)); sc.add(person('official', -3.2 + i * 1.6, -0.75, 0, 'bow')); } return shot(sc, [0, 2.4, 5.2], [0, 0.6, -0.3]); },
+    () => { const sc = stage(0xc9dade, 0xd8d2c6); const road = mesh(roundBox(1.2, 0.04, 9, 0.02), mat(0xc8c0b2)); road.position.y = 0.02; sc.add(road);
       for (let i = 0; i < 4; i++) { sc.add(person('official', -1.6, -2 + i * 1.3, Math.PI, 'bow')); const b = person('official', 1.6, -2 + i * 1.3, Math.PI, 'bow'); sc.add(b); }
       const k = person(null, 0, -4.2, 0, 'raise', 'royal', 'm'); sc.add(k);
       return shot(sc, [0, 4.2, 6.5], [0, 0.5, -1]); },
     // 3: 儀式のおわり：東に文官（赤・鶴）、西に武官（青・虎）がそろって正殿の王へおじぎ
-    () => { const sc = stage(0xcfe5ff, 0xd8d2c6); const h = hall(9, 4.5); h.position.set(0, 0, -6.5); sc.add(h);
+    () => { const sc = stage(0xc9dade, 0xd8d2c6); const h = hall(9, 4.5); h.position.set(0, 0, -6.5); sc.add(h);
       const road = mesh(roundBox(1.4, 0.04, 9, 0.02), mat(0xc8c0b2)); road.position.set(0, 0.02, -1); sc.add(road);
       for (let i = 0; i < 4; i++) for (const sd of [-1, 1]) { sc.add(rankStone(sd * 1.3, -3.0 + i * 1.35)); sc.add(person(sd > 0 ? 'civil' : 'military', sd * 1.9, -2.7 + i * 1.35, Math.PI, 'bow')); }
       return shot(sc, [0, 4.4, 6.6], [0, 0.8, -1.8]); },
@@ -12868,7 +13327,7 @@ const SCENES = {
     () => { const sc = stage(); const paper = mesh(roundBox(0.7, 0.01, 0.9, 0.005), mat(0xfffaf0)); paper.position.set(-1.0, 0.01, 0); sc.add(paper); const br = brush(0.8); br.position.set(-0.9, 0.35, 0.1); br.rotation.set(0.2, 0, 0.1); sc.add(br); animFn((t) => { br.position.set(-1.1 + Math.sin(t * Math.PI * 2) * 0.15, 0.32 + Math.abs(Math.sin(t * Math.PI * 6)) * 0.05, -0.2 + t * 0.4); });
       const ink = mesh(roundBox(0.12, 0.08, 0.5, 0.02), mat(0x2a2522)); ink.position.set(0.25, 0.04, 0); sc.add(ink); const stone = mesh(roundBox(0.5, 0.1, 0.7, 0.05), mat(0x5d5650)); stone.position.set(0.8, 0.05, 0); sc.add(stone); const well = mesh(roundBox(0.32, 0.03, 0.25, 0.04), mat(0x1a1716)); well.position.set(0.8, 0.105, -0.15); sc.add(well);
       const fan = mesh(new THREE.CircleGeometry(0.55, 24, 0.3, 1.6), mat(0xd94e5a, { side: THREE.DoubleSide })); fan.position.set(1.45, 0.03, 0.15); fan.rotation.x = -Math.PI / 2; fan.rotation.z = 0.4; sc.add(fan); return shot(sc, [0.3, 1.9, 2.4], [0.3, 0.1, 0]); },
-    () => { const sc = stage(0xcfe5ff, 0xd8d2c6); const h = hall(9, 4.5); h.position.set(0, 0, -5); sc.add(h); for (let r = 0; r < 2; r++) for (let i = 0; i < 4; i++) { sc.add(person(null, -2.4 + i * 1.6, -0.6 + r * 1.6, Math.PI, 'read', 'yangban', 'm')); const p = mesh(roundBox(0.5, 0.01, 0.35, 0.005), mat(0xfffaf0)); p.position.set(-2.4 + i * 1.6, 0.01, -1.1 + r * 1.6); sc.add(p); } return shot(sc, [0, 3.6, 6.5], [0, 0.8, -1.5]); },
+    () => { const sc = stage(0xc9dade, 0xd8d2c6); const h = hall(9, 4.5); h.position.set(0, 0, -5); sc.add(h); for (let r = 0; r < 2; r++) for (let i = 0; i < 4; i++) { sc.add(person(null, -2.4 + i * 1.6, -0.6 + r * 1.6, Math.PI, 'read', 'yangban', 'm')); const p = mesh(roundBox(0.5, 0.01, 0.35, 0.005), mat(0xfffaf0)); p.position.set(-2.4 + i * 1.6, 0.01, -1.1 + r * 1.6); sc.add(p); } return shot(sc, [0, 3.6, 6.5], [0, 0.8, -1.5]); },
     () => { const sc = stage(); const board = mesh(roundBox(4.2, 2.4, 0.1, 0.05), mat(0xfffaf0)); board.position.set(0, 1.5, -0.5); sc.add(board); for (let s = -1; s <= 1; s += 2) { const p = mesh(cylinder(0.06, 0.06, 2.8, 10), mat(0x6e4a33)); p.position.set(s * 2.2, 1.4, -0.5); sc.add(p); }
       for (let i = 0; i < 33; i++) { const n = mesh(roundBox(0.1, 0.5, 0.02, 0.01), mat(0x2a2522)); n.position.set(-1.9 + (i % 11) * 0.38, 2.3 - Math.floor(i / 11) * 0.7, -0.44); sc.add(n); }
       sc.add(person(null, -1.2, 1.0, Math.PI * 0.95, 'cheer', 'yangban', 'm')); sc.add(person(null, 1.0, 1.2, Math.PI * 1.05, null, 'yangban', 'f')); return shot(sc, [0, 2.0, 5.5], [0, 1.2, 0]); },
@@ -12884,18 +13343,18 @@ const SCENES = {
       return shot(sc, [0, 1.5, 3.4], [0, 0.85, 0]); },
   ],
   jungin_2: [
-    () => { const sc = stage(0xcfe5ff, 0xe9d7b5); const h = hall(8, 4, false); h.position.set(0, 0, -4.5); sc.add(h); sc.add(person('interp', -0.8, 0, Math.PI / 2 - 0.4, 'talk')); sc.add(person('merchant', 0.8, 0, -Math.PI / 2 + 0.4, 'wave')); const bb = bubble(0x7eb6ff); bb.position.set(-0.4, 2.2, 0); sc.add(bb); return shot(sc, [0, 2.6, 6.4], [0, 1.5, -1.2]); },
+    () => { const sc = stage(0xc9dade, 0xe9d7b5); const h = hall(8, 4, false); h.position.set(0, 0, -4.5); sc.add(h); sc.add(person('interp', -0.8, 0, Math.PI / 2 - 0.4, 'talk')); sc.add(person('merchant', 0.8, 0, -Math.PI / 2 + 0.4, 'wave')); const bb = bubble(0x7eb6ff); bb.position.set(-0.4, 2.2, 0); sc.add(bb); return shot(sc, [0, 2.6, 6.4], [0, 1.5, -1.2]); },
     () => { const sc = stage(); [0x7eb6ff, 0xd94e5a, 0x7fbf6a].forEach((c, i) => { sc.add(person(['interp', 'merchant', 'official'][i], -2 + i * 2, 0, 0, 'talk')); const bb = bubble(c); bb.position.set(-2 + i * 2 + 0.3, 2.3, 0); sc.add(bb); }); return shot(sc, [0, 1.9, 6], [0, 1.3, 0]); },
     () => { const sc = stage(); sc.add(person('doctor', -0.8, 0, 0.6, 'pulse')); sc.add(person('interp', 0.8, 0, -0.6, 'talk')); for (let k = 0; k < 4; k++) { const h = mesh(blobSphere(0.1, k), mat(0x7fbf6a)); h.position.set(-1.6 + Math.cos(k) * 0.2, 0.1, 0.4); sc.add(h); } const b = book(0.35, 0.5, 0.06); b.position.set(1.6, 0, 0.4); sc.add(b); return shot(sc, [0, 1.6, 4.2], [0, 1.0, 0]); },
   ],
   commoner_1: [
     () => { const sc = stage(); for (let i = 0; i < 9; i++) { const c = coin(0.2); const t = i / 8; c.position.set(-1.6 + 3.2 * t, 0.9 - Math.sin(t * Math.PI) * 0.5, 0); c.rotation.y = 0.3; sc.add(c); animFn((tt) => { c.rotation.y = 0.3 + Math.sin(tt * Math.PI * 2 + i * 0.6) * 0.5; }); } const rope = mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(-1.8, 1.0, 0.02), new THREE.Vector3(0, 0.38, 0.02), new THREE.Vector3(1.8, 1.0, 0.02)]), 32, 0.015, 6), mat(0xc8a46e)); sc.add(rope); return shot(sc, [0, 0.9, 3.6], [0, 0.65, 0]); },
-    () => { const sc = stage(0xcfe5ff, 0xe9d7b5); sc.add(stall(0.8, -0.6)); sc.add(person('merchant', 0.8, -1.4, 0, 'bow')); sc.add(person('villager', -0.9, 0.4, 2.4, 'offer')); const pouch = mesh(blobSphere(0.16, 4), mat(0xc8a46e)); pouch.position.set(-0.6, 0.9, 0.0); sc.add(pouch); return shot(sc, [-0.2, 2.0, 4.4], [0, 0.9, -0.4]); },
-    () => { const sc = stage(0xcfe5ff, 0xe9d7b5); [[-2.6, 0xffb7c1, 0x9ccc72], [0, 0xa7d9e6, 0xf08a3c], [2.6, 0xcdb7f6, 0xe8cf6a]].forEach(([x, c, g]) => sc.add(stall(x, -1.2, c, g))); [['merchant', -2.6, -2.0, 0], ['merchant', 2.6, -2.0, 0], ['villager', -1.3, 0.6, 2.8, 'offer'], ['farmer', 1.1, 0.8, -2.6, 'wave'], ['child', 0.2, 1.4, 3.1, 'cheer']].forEach(([r, x, z, ry, ps]) => sc.add(person(r, x, z, ry, ps))); return shot(sc, [0, 3.2, 6.6], [0, 0.8, -0.8]); },
+    () => { const sc = stage(0xc9dade, 0xe9d7b5); sc.add(stall(0.8, -0.6)); sc.add(person('merchant', 0.8, -1.4, 0, 'bow')); sc.add(person('villager', -0.9, 0.4, 2.4, 'offer')); const pouch = mesh(blobSphere(0.16, 4), mat(0xc8a46e)); pouch.position.set(-0.6, 0.9, 0.0); sc.add(pouch); return shot(sc, [-0.2, 2.0, 4.4], [0, 0.9, -0.4]); },
+    () => { const sc = stage(0xc9dade, 0xe9d7b5); [[-2.6, 0xffb7c1, 0x9ccc72], [0, 0xa7d9e6, 0xf08a3c], [2.6, 0xcdb7f6, 0xe8cf6a]].forEach(([x, c, g]) => sc.add(stall(x, -1.2, c, g))); [['merchant', -2.6, -2.0, 0], ['merchant', 2.6, -2.0, 0], ['villager', -1.3, 0.6, 2.8, 'offer'], ['farmer', 1.1, 0.8, -2.6, 'wave'], ['child', 0.2, 1.4, 3.1, 'cheer']].forEach(([r, x, z, ry, ps]) => sc.add(person(r, x, z, ry, ps))); return shot(sc, [0, 3.2, 6.6], [0, 0.8, -0.8]); },
   ],
   commoner_2: [
-    () => { const sc = stage(0xcfe5ff, 0xd8d2c6); const h = hall(9, 4.5); h.position.set(0, 0, -3.5); sc.add(h); sc.add(person(null, 0, 0, 0, 'raise', 'royal', 'm')); sc.add(person('official', -1.6, 1.2, Math.PI - 0.4, 'bow')); sc.add(person('official', 1.6, 1.2, Math.PI + 0.4, 'bow')); return shot(sc, [0, 2.6, 6.2], [0, 1.2, -0.5]); },
-    () => { const sc = stage(0xcfe5ff, 0xe9d7b5); const wall = mesh(roundBox(4, 2.4, 0.3, 0.08), texMat(TEX.plaster, 0xffffff)); wall.position.set(0, 1.2, -1); sc.add(wall); const pap = mesh(roundBox(1.4, 1.0, 0.02, 0.01), mat(0xfffaf0)); pap.position.set(0, 1.5, -0.84); sc.add(pap); for (let i = 0; i < 5; i++) { const l = mesh(roundBox(0.06, 0.7, 0.01, 0.005), mat(0x2a2522)); l.position.set(0.45 - i * 0.22, 1.5, -0.82); sc.add(l); }
+    () => { const sc = stage(0xc9dade, 0xd8d2c6); const h = hall(9, 4.5); h.position.set(0, 0, -3.5); sc.add(h); sc.add(person(null, 0, 0, 0, 'raise', 'royal', 'm')); sc.add(person('official', -1.6, 1.2, Math.PI - 0.4, 'bow')); sc.add(person('official', 1.6, 1.2, Math.PI + 0.4, 'bow')); return shot(sc, [0, 2.6, 6.2], [0, 1.2, -0.5]); },
+    () => { const sc = stage(0xc9dade, 0xe9d7b5); const wall = mesh(roundBox(4, 2.4, 0.3, 0.08), texMat(TEX.plaster, 0xffffff)); wall.position.set(0, 1.2, -1); sc.add(wall); const pap = mesh(roundBox(1.4, 1.0, 0.02, 0.01), mat(0xfffaf0)); pap.position.set(0, 1.5, -0.84); sc.add(pap); for (let i = 0; i < 5; i++) { const l = mesh(roundBox(0.06, 0.7, 0.01, 0.005), mat(0x2a2522)); l.position.set(0.45 - i * 0.22, 1.5, -0.82); sc.add(l); }
       [['villager', -1.1, 0.3, Math.PI, null], ['farmer', 0.2, 0.6, Math.PI, 'talk'], ['child', 1.2, 0.3, Math.PI, 'raise']].forEach(([r, x, z, ry, ps]) => sc.add(person(r, x, z, ry, ps))); return shot(sc, [0, 1.9, 4.4], [0, 1.2, -0.4]); },
     () => { const sc = stage(); ['g', 'n', 'm', 's', 'o'].forEach((c, i) => { const h = hangul(c); h.position.set(-3 + i * 1.25, 0.1, 0); sc.add(h); animFn((t) => { h.position.y = 0.1 + Math.max(0, Math.sin(t * Math.PI * 2 - i * 0.9)) * 0.35; }); }); return shot(sc, [0, 1.6, 5.4], [0, 0.55, 0]); },
   ],

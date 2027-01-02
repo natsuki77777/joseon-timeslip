@@ -27,6 +27,9 @@ GitHub Pages でも公開できますが、サーバーが動かないため1人
 | 画面の部品（HTML） | `src/index.html` |
 | 身分・住民・建物のデータ | `src/js/data.js` |
 | 街の3D | `src/js/world.js` |
+| 粘土の質感と色の落ち着き（木・石・布・瓦・土・わら・肌など、材質ごとの強さ） | `src/js/clay.js` の `KINDS`（新しく作った立体にも自動で入る。種類を選ぶときは `clay(材質, 'wood')`） |
+| すき間の影・遠くのぼけ・四すみの暗さ | `src/js/clay-post.js`（重いときは自動で切れる） |
+| 湯気と煙 | `src/js/steam.js`（室内の場所は `ROOM_STEAM`） |
 | 建物の中・食事 | `src/js/interiors.js`, `src/js/meals.js` |
 | 人物の見た目と動き | `src/js/character.js` |
 | 王女（王族・女の子）の動き・歩く速さ | `src/js/princess.js`（`WALK_CYCLE` が2歩にかかる秒数。問安・読書・食事・就寝・礼は Blender の動作を場面として再生する） |
