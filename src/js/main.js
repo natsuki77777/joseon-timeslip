@@ -6,8 +6,9 @@ import { MissionRunner, MISSION_IDS, badgeSVG, missionId, missionCls } from './m
 import { mt, colon } from './missions-text.js';
 import { hl } from './terms.js';
 import { lt, clockText, scheduleIndex, SCHEDULE_HOURS, shichenOf } from './life-text.js';
-import { TASK_COINS, TASK_POINTS, MISSION_COINS, START_COINS, MARKET_OPEN, ITEMS, inHours, dt as dtx, taskText, itemText, currentTask, TASKS, roleOf } from './daily.js';
+import { TASK_COINS, TASK_POINTS, MISSION_COINS, START_COINS, MARKET_OPEN, ITEMS, inHours, dt as dtx, taskText, itemText, currentTask, TASKS, taskHours, taskAction, roleOf } from './daily.js';
 import { itemSVG } from './illust.js';
+import { missionSVG } from './hud-icons.js';
 import { cleanNick, cleanRoom, newRoomCode, detectServer, hasClaudeRoom } from './multiplayer.js';
 import { xt } from './extra-text.js';
 import { mo } from './morning-text.js';
@@ -20,9 +21,8 @@ let game = null;
 let selected = null;
 let missions = null; // 文化体験の画面（下で作る）
 let onlineCount = 0;
-let lastClock = '';
+let lastClock = '', lastDay = '';
 const talkCount = {}; // 住民ごとの会話の順番
-let dayEndTimer = 0; // 時刻表示を最後に書き換えたときの内容
 
 // ---------- 保存 ----------
 const save = (() => {
@@ -76,7 +76,7 @@ onLang(() => {
   if (missions) missions.render();
   if (!$('album-modal').hidden) renderAlbum();
   if (!$('life-modal').hidden) renderLife();
-  lastClock = '';
+  lastClock = lastDay = '';
   persistGuard();
   updateScore();
   updateCoins();
@@ -180,9 +180,9 @@ function goSelect() {
   $('goal-pill').hidden = true;
   dialogDone = null;
   $('dialog').hidden = true;
-  for (const id of ['map-modal', 'settings-modal', 'album-modal', 'life-modal', 'shop-modal', 'bag-modal', 'dayend-modal', 'confirm-modal']) { const m = $(id); if (m) m.hidden = true; }
+  for (const id of ['map-modal', 'settings-modal', 'album-modal', 'life-modal', 'shop-modal', 'bag-modal', 'confirm-modal']) { const m = $(id); if (m) m.hidden = true; }
   if (missions && missions.isOpen) missions.close();
-  clearTimeout(dayEndTimer);
+  menu(false);
   $('fade').classList.remove('on');
   $('eyes').classList.remove('open');
   if (game) { game.talkTarget = null; game.focusPoint = null; game.entering = null; game.exiting = false; game.pendingCelebrate = 0; game.pendingAdvance = false; }
@@ -291,6 +291,7 @@ function closeDialog() {
 $('dialog-close').addEventListener('click', closeDialog);
 addEventListener('keydown', (e) => {
   if (e.code === 'Escape') {
+    menu(false);
     if (!$('dialog').hidden) closeDialog();
     if (!$('map-modal').hidden) $('map-modal').hidden = true;
     if (!$('settings-modal').hidden) $('settings-modal').hidden = true;
@@ -324,7 +325,7 @@ const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>'
 const ui = {
   onSelectCharacter: (cls) => selectClass(cls),
   onSelectLayout: (list) => layoutSelect(list),
-  isModalOpen: () => !$('confirm-modal').hidden || !$('dialog').hidden || !$('map-modal').hidden || !$('settings-modal').hidden || !$('mission-modal').hidden || !$('album-modal').hidden || !$('life-modal').hidden || !$('shop-modal').hidden || !$('bag-modal').hidden || !$('dayend-modal').hidden,
+  isModalOpen: () => !$('confirm-modal').hidden || !$('dialog').hidden || !$('map-modal').hidden || !$('settings-modal').hidden || !$('mission-modal').hidden || !$('album-modal').hidden || !$('life-modal').hidden || !$('shop-modal').hidden || !$('bag-modal').hidden,
   setPrompt(p) {
     const el = $('prompt');
     const act = $('btn-act');
@@ -350,7 +351,7 @@ const ui = {
   onArea(id) {
     if (!save.visited.includes(id)) { save.visited.push(id); persist(); }
     $('area-pill').hidden = false;
-    $('area-pill').textContent = t('area_' + id);
+    $('area-text').textContent = t('area_' + id);
     toast(t('area_' + id));
   },
   onGateBlocked() {
@@ -367,12 +368,14 @@ const ui = {
   },
   onEnter(b) {
     const name = bldName(b);
-    $('area-pill').textContent = name;
+    $('area-pill').hidden = false;
+    $('area-text').textContent = name;
     toast(name);
   },
   onExit() {
     const a = game.currentArea;
-    $('area-pill').textContent = a ? t('area_' + a) : '';
+    $('area-pill').hidden = !a;
+    $('area-text').textContent = a ? t('area_' + a) : '';
   },
   onHost(b, cls, done) {
     dialogDone = done || null;
@@ -400,7 +403,12 @@ const ui = {
     m.hidden = !m.hidden;
     if (!m.hidden) drawBigMap();
   },
-  onFrame(g) { drawMinimap(g); updateClock(g); updateGoal(g); },
+  onFrame(g) { if (!$('hud-menu').hidden) drawMinimap(g); updateClock(g); updateDay(g); updateGoal(g); },
+  // 会話の札の上のふちと、画面の上の表示の下のふち（px）。札がないときは null
+  cardBox() {
+    const d = $('dialog');
+    return d.hidden ? null : { top: d.offsetTop - 16, roof: $('day-card').offsetTop + $('day-card').offsetHeight + 10 };
+  },
   // 今の時間の仕事をした
   onTask(cls, idx, gender) {
     const { name, text } = taskText(cls, idx, gender);
@@ -422,21 +430,12 @@ const ui = {
     const dish = kind === 'eat' ? `<p class="morning-dish">${hl(mo(`${eater}.mealName`))}</p>` : '';
     openDialog(`${mo('ui.title')} · ${title}`, '', `<p class="task-text"><span class="morning-tag">${esc(tag)}</span>${hl(text)}</p>${dish}${kind !== 'wake' ? `<p class="task-reward">+2 ${esc(mt('ui.pointsShort'))}</p>` : ''}`);
   },
-  // 1日の終わり：アナウンスして、人物を選ぶ画面にもどる
-  onDayEnd(summary) {
-    $('dayend-title').textContent = mo('ui.dayEnd');
-    $('dayend-body').innerHTML = `<p>${hl(mo('ui.dayEndText'))}</p><ul class="dayend-list"><li>${esc(dtx('ui.taskNow'))}：${summary.tasks}</li><li>★ ${totalPoints()} ${esc(mt('ui.pointsShort'))}</li><li><span class="coin-ico"></span> ${esc(dtx('ui.coins', { n: save.coins }))}</li></ul>`;
-    $('dayend-modal').hidden = false;
-    $('dayend-go').focus({ preventScroll: true });
-    // ボタンを押さなくても、少しすると人物を選ぶ画面にもどる
-    clearTimeout(dayEndTimer);
-    dayEndTimer = setTimeout(() => { if (!$('dayend-modal').hidden) $('dayend-go').click(); }, 8000);
+  // 1日の終わり：すぐに、人物を選ぶ画面にもどる
+  onDayEnd() {
+    goSelect();
+    toast(mo('ui.dayEnd'));
   },
   onTimeSkip() { /* 表示しない */ },
-  onSleep(cls, done) {
-    dialogDone = done || null;
-    openDialog(`${mo('ui.goodNight')}`, '', `<p class="task-text"><span class="morning-tag">${esc(mo('ui.tagLive'))}</span>${hl(mo(`${cls}.night`))}</p>`);
-  },
   onMorningStep(step) {
     if (step >= 2) { save.lifePts = (save.lifePts || 0) + 2; persist(); updateScore(); }
     if (step === 3) toast(mo('ui.allDone'));
@@ -514,8 +513,9 @@ function updateGoal(g) {
   const goal = g && (g.mode === 'world' || g.mode === 'interior') ? g.goal : null;
   const el = $('goal-pill');
   if (!goal) { if (!el.hidden) el.hidden = true; lastGoal = ''; return; }
-  const name = goal.kind === 'next' ? `${taskText(g.cls, goal.idx, g.gender).name}（${String(goal.at).padStart(2, '0')}:00〜）` : goal.kind === 'task' ? taskText(g.cls, goal.idx, g.gender).name : goal.kind === 'morning' ? mo(goal.step === 'sleep' ? 'ui.sleep' : `ui.${goal.step}`) : goal.kind === 'home' ? mo('ui.goHome') : t(goal.b.name);
-  const label = goal.kind === 'next' ? mo('ui.next') : goal.kind === 'task' ? dtx('ui.taskNow') : goal.kind === 'morning' ? (goal.step === 'sleep' || goal.step === 'out' ? dtx('ui.target') : mo('ui.title')) : dtx('ui.target');
+  const job = goal.kind === 'task' || goal.kind === 'next';
+  const name = job ? taskText(g.cls, goal.idx, g.gender).name : goal.kind === 'morning' ? mo(goal.step === 'sleep' ? 'ui.sleep' : `ui.${goal.step}`) : goal.kind === 'home' ? mo('ui.goHome') : t(goal.b.name);
+  const label = goal.kind === 'next' ? mo('ui.next') : job || (goal.kind === 'morning' && goal.step !== 'out') ? xt('mission') : dtx('ui.target');
   // 画面上での行き先の向き（カメラから見て）
   const inside = g.mode === 'interior' && g.interior;
   const p = inside ? g.interior.player.position : g.player.position;
@@ -526,10 +526,25 @@ function updateGoal(g) {
   if (key === lastGoal) return;
   lastGoal = key;
   el.hidden = false;
-  el.classList.toggle('task', goal.kind === 'task' || goal.kind === 'morning');
   $('goal-label').textContent = label;
   $('goal-name').textContent = name;
+  $('goal-ico').innerHTML = missionSVG(job ? taskAction(roleOf(g.cls, g.gender), goal.idx, g.gender).act : goal.kind === 'morning' ? goal.step : 'home');
+  $('goal-count').textContent = goal.kind === 'next' ? `${goal.at}:00` : '0/1';
   $('goal-dist').textContent = goal.dist > 1 ? dtx('ui.toGo', { m: goal.dist }) : '';
+  el.querySelector('.goal-way').hidden = !(goal.dist > 1);
+}
+// ---------- 1日の予定（画面の上） ----------
+function updateDay(g) {
+  if (!g || g.hour === undefined || !g.cls) return;
+  const role = roleOf(g.cls, g.gender), list = TASKS[role] || [], done = (g.save.daily && g.save.daily.cls === role && g.save.daily.done) || [];
+  const now = currentTask(role, g.hour), key = `${role}|${now}|${done.join()}|${document.documentElement.lang}`;
+  if (key === lastDay) return;
+  lastDay = key;
+  $('day-title').textContent = xt('day_' + role);
+  $('day-steps').innerHTML = list.map((_, i) => {
+    const [a, b] = taskHours(role, i), fin = done.includes(i), cur = i === now;
+    return `<li class="${fin ? 'done' : ''}${cur ? ' now' : ''}"${cur ? ' aria-current="step"' : ''}><span class="dot">${fin ? '<svg viewBox="0 0 24 24"><path d="M5.5 12.5l4.2 4.2 8.8-9.2" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>' : ''}</span><span class="step"><b>${esc(xt('hours', { a, b }))}</b><span>${esc(taskText(g.cls, i, g.gender).name.replace(/（[^）]*）$/, ''))}</span></span></li>`;
+  }).join('');
 }
 // ---------- 市場の屋台と持ち物 ----------
 let shopStall = null, shopHour = 0;
@@ -576,7 +591,6 @@ function openBag() {
   $('bag-modal').hidden = false;
 }
 $('coin-pill').addEventListener('click', openBag);
-$('dayend-go').addEventListener('click', () => { $('dayend-modal').hidden = true; if (game && game.ui.fade) game.ui.fade(false); goSelect(); });
 $('bag-close').addEventListener('click', () => { $('bag-modal').hidden = true; $('scene').focus({ preventScroll: true }); });
 $('goal-pill').addEventListener('click', () => $('clock-pill').click());
 document.querySelectorAll('#emote-bar .emote-btn').forEach((b) => b.addEventListener('click', () => { if (game) game.doEmote(b.dataset.emote); $('scene').focus({ preventScroll: true }); }));
@@ -587,9 +601,6 @@ function updateClock(g) {
   if (key === lastClock) return;
   lastClock = key;
   $('clock-text').textContent = clockText(h);
-  const i = scheduleIndex(roleOf(g.cls, g.gender), h);
-  const act = i >= 0 ? lt(`sched.${roleOf(g.cls, g.gender)}.${i}`) : lt('ui.sleep');
-  $('clock-now').textContent = `${lt('ui.nowDoing').replace('{cls}', t('cls_' + g.cls))} ${act}`;
   // 昼は太陽、夕方は夕日、夜は月の印
   const ico = h >= 5 && h < 17 ? 'sun' : h >= 17 && h < 19.5 ? 'dusk' : 'moon';
   $('clock-ico').className = `clock-ico ${ico}`;
@@ -645,7 +656,7 @@ $('life-close').addEventListener('click', () => { $('life-modal').hidden = true;
 // タッチ用の「調べる」ボタン
 $('btn-act').addEventListener('click', () => { if (game) game.activate(); });
 $('btn-map').addEventListener('click', () => ui.toggleMap());
-$('minimap').addEventListener('click', () => ui.toggleMap());
+$('minimap').addEventListener('click', () => { menu(false); ui.toggleMap(); });
 $('map-close').addEventListener('click', () => ui.toggleMap());
 $('btn-settings').addEventListener('click', () => { $('nick-input-2').value = nickname; $('settings-modal').hidden = false; });
 $('settings-close').addEventListener('click', () => { $('settings-modal').hidden = true; });
@@ -660,6 +671,11 @@ function showHelp(text) {
 }
 function viewButton(on) { $('btn-hud-view').setAttribute('aria-pressed', String(on)); }
 $('btn-hud-view').addEventListener('click', () => { if (game && !ui.isModalOpen()) game.setView(); $('scene').focus({ preventScroll: true }); });
+// 右上のメニュー：地図・図鑑・設定・お金・あいさつなど
+function menu(on) { $('hud-menu').hidden = !on; $('btn-menu').setAttribute('aria-expanded', String(on)); $('btn-menu').classList.toggle('open', on); }
+$('btn-menu').addEventListener('click', () => { menu($('hud-menu').hidden); $('scene').focus({ preventScroll: true }); });
+$('scene').addEventListener('pointerdown', () => menu(false));
+$('hud-menu').addEventListener('click', (e) => { if (e.target.closest('button')) menu(false); });
 // 画面の「キャラクターを変える」「最初からやり直す」
 $('btn-hud-char').addEventListener('click', () => {
   if (game.interior) game.exitBuilding();
