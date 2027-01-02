@@ -38,6 +38,8 @@ GitHub Pages でも公開できますが、サーバーが動かないため1人
 | 中人男性（通訳官）の動き・表情・場面・帽子の決まり | `src/js/chungin-man.js`（部屋の中で帽子をぬぐのは `bareIndoors`） |
 | 中人男性の3Dデータ | `src/js/chungin-man-data.js`（Blender から自動で作ったファイル。直接編集しない） |
 | 中人男性の仕事の道具（机・使節の席・市場の店など）の置き場所 | `src/js/man-sets.js`（場所と時間は `src/js/daily.js` の `jungin_m`、部屋は `src/js/interiors.js` の `interp`） |
+| 王（男の子の王族）の動きと寝巻き・布団 | `src/js/king.js`（形と動きのデータは `src/js/king-data.js`。Blender から作るので直接は編集しない） |
+| 王の仕事の場所・時間・カメラ | `src/js/daily.js` の `royal_m`（まわりの人の置き場所は `src/js/man-sets.js`） |
 | 両班男性と中人男性に共通の仕組み | `src/js/man-model.js` |
 | 身分を選ぶ画面での笠の大きさ | `src/js/yangban-man.js` の `HAT_SMALL` |
 | 王宮と木 | `src/js/palace.js`（外観・部屋・当たり判定） |

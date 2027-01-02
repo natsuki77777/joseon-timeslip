@@ -26,8 +26,8 @@ const KING = makeMan({ META, BIN, IMG }, {
   sleep: { asleep: 196 / FPS, from: 196 / FPS, to: 268 / FPS, up: 24 / FPS },   // 就寝：眠る時刻、そのあと息をくり返す区間、起きるときに戻る所（秒）
   bedFade: true, bedSet: 'made',   // 立った姿から、なめらかに布団に入る。ふだんの布団は、平らに敷いた形
   talk: ['talk_a', 'talk_b'], hold: 'read_a', bow: 'bow_s', bookScene: 'read', leaf: 'P_Read_Leaf',
-  thin: /^(Mouth_Open|Robe_|Sleeve|Collar|Belt|Dragon|Night_|P_Read_|P_Doc_|P_Bed_|N_.*(Skirt|Coat|Sleeves|Cuff|Panel|Dragon|Shoulder|Badge|Hair))/,
-  clear: ['blush'],
+  thin: /^(Mouth_Open|Cap|Robe_|Sleeve|Collar|Belt|Dragon|Night_|P_Read_|P_Doc_|P_Bed_|N_.*(Skirt|Coat|Sleeves|Cuff|Panel|Dragon|Shoulder|Badge|Hair))/,
+  clear: ['blush', 'dragon', 'dragon_shoulder', 'queen_panel'],
   // 寝間着：昼の衣と同じ形で、布だけを白に替える（袖も同じ色）
   nightCloth: (p) => (p.tag === 'day' && ROBE.test(p.name) ? { color: '#f3ead9' } : null),
   nightOn: () => true,

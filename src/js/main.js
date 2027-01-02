@@ -319,6 +319,7 @@ function toast(text) {
   el._t = setTimeout(() => el.classList.remove('show'), 2200);
 }
 
+const bldName = (b) => t(b.id === 'chimjeon' && game && game.role === 'royal_m' ? 'bld_chimjeon_m' : b.name);   // 王の時の寝殿は「王の居室」
 const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 // ---------- ゲームから呼ばれる UI ----------
@@ -332,7 +333,7 @@ const ui = {
     if (!p) { el.hidden = true; act.hidden = true; act._p = null; return; }
     let label = '';
     if (p.kind === 'npc') label = `${t('talk')} · ${t('npc_' + p.npc.def.role)}`;
-    else if (p.kind === 'building') label = `${t('enter')} · ${t(p.b.name)}`;
+    else if (p.kind === 'building') label = `${t('enter')} · ${bldName(p.b)}`;
     else if (p.kind === 'host') label = t('talk');
     else if (p.kind === 'exit') label = t('exit');
     else if (p.kind === 'task') label = `${dtx('ui.doTask')} · ${taskText(game.cls, game.goal.idx, game.gender).name}`;
@@ -367,8 +368,9 @@ const ui = {
     openDialog(t('npc_' + role), line);
   },
   onEnter(b) {
-    $('area-pill').textContent = t(b.name);
-    toast(t(b.name));
+    const name = bldName(b);
+    $('area-pill').textContent = name;
+    toast(name);
   },
   onExit() {
     const a = game.currentArea;

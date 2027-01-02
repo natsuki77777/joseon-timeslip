@@ -268,7 +268,7 @@ const COMMONER_GIRL = {
 const THE_KING = {
   acts: MEN.royal_m.scenes,
   ...MEN.royal_m.man, sleepScene: 'bed', wakeScene: 'wake', wake: 1.5, mealScene: 'breakfast',
-  sit: MEAL_SIT, side: [0, 2.0], bedAt: [0, 0.3], bedX: 0, bedYaw: MEN.royal_m.bed[3], state: (ch) => ch.userData.king,
+  sit: MEAL_SIT, side: [0, 2.0], bedAt: [0, 0.3], bedX: 0, bedYaw: MEN.royal_m.bed[3], bedCam: [1.9, 3.7, 0.75], state: (ch) => ch.userData.king,
 };
 const modelOf = (ch) => (!ch ? null : ch.userData.princess ? PRINCESS : ch.userData.yangban ? YANGBAN_MAN : ch.userData.chungin ? CHUNGIN_MAN : ch.userData.chunginF ? CHUNGIN_WOMAN : ch.userData.commonerF ? COMMONER_GIRL : ch.userData.king ? THE_KING : null);
 const isMan = (ch) => !!ch && !!(ch.userData.yangban || ch.userData.chungin || ch.userData.chunginF || ch.userData.commonerF || ch.userData.king);   // 両班男性・中人の男性と女性・庶民の女の子・王（同じしくみで動く人）
@@ -468,6 +468,7 @@ class Game {
         const M = placeManSets(role, false);
         scene.add(M.group);
         this.manSets[role] = M.sets;
+        if (role === 'royal_m') for (const g of Object.values(M.sets)) g.position.y = this.world.groundHeight(g.position.x, g.position.z);   // 前庭の一段高い道の上
         for (const [x0, x1, z0, z1] of M.cols) this.world.collide((x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0, 0.6, 0, 'furniture');
       }
       scene.add(this.world.group);
@@ -788,11 +789,11 @@ class Game {
       animateCharacter(pl, dt, 0);
     }
     pl.visible = true;
-    const cx = bd.x + (M.bedX || 0), want = new THREE.Vector3(cx + 0.25, bd.y + 1.75, bd.z + 3.0);
+    const cx = bd.x + (M.bedX || 0), [up, back, eye] = M.bedCam || [1.75, 3.0, 0.4], want = new THREE.Vector3(cx + 0.25, bd.y + up, bd.z + back);
     if (!this.camPos) this.camPos = this.camera.position.clone();
     this.camPos.lerp(want, Math.min(1, dt * 2.5));
     this.camera.position.copy(this.camPos);
-    this.camera.lookAt(cx, bd.y + 0.4, bd.z);
+    this.camera.lookAt(cx, bd.y + eye, bd.z);
     this.ui.setPrompt(null);
     if (L.s > M.sleep.asleep + 1 && !L.asked) { L.asked = true; this.ui.onSleep(this.cls, () => this.sleepNight()); }
     this.input.consume();
@@ -1143,7 +1144,7 @@ class Game {
       if (pl.userData.commonerF && this.mode === 'interior') this.houseWork(scene, extras);
       const dow = act === 'munan' && !isMan(pl) && this.interior && this.interior.b.host === 'dowager' ? this.interior.host : null;
       let nod = false;
-      const aside = scene === 'court' && this.interior ? this.interior.host.model : null;   // 朝議のあいだは、臣下の列だけにする
+      const aside = (scene === 'court' || (scene === 'doc' && isMan(pl) && M === THE_KING)) && this.interior ? this.interior.host.model : null;   // 朝議のあいだは、臣下の列だけにする
       if (aside) aside.visible = false;
       extras.push({ obj: { parent: null }, tick: (t) => {
         // 次の場面の場所まで歩く
@@ -1638,6 +1639,7 @@ class Game {
       const reach = a.act === 'direct' || a.act === 'inspect' ? 0.75 : a.act === 'greet' ? 1.0 : a.act === 'pulse' ? 0.6 : 0.5;
       const man = a.scene && isMan(pl);
       look = new THREE.Vector3(p.x + fx * (man ? 0.6 : a.scene ? 0.35 : reach), p.y + (man ? 0.62 : a.scene ? 0.5 : wide ? 0.75 : 0.9), p.z + fz * (man ? 0.6 : a.scene ? 0.35 : reach));
+      if (a.cam && a.cam[4] != null) look.set(p.x + fx * a.cam[4], p.y + (a.cam[5] ?? 0.62), p.z + fz * a.cam[4]);   // 王：見る所（前へ何m・高さ）
       // 前の斜め横から。建物や屋根にぶつかるなら反対側から
       let best = null;
       const SIDE = ['keunjeol', 'munan', 'herbs', 'pulse', 'fire', 'goods', 'sell', 'report'];
@@ -2137,11 +2139,11 @@ class Game {
           it.collision.resolve(pl.position, 0.45);
           this.camPos = null;
         }
-        const cx = bd.x + (M.bedX || 0), want = new THREE.Vector3(cx + 0.25, bd.y + 1.75, bd.z + 3.0);
+        const cx = bd.x + (M.bedX || 0), [up, back, eye] = M.bedCam || [1.75, 3.0, 0.4], want = new THREE.Vector3(cx + 0.25, bd.y + up, bd.z + back);
         if (this.camPos) {
           this.camPos.lerp(want, Math.min(1, dt * 2.5));
           this.camera.position.copy(this.camPos);
-          this.camera.lookAt(cx, bd.y + 0.4, bd.z);
+          this.camera.lookAt(cx, bd.y + eye, bd.z);
         }
         if (it.room.userData.ceilingGroup) it.room.userData.ceilingGroup.visible = false;
         if (it.room.userData.frontWall) it.room.userData.frontWall.visible = false;

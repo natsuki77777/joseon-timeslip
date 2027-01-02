@@ -16,14 +16,14 @@ const TASKS = {
     { block: 3, at: [32.7, -47.6], act: 'eat', face: [32.7, -40], inside: 'kitchen', inAt: [3.6, 2.4], inFace: [1.5, 3.4] },
     { block: 4, at: [0, -79.1], act: 'munan', face: [0, -90], inside: 'daebi', inAt: [0, 0.75], inFace: [0, -2.9] },
   ],
-  // 王。mark: 仕事を始める所（座る所まで歩いて行けないとき。終わるとここへ戻る）。inCam の4つめは、カメラまでの距離
+  // 王。mark: 仕事を始める所（座る所まで歩いて行けないとき。終わるとここへ戻る）。inCam の4つめからは、カメラまでの距離・見る所（前へ何m・高さ）
   royal_m: [
-    { block: 0, at: [0, -79.1], act: 'munan', face: [0, -90], inside: 'daebi', inAt: [0, 0.75], inFace: [0, -2.9], inCam: [0.1, 1, 0.5, 4.6] },
-    { block: 1, at: [-31.8, -47.4], act: 'read', face: [-31.8, -40], inside: 'study', inAt: [-3.7, -2.39], inFace: [0, -2.39], mark: [-2.2, -2.1], inCam: [1, -0.5, 0.45] },
-    { block: 2, at: [0, -56.3], act: 'court', face: [0, -40], inside: 'hall', inAt: [0, -3.45], inFace: [0, 3], mark: [0, 0.9], inCam: [1, 0.2, 0.2, 6.6] },
-    { block: 3, at: [-26.9, -70.1], act: 'lunch', face: [-26.9, -60], inside: 'chimjeon', inAt: [2.2, -1.57], inFace: [2.2, 3], inCam: [0.9, -0.5, 0.7] },
-    { block: 4, at: [-26.9, -70.1], act: 'doc', face: [-26.9, -60], inside: 'chimjeon', inAt: [0, 1.67], inFace: [0, -3], inCam: [0.9, 0.6, 0.6] },
-    { block: 5, at: [0, -47.5], act: 'gift', face: [0, -40], inCam: [1, 0.15, 0.25] },
+    { block: 0, at: [0, -79.1], act: 'munan', face: [0, -90], inside: 'daebi', inAt: [0, 0.75], inFace: [0, -2.9], inCam: [0.15, 1, 0.5, 6.2, 2.1, 0.75] },
+    { block: 1, at: [-31.8, -47.4], act: 'read', face: [-31.8, -40], inside: 'study', inAt: [-3.7, -2.39], inFace: [0, -2.39], mark: [-2.2, -2.1], inCam: [1, -0.5, 0.45, 3.9, 0.4, 0.8] },
+    { block: 2, at: [0, -56.3], act: 'court', face: [0, -40], inside: 'hall', inAt: [0, -3.45], inFace: [0, 3], mark: [0, 0.9], inCam: [1, 0.25, 0.22, 7.2, 0.8, 2.0] },
+    { block: 3, at: [-26.9, -70.1], act: 'lunch', face: [-26.9, -60], inside: 'chimjeon', inAt: [2.2, -1.57], inFace: [2.2, 3], inCam: [0.9, -0.5, 0.6, 4.1, 0.5, 0.85] },
+    { block: 4, at: [-26.9, -70.1], act: 'doc', face: [-26.9, -60], inside: 'chimjeon', inAt: [0, 1.67], inFace: [0, -3], inCam: [0.9, 0.6, 0.55, 4.1, 0.5, 0.85] },
+    { block: 5, at: [0, -47.5], act: 'gift', face: [0, -40], inCam: [1, 0.15, 0.2, 4.2, 0.3, 0.8] },
   ],
   // 両班の男性（女性は下の yangban）
   yangban_m: [
